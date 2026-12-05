@@ -75,3 +75,9 @@ def recent_runs(session: Session, account_id: int, limit: int = 10) -> list[Sync
         .limit(limit)
     )
     return list(session.scalars(query))
+
+
+def queue_active_accounts(session: Session) -> int:
+    """Queue a synchronisation for every active account; return how many were queued."""
+    account_ids = session.scalars(select(Account.id).where(Account.is_active))
+    return sum(queue_sync(session, account_id) for account_id in account_ids)
