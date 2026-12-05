@@ -49,6 +49,7 @@ PROBE_ENDPOINTS = {
 FILE_EXTENSIONS = {
     "application/json": "json",
     "application/gpx+xml": "gpx",
+    "text/xml": "gpx",  # exportGpx answers with text/xml
     "application/octet-stream": "fit",
     "application/vnd.ant.fit": "fit",
 }
