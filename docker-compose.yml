@@ -1,0 +1,60 @@
+# Move: web app + background worker + PostgreSQL/PostGIS.
+#
+# First time:   cp .env.example .env   (then fill in at least POSTGRES_PASSWORD)
+# Start:        docker compose up -d --build
+# Open:         http://<address-of-this-machine>:8000
+
+x-move-service: &move-service
+  build: .
+  image: move:latest
+  restart: unless-stopped
+  init: true  # passes stop signals on, so containers stop quickly and cleanly
+  env_file: .env
+  environment:
+    MOVE_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-move}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-move}
+  volumes:
+    - rawdata:/data/rawdata
+
+services:
+  db:
+    # postgis/postgis only exists for Intel/AMD (amd64). On an ARM NAS set POSTGIS_IMAGE in .env.
+    image: ${POSTGIS_IMAGE:-postgis/postgis:16-3.5}
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-move}
+      POSTGRES_USER: ${POSTGRES_USER:-move}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Zet POSTGRES_PASSWORD in .env (zie .env.example)}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    <<: *move-service
+    # Bring the database schema up to date, then start the web server.
+    command: ["sh", "-c", "alembic upgrade head && exec uvicorn move.web.app:create_app --factory --host 0.0.0.0 --port 8000"]
+    ports:
+      - "${MOVE_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 20s
+
+  worker:
+    <<: *move-service
+    command: ["python", "-m", "move.worker"]
+    depends_on:
+      app:
+        condition: service_healthy  # the app has run the migrations by then
+
+volumes:
+  postgres-data:
+  rawdata:
