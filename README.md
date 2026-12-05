@@ -41,6 +41,18 @@ Vereist: Docker met Compose v2 (`docker compose version` werkt). Op een Synology
 
 5. Open `http://<ip-adres-van-je-nas>:8000`. Je ziet "Move draait". De technische status staat op `/health`.
 
+### Synology-firewall
+
+Staat de DSM-firewall aan (*Configuratiescherm → Beveiliging → Firewall*), dan blokkeert die ook het verkeer tussen de Move-containers. In de app-log zie je dan `Database not reachable yet (connection timeout expired)`. Maak in je firewallprofiel een regel aan **boven** eventuele weigerregels:
+
+| Instelling | Waarde |
+|---|---|
+| Poorten | Alle |
+| Bron-IP | Specifiek IP → Subnet: `172.16.89.0`, subnetmasker `255.255.255.0` |
+| Actie | Toestaan |
+
+Dat is het vaste adresbereik van het Move-netwerk (`MOVE_NETWORK_SUBNET` in `.env`). Wil je Move vanaf andere apparaten openen, sta dan ook poort 8000 (of je `MOVE_PORT`) toe vanaf je thuisnetwerk.
+
 ## Dagelijks gebruik
 
 | Wat | Commando |

@@ -79,3 +79,11 @@ services:
 
 volumes:
   postgres-data:
+
+networks:
+  default:
+    # A fixed address range, so one firewall rule on the NAS can allow traffic between the
+    # containers. Without it Docker may pick a different range each time the network is made.
+    ipam:
+      config:
+        - subnet: ${MOVE_NETWORK_SUBNET:-172.16.89.0/24}
