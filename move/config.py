@@ -1,0 +1,36 @@
+"""Application settings, read from environment variables (prefix MOVE_) or the .env file."""
+
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+DEFAULT_DATABASE_URL = "postgresql+psycopg://move:move@db:5432/move"
+DEFAULT_SYNC_INTERVAL_MINUTES = 360
+DEFAULT_REQUESTS_PER_SECOND = 1.0
+
+
+class Settings(BaseSettings):
+    """All configurable values of Move. See .env.example for an explanation of each."""
+
+    # env_ignore_empty: "MOVE_ENCRYPTION_KEY=" in .env means "not set", not an empty key.
+    model_config = SettingsConfigDict(
+        env_prefix="MOVE_", env_file=".env", extra="ignore", env_ignore_empty=True
+    )
+
+    database_url: str = DEFAULT_DATABASE_URL
+    encryption_key: SecretStr | None = None
+    admin_username: str = "admin"
+    admin_password_hash: SecretStr | None = None
+    rawdata_dir: Path = Path("/data/rawdata")
+    sync_interval_minutes: int = DEFAULT_SYNC_INTERVAL_MINUTES
+    api_requests_per_second: float = DEFAULT_REQUESTS_PER_SECOND
+    display_timezone: str = "Europe/Amsterdam"
+    log_level: str = "INFO"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Return the settings, read once per process."""
+    return Settings()

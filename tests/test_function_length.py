@@ -9,7 +9,7 @@ from pathlib import Path
 
 MAX_FUNCTION_LINES = 20
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-CHECKED_DIRECTORIES = ("move", "scripts", "tests")
+CHECKED_DIRECTORIES = ("move", "scripts", "tests", "migrations")
 FUNCTION_TYPES = (ast.FunctionDef, ast.AsyncFunctionDef)
 
 
