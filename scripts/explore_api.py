@@ -5,6 +5,7 @@ Usage (one of the two):
     STT_SESSION_KEY=abc123 python scripts/explore_api.py
 
 Only the Python standard library is used, so the script runs without installing anything.
+Works with Python 3.8 and newer.
 Everything is written to ``exploration_output/`` (ignored by git). Secrets are never
 written to disk or printed. The report contains field names and counts, not personal values.
 """
@@ -21,7 +22,7 @@ import urllib.parse
 import urllib.request
 from collections import defaultdict
 from dataclasses import asdict, dataclass, field
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 BASE_URL = "https://api.sports-tracker.com/apiserver/v1"
@@ -184,7 +185,7 @@ def group_by_activity(workouts: list[dict]) -> dict[int, list[dict]]:
 
 def format_timestamp_ms(timestamp_ms: int) -> str:
     """Turn a Unix timestamp in milliseconds into an ISO date (UTC)."""
-    return datetime.fromtimestamp(timestamp_ms / 1000, tz=UTC).date().isoformat()
+    return datetime.fromtimestamp(timestamp_ms / 1000, tz=timezone.utc).date().isoformat()
 
 
 def summarize_activity(workouts: list[dict]) -> dict:

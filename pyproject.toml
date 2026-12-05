@@ -12,5 +12,10 @@ target-version = "py312"
 select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "PL"]
 ignore = ["PLR2004"]  # magic values in tests are readable expected values
 
+[tool.ruff.lint.per-file-ignores]
+# Scripts in scripts/ run on the user's own computer, which may have Python 3.8:
+# keep timezone.utc instead of datetime.UTC (3.11+).
+"scripts/*" = ["UP017"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
