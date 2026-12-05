@@ -259,8 +259,9 @@ Werk per fase. Commit en push na elke afgeronde fase (zie `CLAUDE.md`).
 - FIT-parsing met opschoning, vulling van `workout_samples` en `route`, en opslag van ruwe bestanden. GPX valt af: FIT is de enige bron voor tijdreeksen (zie §5 en `docs/decisions.md`).
 - Tests met gemockte HTTP (respx): geen live API-aanroepen in de tests.
 
-**Fase 3: Workouts**
+**Fase 3: Workouts** ✅ afgerond
 - Lijst- en detailscherm met grafieken en tijd per zone.
+- JSON-endpoints `/api/workouts`, `/api/workouts/{id}/series` en `/api/workouts/{id}/route`, gedocumenteerd in OpenAPI (`/docs`).
 
 **Fase 4: Kaart**
 - Losse routes en een heatmap op basis van overlap, zoals beschreven in §9. Er is een test voor de overlapdetectie en voor het tellen per workout.

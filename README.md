@@ -2,7 +2,7 @@
 
 Move haalt workouts op van één of meer sports-tracker.com-accounts (Suunto), slaat ze op in PostgreSQL/PostGIS en laat analyses en kaarten zien. De volledige specificatie staat in [`SPEC.md`](SPEC.md), de werkafspraken in [`CLAUDE.md`](CLAUDE.md).
 
-Status: **fase 2**. Move importeert workouts van één of meer accounts, inclusief de FIT-bestanden met hartslag, GPS en hoogte. De schermen voor workouts, kaart en analyses volgen in fase 3 t/m 5.
+Status: **fase 3**. Move importeert workouts van één of meer accounts, inclusief de FIT-bestanden met hartslag, GPS en hoogte, en toont ze in een lijst en per workout met route, grafieken, tijd per hartslagzone en ronden. De kaart met heatmap en de analyses volgen in fase 4 en 5.
 
 ## Installeren (bijvoorbeeld op een Synology NAS)
 
@@ -51,6 +51,10 @@ Vereist: Docker met Compose v2 (`docker compose version` werkt). Op een Synology
 
 6. Open `http://<ip-adres-van-je-nas>:8000` en log in met `admin` en je wachtwoord. Voeg daarna een account toe (zie [Account toevoegen](#account-toevoegen)). De technische status staat op `/health`.
 
+### Bijwerken
+
+Haal de nieuwe versie op met `git pull` en start opnieuw met `docker compose up -d --build`. De migraties draaien vanzelf.
+
 ### Bijwerken vanaf fase 1
 
 Draait Move al, dan heb je twee nieuwe instellingen nodig. Doe stap 4 hierboven (bouwen en de twee waarden in `.env` zetten) en start daarna opnieuw met `docker compose up -d --build`. Zonder deze waarden toont de inlogpagina welke instelling ontbreekt.
@@ -89,7 +93,15 @@ De worker begint binnen een minuut. De eerste synchronisatie haalt alle FIT-best
 
 Weigert Sports Tracker de sleutel (die verloopt na verloop van tijd), dan staat het account op *Nieuwe sleutel nodig*. Plak dan een nieuwe sleutel bij *Account wijzigen*.
 
-Vul op de accountpagina ook een **profiel** in (geslacht, geboortejaar, gewicht, HRmax, rusthartslag). De analyses in fase 5 rekenen daarmee. HRmax en VO2max zijn vooraf ingevuld met wat Suunto weet.
+Vul op de accountpagina ook een **profiel** in (geslacht, geboortejaar, gewicht, HRmax, rusthartslag). De hartslagzones rekenen met de HRmax uit het profiel dat gold op de dag van de workout; de analyses in fase 5 gebruiken de rest. HRmax en VO2max zijn vooraf ingevuld met wat Suunto weet.
+
+## Workouts bekijken
+
+*Workouts* toont alle workouts van alle accounts, 50 per pagina. Filter op account, sport en periode, en sorteer door op een kolomkop te klikken. Klik op de datum voor de details: kerngetallen, de route op de kaart, grafieken van hartslag, snelheid, hoogte, cadans en vermogen, de tijd per hartslagzone en de ronden. Tijden staan in Nederlandse tijd.
+
+De tijd per zone verschijnt alleen als bij minstens 80 % van de meetpunten hartslag is gemeten. De zones liggen voorlopig vast op 50–60–70–80–90–100 % van HRmax; in fase 5 komt een scherm om ze in te stellen. Welke HRmax is gebruikt, staat boven de tabel: uit je profiel, anders de waarde op het horloge, anders een schatting met de formule van Tanaka (208 − 0,7 × leeftijd).
+
+Dezelfde gegevens zijn als JSON op te vragen onder `/api/...`. De documentatie staat op `/docs` (alleen na inloggen bruikbaar).
 
 ## Dagelijks gebruik
 
