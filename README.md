@@ -2,7 +2,7 @@
 
 Move haalt workouts op van één of meer sports-tracker.com-accounts (Suunto), slaat ze op in PostgreSQL/PostGIS en laat analyses en kaarten zien. De volledige specificatie staat in [`SPEC.md`](SPEC.md), de werkafspraken in [`CLAUDE.md`](CLAUDE.md).
 
-Status: **fase 1**. De basis draait (webapp, database, achtergrondproces). Importeren volgt in fase 2.
+Status: **fase 2**. Move importeert workouts van één of meer accounts, inclusief de FIT-bestanden met hartslag, GPS en hoogte. De schermen voor workouts, kaart en analyses volgen in fase 3 t/m 5.
 
 ## Installeren (bijvoorbeeld op een Synology NAS)
 
@@ -15,7 +15,7 @@ Vereist: Docker met Compose v2 (`docker compose version` werkt). Op een Synology
    git pull
    ```
 
-2. Maak het instellingenbestand en vul minimaal `POSTGRES_PASSWORD` in (alleen letters en cijfers):
+2. Maak het instellingenbestand en vul `POSTGRES_PASSWORD` in (alleen letters en cijfers):
 
    ```bash
    cp .env.example .env
@@ -31,15 +31,37 @@ Vereist: Docker met Compose v2 (`docker compose version` werkt). Op een Synology
    Is de uitkomst `x86_64`, dan hoef je niets te doen. Is het `aarch64`, zet dan in `.env`:
    `POSTGIS_IMAGE=imresamu/postgis:16-3.5`
 
-4. Start Move:
+4. Bouw Move en maak de twee beveiligingswaarden (zie [Beveiliging](#beveiliging)):
+
+   ```bash
+   docker compose build
+   docker compose run --rm --no-deps app python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+   docker compose run --rm --no-deps app python -m move.security.passwords
+   ```
+
+   Zet de sleutel in `.env` achter `MOVE_ENCRYPTION_KEY=` en de regel `MOVE_ADMIN_PASSWORD_HASH=...` eronder.
+
+5. Start Move:
 
    ```bash
    docker compose up -d --build
    ```
 
-   De eerste keer duurt dit enkele minuten (images downloaden en bouwen). De database-migraties draaien automatisch.
+   De eerste keer duurt dit enkele minuten. De database-migraties draaien automatisch.
 
-5. Open `http://<ip-adres-van-je-nas>:8000`. Je ziet "Move draait". De technische status staat op `/health`.
+6. Open `http://<ip-adres-van-je-nas>:8000` en log in met `admin` en je wachtwoord. Voeg daarna een account toe (zie [Account toevoegen](#account-toevoegen)). De technische status staat op `/health`.
+
+### Bijwerken vanaf fase 1
+
+Draait Move al, dan heb je twee nieuwe instellingen nodig. Doe stap 4 hierboven (bouwen en de twee waarden in `.env` zetten) en start daarna opnieuw met `docker compose up -d --build`. Zonder deze waarden toont de inlogpagina welke instelling ontbreekt.
+
+### Beveiliging
+
+| Instelling | Waarvoor | Let op |
+|---|---|---|
+| `MOVE_ENCRYPTION_KEY` | Versleutelt de sessiesleutels van Sports Tracker en ondertekent het inlogcookie | Bewaar hem goed en **verander hem nooit**: opgeslagen sessiesleutels zijn alleen met deze sleutel te lezen. Is hij toch kwijt, maak dan een nieuwe en vul bij elk account de sessiesleutel opnieuw in. |
+| `MOVE_ADMIN_USERNAME` | Gebruikersnaam om in te loggen (standaard `admin`) | |
+| `MOVE_ADMIN_PASSWORD_HASH` | Je wachtwoord, als scrypt-hash | Het wachtwoord zelf staat nergens. Nieuw wachtwoord: maak een nieuwe hash en start opnieuw. |
 
 ### Synology-firewall
 
@@ -53,12 +75,29 @@ Staat de DSM-firewall aan (*Configuratiescherm → Beveiliging → Firewall*), d
 
 Dat is het vaste adresbereik van het Move-netwerk (`MOVE_NETWORK_SUBNET` in `.env`). Wil je Move vanaf andere apparaten openen, sta dan ook poort 8000 (of je `MOVE_PORT`) toe vanaf je thuisnetwerk.
 
+## Account toevoegen
+
+Move logt bij Sports Tracker in met de **sessiesleutel** uit je browser (inloggen met e-mail en wachtwoord werkt niet via de API).
+
+1. Log op een computer in op [sports-tracker.com](https://www.sports-tracker.com).
+2. Open de ontwikkelaarstools (`F12`, Mac: `Cmd`+`Option`+`I`) en kies het tabblad *Netwerk*.
+3. Ververs de pagina en klik op een verzoek naar `api.sports-tracker.com`, bijvoorbeeld `workouts`.
+4. Kopieer onder *Request Headers* de waarde van `STTAuthorization`.
+5. Ga in Move naar *Accounts → Account toevoegen*, geef het account een naam en plak de sleutel.
+
+De worker begint binnen een minuut. De eerste synchronisatie haalt alle FIT-bestanden op met één verzoek per seconde; bij 2800 workouts duurt dat ongeveer een uur. De voortgang zie je op de accountpagina. Daarna synchroniseert Move elk account elke 6 uur (`MOVE_SYNC_INTERVAL_MINUTES`) en haalt dan alleen nieuwe of gewijzigde workouts op.
+
+Weigert Sports Tracker de sleutel (die verloopt na verloop van tijd), dan staat het account op *Nieuwe sleutel nodig*. Plak dan een nieuwe sleutel bij *Account wijzigen*.
+
+Vul op de accountpagina ook een **profiel** in (geslacht, geboortejaar, gewicht, HRmax, rusthartslag). De analyses in fase 5 rekenen daarmee. HRmax en VO2max zijn vooraf ingevuld met wat Suunto weet.
+
 ## Dagelijks gebruik
 
 | Wat | Commando |
 |---|---|
 | Status van de containers | `docker compose ps` |
 | Logs bekijken | `docker compose logs -f app worker` |
+| Alle accounts nu synchroniseren | `docker compose exec worker python -m move.worker --sync-now` |
 | Stoppen | `docker compose down` |
 | Bijwerken na `git pull` | `docker compose up -d --build` |
 | Tests draaien | `docker compose exec app pytest` |
@@ -68,7 +107,7 @@ Waar de data staat:
 | Wat | Waar | Zichtbaar in File Station |
 |---|---|---|
 | Database | Docker-volume `move_postgres-data` | Nee |
-| Originele FIT-bestanden | Map `MOVE_RAWDATA_PATH` (standaard `./data/rawdata`, dus `/volume1/docker/move/data/rawdata`) | Ja |
+| Originele FIT-bestanden | Map `MOVE_RAWDATA_PATH` (standaard `./data/rawdata`, dus `/volume1/docker/move/data/rawdata`), per account een submap `<account-id>/<workoutKey>.fit` | Ja |
 
 Bij elke start maakt de stap `rawdata-permissions` de app-gebruiker (uid 1000) eigenaar van de rawdata-map. Daarom staat die stap in `docker compose ps -a` als *Exited (0)*. Dat is goed.
 

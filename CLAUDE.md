@@ -61,6 +61,8 @@ docker compose exec app alembic revision --autogenerate -m "describe change"
 docker compose exec app pytest                        # alle tests, inclusief integratietests
 docker compose exec app sh -c "ruff check . && ruff format --check ."
 docker compose exec worker python -m move.worker --sync-now   # direct synchroniseren
+docker compose run --rm --no-deps app python -m move.security.passwords   # hash voor MOVE_ADMIN_PASSWORD_HASH
+python scripts/make_fit_fixtures.py                   # synthetische FIT-fixtures opnieuw maken (vereist fit-tool)
 ```
 
 Zonder Docker: `pip install -e ".[dev]"` en `pytest`. Integratietests (`@pytest.mark.integration`) draaien alleen als `MOVE_DATABASE_URL` is gezet. Ze maken zelf een database `<naam>_test` aan.

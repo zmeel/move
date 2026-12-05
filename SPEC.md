@@ -75,7 +75,7 @@ De API is **niet officieel gedocumenteerd**. Fase 0 heeft hem verkend: de detail
 
 - Rate limiting: maximaal 1 verzoek per seconde per account, instelbaar.
 - Bij 429 en 5xx opnieuw proberen met exponentiële backoff (maximaal 5 pogingen).
-- Is de sessiesleutel verlopen (401/403), dan één keer opnieuw inloggen en het verzoek herhalen.
+- Is de sessiesleutel verlopen (401/403), dan stopt de synchronisatie van dat account en markeert de app het account als "nieuwe sleutel nodig". Opnieuw inloggen kan niet automatisch, omdat `POST /login` niet werkt (zie §6).
 - Synchronisatie is **incrementeel en idempotent**: alleen nieuwe of gewijzigde `workoutKey`'s ophalen. Een afgebroken synchronisatie gaat bij de volgende run verder.
 - Elke synchronisatie wordt vastgelegd in `sync_runs` (start, einde, status, aantal nieuw, aantal fouten, foutmelding).
 - Sla de originele bestanden onveranderd op in `rawdata/<account_id>/<workoutKey>.{json,fit,gpx}` en zet een SHA-256-hash in de database. Zo kun je altijd opnieuw importeren zonder de API opnieuw te bevragen.
@@ -253,10 +253,10 @@ Werk per fase. Commit en push na elke afgeronde fase (zie `CLAUDE.md`).
 - `tests/test_function_length.py` faalt zodra er een functie langer dan 20 regels is.
 - ruff en pytest slagen.
 
-**Fase 2: Import**
-- Accounts beheren in de UI, met versleutelde opslag van geheimen.
+**Fase 2: Import** ✅ afgerond
+- Accounts beheren in de UI, met versleutelde opslag van geheimen. De app zelf is beveiligd met inloggen en CSRF-bescherming.
 - Volledige en incrementele synchronisatie voor meerdere accounts. Dubbel draaien levert geen dubbele records op.
-- FIT- en GPX-parsing met opschoning, vulling van `workout_samples` en `route`, en opslag van ruwe bestanden.
+- FIT-parsing met opschoning, vulling van `workout_samples` en `route`, en opslag van ruwe bestanden. GPX valt af: FIT is de enige bron voor tijdreeksen (zie §5 en `docs/decisions.md`).
 - Tests met gemockte HTTP (respx): geen live API-aanroepen in de tests.
 
 **Fase 3: Workouts**

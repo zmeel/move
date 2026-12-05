@@ -54,8 +54,9 @@ def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def configure_logging() -> None:
-    """Log to standard output in the configured level, without APScheduler's skip notices."""
+    """Log to standard output; APScheduler only reports problems, not every minute's check."""
     logging.basicConfig(level=get_settings().log_level, format=LOG_FORMAT)
+    logging.getLogger("apscheduler").setLevel(logging.WARNING)
     logging.getLogger("apscheduler.scheduler").addFilter(SkippedCheckFilter())
 
 
