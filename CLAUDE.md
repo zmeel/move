@@ -48,7 +48,7 @@ Werk als **senior bewegingswetenschapper**, **senior databasespecialist** en **s
 
 - Er gaan nooit geheimen in git. `.env` staat in `.gitignore` en `.env.example` bevat alleen voorbeeldwaarden.
 - Wachtwoorden en sessiesleutels van Sports Tracker sla je versleuteld op met `MOVE_ENCRYPTION_KEY`. Je logt ze nooit, ook niet bij een fout.
-- Ruwe bestanden in het `rawdata`-volume komen nooit in git.
+- Ruwe bestanden in de `rawdata`-map (`data/`) komen nooit in git.
 - De Sports Tracker-API is onofficieel. Houd je aan de rate limit (standaard 1 verzoek per seconde) en doe geen onnodige verzoeken.
 
 ## Commando's

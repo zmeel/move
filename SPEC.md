@@ -55,7 +55,8 @@ De koppeling tussen het `activityId` van Sports Tracker en deze codes staat in e
 - `db`: image `postgis/postgis:16-3.4`, met een volume voor de data.
 - `app`: FastAPI via uvicorn, poort `8000`.
 - `worker`: hetzelfde image als `app`, maar met een ander commando. Voert de geplande synchronisaties uit.
-- Een volume `rawdata` voor de originele FIT-, GPX- en JSON-bestanden, gedeeld door `app` en `worker`.
+- De database staat in het Docker-volume `postgres-data`.
+- De originele bestanden staan in een **gewone map** op de host (`MOVE_RAWDATA_PATH`, standaard `./data/rawdata`), gedeeld door `app` en `worker`. Zo zijn ze zichtbaar in File Station en mee te nemen in Hyper Backup. Een eenmalige stap (`rawdata-permissions`) maakt de app-gebruiker (uid 1000) eigenaar van die map.
 
 `docker compose up` moet zonder extra stappen een werkende app opleveren: migraties draaien automatisch bij het opstarten.
 

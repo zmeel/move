@@ -51,7 +51,16 @@ Vereist: Docker met Compose v2 (`docker compose version` werkt). Op een Synology
 | Bijwerken na `git pull` | `docker compose up -d --build` |
 | Tests draaien | `docker compose exec app pytest` |
 
-De data staat in Docker-volumes (`move_postgres-data` en `move_rawdata`), en blijft bewaard bij `docker compose down`. **Gebruik nooit `docker compose down -v`**: dat verwijdert de database.
+Waar de data staat:
+
+| Wat | Waar | Zichtbaar in File Station |
+|---|---|---|
+| Database | Docker-volume `move_postgres-data` | Nee |
+| Originele FIT-bestanden | Map `MOVE_RAWDATA_PATH` (standaard `./data/rawdata`, dus `/volume1/docker/move/data/rawdata`) | Ja |
+
+Bij elke start maakt de stap `rawdata-permissions` de app-gebruiker (uid 1000) eigenaar van de rawdata-map. Daarom staat die stap in `docker compose ps -a` als *Exited (0)*. Dat is goed.
+
+De database blijft bewaard bij `docker compose down`. **Gebruik nooit `docker compose down -v`**: dat verwijdert de database. Een back-up van de database via `pg_dump` volgt in fase 6.
 
 ## Ontwikkelen zonder Docker
 
