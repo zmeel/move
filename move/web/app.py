@@ -25,6 +25,7 @@ from move.web.routes import (
     health,
     home,
     map,
+    settings,
     workouts,
 )
 from move.web.templating import STATIC_DIR
@@ -45,6 +46,8 @@ ROUTERS = (
     map_api.router,
     analyses.router,
     analyses_api.router,
+    settings.router,
+    settings.form_router,
 )
 
 

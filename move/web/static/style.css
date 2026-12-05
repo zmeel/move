@@ -426,3 +426,11 @@ nav.tabs a.active {
   display: block;
   height: 100%;
 }
+
+/* Settings */
+.checkbox-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin-bottom: 0.75rem;
+}

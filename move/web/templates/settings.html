@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Instellingen · Move{% endblock %}
+{% block content %}
+<h1>Instellingen</h1>
+{% set result = {"errors": errors} %}
+{% if errors %}<p class="flash flash-error">Niet opgeslagen: controleer de velden hieronder.</p>{% endif %}
+
+<h2>Hartslagzones</h2>
+<p class="muted">Vijf zones tussen zes grenzen. Standaard 50–60–70–80–90–100 % van je HRmax.
+  Met Karvonen zijn de grenzen een percentage van je hartslagreserve (HRmax − rusthartslag);
+  zonder rusthartslag in het profiel valt Move terug op % HRmax. Opslaan laat de worker alle
+  workouts opnieuw berekenen.</p>
+<form method="post" action="/settings/zones" class="filters">
+  {% include "_csrf.html" %}
+  <label>Grondslag
+    <select name="method">
+      <option value="hr_max" {% if analysis.zones.method == 'hr_max' %}selected{% endif %}>% van HRmax</option>
+      <option value="karvonen" {% if analysis.zones.method == 'karvonen' %}selected{% endif %}>% van hartslagreserve (Karvonen)</option>
+    </select></label>
+  {% for limit in analysis.zones.limits_pct %}
+  <label>Grens {{ loop.index }} (%)
+    <input name="limit_{{ loop.index0 }}" inputmode="decimal" size="4" value="{{ '%g' | format(limit) }}">
+    {% with field = 'limit_' ~ loop.index0 %}{% include "_field_error.html" %}{% endwith %}</label>
+  {% endfor %}
+  <button type="submit">Zones opslaan</button>
+</form>
+{% with field = 'limits' %}{% include "_field_error.html" %}{% endwith %}
+{% with field = 'method' %}{% include "_field_error.html" %}{% endwith %}
+
+<h2>Fietsmodel</h2>
+<p class="muted">Zonder vermogensmeter schat Move je vermogen uit snelheid, helling, je gewicht
+  en deze waarden (SPEC 8.0.1). De standaard past bij een stadsfiets of hybride rechtop.</p>
+<form method="post" action="/settings/cycling" class="filters">
+  {% include "_csrf.html" %}
+  {% for name, label in [('bike_kg', 'Gewicht fiets (kg)'), ('rolling_resistance', 'Rolweerstand (Crr)'),
+                         ('drag_area_m2', 'Luchtweerstand CdA (m²)'), ('drivetrain_efficiency', 'Rendement aandrijving')] %}
+  <label>{{ label }}
+    <input name="{{ name }}" inputmode="decimal" size="6" value="{{ '%g' | format(analysis.cycling[name]) }}">
+    {% with field = name %}{% include "_field_error.html" %}{% endwith %}</label>
+  {% endfor %}
+  <button type="submit">Fietsmodel opslaan</button>
+</form>
+
+<h2>Synchronisatie</h2>
+<form method="post" action="/settings/sync" class="filters">
+  {% include "_csrf.html" %}
+  <label>Elke (minuten)
+    <input name="interval_minutes" inputmode="numeric" size="6" value="{{ interval_minutes }}">
+    {% with field = 'interval_minutes' %}{% include "_field_error.html" %}{% endwith %}</label>
+  <button type="submit">Interval opslaan</button>
+</form>
+<p class="muted">Minstens 15 minuten: de Sports Tracker-API is onofficieel, dus Move vraagt niet vaker dan nodig.</p>
+
+<h2>Spierversterkende sporten</h2>
+<p class="muted">Deze sporten tellen mee voor de twee krachtdagen per week van de Beweegrichtlijn.</p>
+<form method="post" action="/settings/sports">
+  {% include "_csrf.html" %}
+  <div class="checkbox-row">
+  {% for sport in sports %}
+    <label class="checkbox"><input type="checkbox" name="strength_{{ sport.code }}" {% if sport.counts_as_strength %}checked{% endif %}> {{ sport.name }}</label>
+  {% endfor %}
+  </div>
+  <button type="submit">Opslaan</button>
+</form>
+
+<h2>Sportkoppeling</h2>
+<p class="muted">Welke Move-sport hoort bij een Sports Tracker-activiteit. Na een wijziging berekent
+  de worker de workouts van die activiteit opnieuw.</p>
+<form method="post" action="/settings/activities">
+  {% include "_csrf.html" %}
+  <table class="plain">
+    <thead><tr><th>Activiteit (Sports Tracker)</th><th>Id</th><th>Workouts</th><th>Move-sport</th></tr></thead>
+    <tbody>
+    {% for activity in activities %}
+      <tr><td>{{ activity.name }}</td><td class="number">{{ activity.activity_id }}</td>
+          <td class="number">{{ activity.workout_count }}</td>
+          <td><select name="activity_{{ activity.activity_id }}" aria-label="Sport voor {{ activity.name }}">
+            {% for code, name in sport_choices %}
+            <option value="{{ code }}" {% if code == activity.sport_code %}selected{% endif %}>{{ name }}</option>
+            {% endfor %}
+          </select></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <button type="submit">Koppeling opslaan</button>
+</form>
+{% endblock %}
