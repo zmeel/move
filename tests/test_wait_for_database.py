@@ -1,5 +1,7 @@
 """The app waits for the database at start-up instead of crashing."""
 
+import logging
+
 import pytest
 from sqlalchemy import Engine, create_engine
 
@@ -32,6 +34,14 @@ def test_gives_up_after_the_timeout_and_retries_meanwhile() -> None:
     reachable = wait_for_database(unreachable_engine(), 10, clock.time, clock.sleep)
     assert reachable is False
     assert clock.sleep_count == 10 // RETRY_INTERVAL_S
+
+
+def test_logs_the_reason_without_the_password(caplog: pytest.LogCaptureFixture) -> None:
+    clock = FakeClock()
+    with caplog.at_level(logging.INFO, logger="move.db.wait"):
+        wait_for_database(unreachable_engine(), 2, clock.time, clock.sleep)
+    assert "127.0.0.1" in caplog.text
+    assert "secret" not in caplog.text
 
 
 @pytest.mark.integration

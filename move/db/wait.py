@@ -25,14 +25,17 @@ CONNECT_TIMEOUT_S = 5
 logger = logging.getLogger("move.db.wait")
 
 
-def database_is_reachable(engine: Engine) -> bool:
-    """Return whether the database answers a simple query."""
+def connection_error(engine: Engine) -> str | None:
+    """Return why the database cannot be reached, or None when it answers a simple query.
+
+    The driver's message names host and port but never the password.
+    """
     try:
         with engine.connect() as connection:
             connection.execute(text("SELECT 1"))
-    except OperationalError:
-        return False
-    return True
+    except OperationalError as error:
+        return " ".join(str(error.orig).split())
+    return None
 
 
 def wait_for_database(
@@ -43,10 +46,10 @@ def wait_for_database(
 ) -> bool:
     """Try to reach the database until it answers or the timeout passes; return success."""
     deadline = clock() + timeout_s
-    while not database_is_reachable(engine):
+    while (reason := connection_error(engine)) is not None:
         if clock() >= deadline:
             return False
-        logger.info("Database not reachable yet, trying again in %s s", RETRY_INTERVAL_S)
+        logger.info("Database not reachable yet (%s). Next try in %s s.", reason, RETRY_INTERVAL_S)
         sleep(RETRY_INTERVAL_S)
     return True
 
