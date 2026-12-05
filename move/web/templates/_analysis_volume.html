@@ -1,0 +1,37 @@
+<details class="help explanation" open>
+  <summary>Wat zie je hier?</summary>
+  <p>Hoeveel je beweegt: uren per sport, het aantal dagen per week waarop je iets deed en je
+     langste reeks actieve dagen achter elkaar. De kalender onderaan toont het afgelopen jaar;
+     hoe donkerder het vakje, hoe meer minuten je die dag bewoog.</p>
+</details>
+{% for spec in data.charts %}{% include "_chart.html" %}{% endfor %}
+{% if data.streak %}
+<p>Langste reeks: <strong>{{ data.streak.length_days }} dagen</strong> achter elkaar
+   ({{ data.streak.first_day.strftime('%d-%m-%Y') }} t/m {{ data.streak.last_day.strftime('%d-%m-%Y') }}).</p>
+{% endif %}
+<h2>Per periode</h2>
+<div class="table-wrapper">
+<table class="plain">
+  <thead><tr><th>Periode</th><th>Workouts</th><th>Tijd</th><th>Afstand</th><th>Hoogtemeters</th></tr></thead>
+  <tbody>
+  {% for row in data.rows %}
+    <tr><td>{{ row.label }}</td><td class="number">{{ row.sessions }}</td>
+        <td class="number">{{ row.duration_s | duration }}</td><td class="number">{{ row.distance_m | km }}</td>
+        <td class="number">{{ row.ascent_m | round | int }} m</td></tr>
+  {% else %}
+    <tr><td colspan="5" class="muted">Geen workouts.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<h2>Kalender</h2>
+<div class="calendar" role="img" aria-label="Minuten beweging per dag, afgelopen 53 weken">
+  {% for week in data.calendar %}
+  <div class="calendar-week">
+    {% for day in week %}
+    <span class="calendar-day level-{{ day.level }}{% if day.future %} future{% endif %}" title="{{ day.day }}: {{ day.minutes }} min"></span>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+<p class="muted">Lichtgrijs: geen beweging. Daarna 1–29, 30–59, 60–89 en 90+ minuten.</p>

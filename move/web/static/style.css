@@ -1,0 +1,436 @@
+/* Move: basic layout. Kept small on purpose; screens add their own styles later. */
+
+:root {
+  --text: #1f2933;
+  --muted: #616e7c;
+  --line: #e4e7eb;
+  --accent: #0b6e4f;
+  --background: #f8f9fa;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  background: var(--background);
+  line-height: 1.5;
+}
+
+.topbar {
+  padding: 0.75rem 1.5rem;
+  background: var(--accent);
+}
+
+.brand {
+  color: white;
+  font-weight: 700;
+  font-size: 1.25rem;
+  text-decoration: none;
+}
+
+.content {
+  max-width: 60rem;
+  margin: 2rem auto;
+  padding: 0 1.5rem;
+}
+
+.footer {
+  max-width: 60rem;
+  margin: 3rem auto 1rem;
+  padding: 0 1.5rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+table.plain {
+  border-collapse: collapse;
+}
+
+table.plain th,
+table.plain td {
+  padding: 0.35rem 1rem 0.35rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+/* Navigation */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.menu {
+  display: flex;
+  gap: 1.25rem;
+  align-items: center;
+}
+
+.menu a,
+.menu button.link {
+  color: white;
+}
+
+/* Messages and labels */
+.flash {
+  padding: 0.6rem 1rem;
+  border-radius: 4px;
+  background: #e6f0fa;
+}
+
+.flash-success {
+  background: #e3f4ea;
+}
+
+.flash-error {
+  background: #fdecea;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  vertical-align: middle;
+  background: var(--line);
+}
+
+.badge-success {
+  background: #e3f4ea;
+  color: var(--accent);
+}
+
+.badge-error {
+  background: #fdecea;
+  color: #b3261e;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+/* Forms and buttons */
+form.stacked,
+form.grid {
+  display: grid;
+  gap: 0.8rem;
+  max-width: 32rem;
+}
+
+form.grid {
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  max-width: none;
+}
+
+form.grid .wide,
+form.grid button {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+form.narrow {
+  max-width: 20rem;
+}
+
+form.inline {
+  display: inline;
+}
+
+label {
+  display: grid;
+  gap: 0.2rem;
+  font-weight: 600;
+}
+
+label.checkbox {
+  display: flex;
+  gap: 0.5rem;
+  font-weight: 400;
+}
+
+input,
+select {
+  padding: 0.4rem 0.5rem;
+  border: 1px solid #cbd2d9;
+  border-radius: 4px;
+  font: inherit;
+  font-weight: 400;
+}
+
+.field-error {
+  color: #b3261e;
+  font-weight: 400;
+  font-size: 0.9rem;
+}
+
+button,
+a.button {
+  padding: 0.45rem 1rem;
+  border: none;
+  border-radius: 4px;
+  background: var(--accent);
+  color: white;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+button.secondary {
+  background: white;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+}
+
+button.danger {
+  background: #b3261e;
+}
+
+button.link {
+  padding: 0;
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.actions {
+  display: flex;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+details.help {
+  margin: 0.5rem 0;
+}
+
+details.help summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+
+/* Workouts list */
+.content {
+  max-width: 72rem;
+}
+
+form.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: end;
+  margin-bottom: 1rem;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+}
+
+td.number {
+  text-align: right;
+  white-space: nowrap;
+}
+
+table.workouts th a {
+  color: inherit;
+  white-space: nowrap;
+}
+
+.pagination {
+  display: flex;
+  gap: 1.5rem;
+  margin: 1rem 0;
+}
+
+/* Workout page */
+dl.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.75rem;
+  margin: 1.5rem 0;
+}
+
+dl.figures div {
+  padding: 0.6rem 0.8rem;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+dl.figures dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+dl.figures dd {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.route-map {
+  height: 26rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.chart {
+  position: relative;
+  height: 11rem;
+  margin-bottom: 0.5rem;
+  padding: 0.25rem;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.share {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  white-space: nowrap;
+}
+
+.bar-track {
+  width: 12rem;
+  height: 0.8rem;
+  background: var(--line);
+  border-radius: 2px;
+}
+
+.bar {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+}
+
+.zone-0 { background: #b0bec5; }
+.zone-1 { background: #90caf9; }
+.zone-2 { background: #81c784; }
+.zone-3 { background: #ffd54f; }
+.zone-4 { background: #ffb74d; }
+.zone-5 { background: #e57373; }
+
+.map-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.map-toolbar p {
+  margin: 0;
+}
+
+fieldset.view-mode {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+fieldset.view-mode legend {
+  float: left;
+  font-weight: 600;
+}
+
+fieldset.view-mode label.checkbox {
+  align-items: center;
+}
+
+.overview-map {
+  height: 70vh;
+  min-height: 24rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+/* Analyses */
+nav.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+nav.tabs a {
+  padding: 0.4rem 0.9rem;
+  color: var(--muted);
+  text-decoration: none;
+  border-bottom: 3px solid transparent;
+}
+
+nav.tabs a.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+
+.analyses .chart {
+  height: 16rem;
+}
+
+.analyses .chart-tall {
+  height: 22rem;
+}
+
+.estimate {
+  padding: 0.05rem 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #8a5300;
+  background: #fff3e0;
+  border: 1px solid #ffcc80;
+  border-radius: 3px;
+  vertical-align: middle;
+}
+
+.zone-strip {
+  display: flex;
+  width: 14rem;
+  height: 0.8rem;
+  overflow: hidden;
+  border-radius: 2px;
+}
+
+.calendar {
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  padding: 0.25rem 0;
+}
+
+.calendar-week {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.calendar-day {
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+}
+
+.calendar-day.level-0 { background: var(--line); }
+.calendar-day.level-1 { background: #c8e6c9; }
+.calendar-day.level-2 { background: #81c784; }
+.calendar-day.level-3 { background: #388e3c; }
+.calendar-day.level-4 { background: #1b5e20; }
+.calendar-day.future { visibility: hidden; }
+
+.zone-strip span {
+  display: block;
+  height: 100%;
+}
+
+/* Settings */
+.checkbox-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin-bottom: 0.75rem;
+}

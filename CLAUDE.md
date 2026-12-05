@@ -19,7 +19,7 @@ Werk als **senior bewegingswetenschapper**, **senior databasespecialist** en **s
 ### Harde regel: functies zijn maximaal 20 regels
 - Dit geldt voor **elke** functie en methode, ook voor `__init__`, tests en JavaScript.
 - Je telt vanaf de `def`-regel tot en met de laatste regel van de functie, inclusief docstring, commentaar en lege regels. Decorators tel je niet mee.
-- `tests/test_function_length.py` controleert dit met `ast` (`end_lineno - lineno + 1 <= 20`) voor alle `.py`-bestanden in `move/`, `tests/` en `scripts/`. Deze test mag nooit worden overgeslagen of versoepeld.
+- `tests/test_function_length.py` controleert dit met `ast` (`end_lineno - lineno + 1 <= 20`) voor alle `.py`-bestanden in `move/`, `tests/`, `scripts/` en `migrations/`. Deze test mag nooit worden overgeslagen of versoepeld.
 - Wordt een functie te lang, splits haar dan op in goed benoemde hulpfuncties. Je lost het nooit op door regels samen te persen.
 
 ### Leesbaarheid
@@ -48,19 +48,31 @@ Werk als **senior bewegingswetenschapper**, **senior databasespecialist** en **s
 
 - Er gaan nooit geheimen in git. `.env` staat in `.gitignore` en `.env.example` bevat alleen voorbeeldwaarden.
 - Wachtwoorden en sessiesleutels van Sports Tracker sla je versleuteld op met `MOVE_ENCRYPTION_KEY`. Je logt ze nooit, ook niet bij een fout.
-- Ruwe bestanden in het `rawdata`-volume komen nooit in git.
+- Ruwe bestanden in de `rawdata`-map (`data/`) komen nooit in git.
 - De Sports Tracker-API is onofficieel. Houd je aan de rate limit (standaard 1 verzoek per seconde) en doe geen onnodige verzoeken.
 
 ## Commando's
 
 ```bash
-docker compose up --build                            # hele stack starten
-docker compose exec app alembic upgrade head          # migraties draaien (gebeurt ook automatisch bij opstarten)
+cp .env.example .env                                  # eenmalig; vul POSTGRES_PASSWORD in
+docker compose up -d --build                          # hele stack starten (migraties draaien automatisch)
+docker compose exec app alembic upgrade head          # migraties handmatig draaien
 docker compose exec app alembic revision --autogenerate -m "describe change"
-docker compose exec app pytest                        # alle tests
-docker compose exec app ruff check . && docker compose exec app ruff format --check .
+docker compose exec app pytest                        # alle tests, inclusief integratietests
+docker compose exec app sh -c "ruff check . && ruff format --check ."
 docker compose exec worker python -m move.worker --sync-now   # direct synchroniseren
+docker compose exec worker python -m move.worker --compute-metrics   # ontbrekende metrics berekenen
+docker compose run --rm --no-deps app python -m move.security.passwords   # hash voor MOVE_ADMIN_PASSWORD_HASH
+python scripts/make_fit_fixtures.py                   # synthetische FIT-fixtures opnieuw maken (vereist fit-tool)
+docker compose exec app sh -c "cd scripts && python performance_test.py"   # prestatietest (docs/performance.md)
+docker compose exec -T db pg_dump -U move -Fc move > backup/move-$(date +%F).dump   # back-up van de database
 ```
+
+Zonder Docker: `pip install -e ".[dev]"` en `pytest`. Integratietests (`@pytest.mark.integration`) draaien alleen als `MOVE_DATABASE_URL` is gezet. Ze maken zelf een database `<naam>_test` aan.
+
+### Migraties schrijven
+- Schrijf migraties met de hand, leesbaar en opgesplitst in functies per tabel of kolomgroep (de regel van 20 regels geldt ook hier). Gebruik `--autogenerate` alleen als referentie.
+- `tests/test_migrations.py` controleert dat migraties en modellen exact overeenkomen, en dat terugdraaien werkt.
 
 Werk deze lijst bij als er commando's veranderen.
 

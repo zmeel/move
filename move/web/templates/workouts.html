@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Workouts · Move{% endblock %}
+{% block content %}
+<h1>Workouts</h1>
+<div id="workouts" hx-target="#workouts" hx-select="#workouts" hx-swap="outerHTML" hx-push-url="true">
+  <form method="get" action="/workouts" class="filters" hx-get="/workouts" hx-trigger="change">
+    {% include "_workout_filter_fields.html" %}
+    <input type="hidden" name="sort" value="{{ parameters.get('sort', '') }}">
+    <input type="hidden" name="order" value="{{ parameters.get('order', '') }}">
+    <noscript><button type="submit">Filteren</button></noscript>
+  </form>
+  {% include "_workout_table.html" %}
+</div>
+{% endblock %}

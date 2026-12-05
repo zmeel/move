@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Inloggen · Move{% endblock %}
+{% block content %}
+<h1>Inloggen</h1>
+{% include "_missing_settings.html" %}
+{% if error %}<p class="flash flash-error">{{ error }}</p>{% endif %}
+<form method="post" action="/login" class="stacked narrow">
+  {% include "_csrf.html" %}
+  <input type="hidden" name="next_path" value="{{ next_path }}">
+  <label>Gebruikersnaam <input name="username" autocomplete="username" required autofocus></label>
+  <label>Wachtwoord <input name="password" type="password" autocomplete="current-password" required></label>
+  <button type="submit">Inloggen</button>
+</form>
+{% endblock %}

@@ -1,0 +1,14 @@
+<label>Naam
+  <input name="display_name" value="{{ result.values.get('display_name') or '' }}" maxlength="100" required>
+  {% with field = 'display_name' %}{% include "_field_error.html" %}{% endwith %}
+</label>
+<label>Sessiesleutel
+  <input name="session_key" type="password" autocomplete="off"
+         {% if is_new %}required{% else %}placeholder="Leeg laten om de huidige sleutel te houden"{% endif %}>
+  {% with field = 'session_key' %}{% include "_field_error.html" %}{% endwith %}
+</label>
+{% include "_session_key_help.html" %}
+<label class="checkbox">
+  <input type="checkbox" name="is_active" {% if result.values.get('is_active') %}checked{% endif %}>
+  Actief: automatisch synchroniseren
+</label>

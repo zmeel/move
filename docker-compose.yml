@@ -1,0 +1,92 @@
+# Move: web app + background worker + PostgreSQL/PostGIS.
+#
+# First time:   cp .env.example .env   (then fill in at least POSTGRES_PASSWORD)
+# Start:        docker compose up -d --build
+# Open:         http://<address-of-this-machine>:8000
+#
+# Data: the database lives in the Docker volume 'postgres-data'. The original files from
+# Sports Tracker live in an ordinary folder (MOVE_RAWDATA_PATH, default ./data/rawdata),
+# so they are visible in File Station and can be backed up with Hyper Backup.
+
+x-rawdata-mount: &rawdata-mount ${MOVE_RAWDATA_PATH:-./data/rawdata}:/data/rawdata
+
+x-move-service: &move-service
+  build: .
+  image: move:latest
+  restart: unless-stopped
+  init: true  # passes stop signals on, so containers stop quickly and cleanly
+  env_file: .env
+  environment:
+    MOVE_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-move}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-move}
+  volumes:
+    - *rawdata-mount
+
+services:
+  db:
+    # postgis/postgis only exists for Intel/AMD (amd64). On an ARM NAS set POSTGIS_IMAGE in .env.
+    image: ${POSTGIS_IMAGE:-postgis/postgis:16-3.5}
+    restart: unless-stopped
+    # PostgreSQL uses shared memory for parallel queries and VACUUM. Docker's default of
+    # 64 MB is too small for workout_samples with millions of rows (see docs/performance.md).
+    shm_size: 256mb
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-move}
+      POSTGRES_USER: ${POSTGRES_USER:-move}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Zet POSTGRES_PASSWORD in .env (zie .env.example)}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      # Check over TCP (-h 127.0.0.1): during the first initialisation PostgreSQL runs a
+      # temporary server on a local socket only, which must not count as "healthy".
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 600s  # the first start installs PostGIS; slow on a NAS
+
+  # One-off step before the app starts: the app runs as user 'move' (uid 1000), so that
+  # user must own the rawdata folder. Docker creates a missing folder as root.
+  rawdata-permissions:
+    build: .
+    image: move:latest
+    user: root
+    restart: "no"
+    command: ["chown", "-R", "move:move", "/data/rawdata"]
+    volumes:
+      - *rawdata-mount
+
+  app:
+    <<: *move-service
+    # Wait for the database, bring the schema up to date, then start the web server.
+    command: ["sh", "-c", "python -m move.db.wait && alembic upgrade head && exec uvicorn move.web.app:create_app --factory --host 0.0.0.0 --port 8000"]
+    ports:
+      - "${MOVE_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      rawdata-permissions:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 120s
+
+  worker:
+    <<: *move-service
+    command: ["python", "-m", "move.worker"]
+    depends_on:
+      app:
+        condition: service_healthy  # the app has run the migrations by then
+
+volumes:
+  postgres-data:
+
+networks:
+  default:
+    # A fixed address range, so one firewall rule on the NAS can allow traffic between the
+    # containers. Without it Docker may pick a different range each time the network is made.
+    ipam:
+      config:
+        - subnet: ${MOVE_NETWORK_SUBNET:-172.16.89.0/24}

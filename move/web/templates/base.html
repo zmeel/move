@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Move{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
+  <script src="{{ url_for('static', path='vendor/htmx.min.js') }}" defer></script>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">Move</a>
+    {% if request.session.get('user') %}
+    <nav class="menu">
+      <a href="/workouts">Workouts</a>
+      <a href="/map">Kaart</a>
+      <a href="/analyses">Analyses</a>
+      <a href="/accounts">Accounts</a>
+      <a href="/settings">Instellingen</a>
+      <form method="post" action="/logout" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+        <button type="submit" class="link">Uitloggen</button>
+      </form>
+    </nav>
+    {% endif %}
+  </header>
+  <main class="content">
+    {% for item in pop_flashes(request) %}
+    <p class="flash flash-{{ item.kind }}">{{ item.message }}</p>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="footer">Move {{ version }}</footer>
+</body>
+</html>

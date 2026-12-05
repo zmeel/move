@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{{ detail.sport_name }} {{ workout.start_time | local_time }} · Move{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{{ url_for('static', path='vendor/leaflet/leaflet.css') }}">
+  <script src="{{ url_for('static', path='vendor/leaflet/leaflet.js') }}" defer></script>
+  <script src="{{ url_for('static', path='vendor/chart.umd.min.js') }}" defer></script>
+  <script src="{{ url_for('static', path='js/common.js') }}" defer></script>
+  <script src="{{ url_for('static', path='js/workout_detail.js') }}" defer></script>
+{% endblock %}
+{% block content %}
+<p><a href="/workouts">← Workouts</a></p>
+<h1>{{ detail.sport_name }} · {{ workout.start_time | local_time }}</h1>
+<p class="muted">{{ detail.account_name }} · {{ detail.activity_name }} · {{ source_text }}</p>
+
+<dl class="figures">
+  <div><dt>Duur</dt><dd>{{ duration }}</dd></div>
+  {% for label, value in figures %}
+  <div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+  {% endfor %}
+</dl>
+
+<h2>Berekend door Move</h2>
+{% if metrics %}
+<p>Intensiteit: {{ metrics.source_label }}{% if metrics.is_estimate %} <span class="estimate">schatting</span>{% endif %}.</p>
+{% if metrics.figures %}
+<dl class="figures">
+  {% for label, value in metrics.figures %}
+  <div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+  {% endfor %}
+</dl>
+{% endif %}
+{% else %}
+<p class="muted">Nog niet berekend. De worker rekent elke minuut workouts uit; daarvoor is een
+   profiel bij het account nodig.</p>
+{% endif %}
+
+{% if cleaning_notes %}
+<p class="flash">Opgeschoond bij het importeren: {{ cleaning_notes | join(', ') }}.</p>
+{% endif %}
+
+{% if has_route %}
+<h2>Route</h2>
+<div id="route-map" class="route-map" data-route-url="/api/workouts/{{ workout.id }}/route"></div>
+{% endif %}
+
+{% if workout.source == 'fit' %}
+<h2>Verloop</h2>
+<div id="charts" class="charts" data-series-url="/api/workouts/{{ workout.id }}/series">
+  <p class="muted">Grafieken laden…</p>
+</div>
+{% endif %}
+
+<h2>Tijd per zone{% if zones.is_estimate %} <span class="estimate">schatting</span>{% endif %}</h2>
+{% include "_workout_zones.html" %}
+
+{% if laps %}
+<h2>Rondes</h2>
+<table class="plain">
+  <thead><tr><th>Ronde</th><th>Duur</th><th>Afstand</th><th>Gem. snelheid</th><th>Gem. / max. hartslag</th><th>Stijging</th></tr></thead>
+  <tbody>
+  {% for lap in laps %}
+    <tr>
+      <td>{{ lap.lap_index + 1 }}</td>
+      <td class="number">{{ lap.duration_s | duration }}</td>
+      <td class="number">{{ lap.distance_m | km }}</td>
+      <td class="number">{{ lap.avg_speed_ms | kmh }}</td>
+      <td class="number">{% if lap.avg_hr %}{{ lap.avg_hr }} / {{ lap.max_hr or '–' }}{% else %}–{% endif %}</td>
+      <td class="number">{{ lap.ascent_m | whole('m') }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

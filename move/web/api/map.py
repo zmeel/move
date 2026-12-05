@@ -1,0 +1,83 @@
+"""JSON endpoints for the map page: summary, heatmap and route lines.
+
+All three take the filters of the workouts list (account, sport, from, to). The heatmap and
+the lines also take the visible area (bbox=west,south,east,north) and the zoom level.
+"""
+
+from dataclasses import asdict
+
+from fastapi import APIRouter, Depends, Query, Request
+
+from move.db.queries.workout_list import WorkoutFilter
+from move.geo.bounds import parse_bounding_box
+from move.geo.grid import MAX_ZOOM, MIN_ZOOM
+from move.geo.heatmap import heatmap_cells
+from move.geo.overlap import map_summary
+from move.geo.route_lines import RouteLine, route_lines
+from move.web.api import map_schemas as schemas
+from move.web.auth import require_admin
+from move.web.dependencies import DatabaseSession
+from move.web.routes.workouts import display_zone
+from move.web.workout_filters import parse_workout_filter
+
+DEFAULT_ZOOM = 12
+BBOX_HELP = "Visible area as west,south,east,north in degrees; without it, the whole world."
+ZOOM_HELP = "Leaflet zoom level; the heatmap cells grow as it gets smaller."
+
+router = APIRouter(prefix="/api/map", tags=["map"], dependencies=[Depends(require_admin)])
+
+
+def map_filter(request: Request) -> WorkoutFilter:
+    """The workout filter from the query string, as on /workouts."""
+    return parse_workout_filter(dict(request.query_params), display_zone())
+
+
+@router.get("/summary")
+def summary(request: Request, session: DatabaseSession) -> schemas.MapSummaryResponse:
+    """Number of routes, their bounds, and whether two or more come within 25 m."""
+    result = map_summary(session, map_filter(request))
+    bounds = schemas.MapBounds(**asdict(result.bounds)) if result.bounds else None
+    return schemas.MapSummaryResponse(
+        route_count=result.route_count, overlapping=result.overlapping, bounds=bounds
+    )
+
+
+@router.get("/heatmap")
+def heatmap(
+    request: Request,
+    session: DatabaseSession,
+    bbox: str | None = Query(None, description=BBOX_HELP),
+    zoom: int = Query(DEFAULT_ZOOM, ge=MIN_ZOOM, le=MAX_ZOOM, description=ZOOM_HELP),
+) -> schemas.HeatmapResponse:
+    """Per grid cell the number of different workouts, computed in PostGIS."""
+    result = heatmap_cells(session, map_filter(request), parse_bounding_box(bbox), zoom)
+    cells = [(cell.latitude, cell.longitude, cell.workout_count) for cell in result.cells]
+    return schemas.HeatmapResponse(
+        cell_size_m=result.cell_size_m, max_workouts=result.max_workouts, cells=cells
+    )
+
+
+def feature_from(line: RouteLine) -> schemas.RouteLineFeature:
+    """A route line as a GeoJSON Feature."""
+    properties = schemas.RouteLineProperties(
+        workout_id=line.workout_id,
+        start_time=line.start_time,
+        sport_name=line.sport_name,
+        account_name=line.account_name,
+    )
+    return schemas.RouteLineFeature(
+        id=line.workout_id, geometry=line.geometry, properties=properties
+    )
+
+
+@router.get("/routes")
+def routes(
+    request: Request,
+    session: DatabaseSession,
+    bbox: str | None = Query(None, description=BBOX_HELP),
+    zoom: int = Query(DEFAULT_ZOOM, ge=MIN_ZOOM, le=MAX_ZOOM, description=ZOOM_HELP),
+) -> schemas.RouteLineCollection:
+    """The newest routes in the area as separate lines (at most 500), simplified for the zoom."""
+    result = route_lines(session, map_filter(request), parse_bounding_box(bbox), zoom)
+    features = [feature_from(line) for line in result.lines]
+    return schemas.RouteLineCollection(features=features, truncated=result.truncated)

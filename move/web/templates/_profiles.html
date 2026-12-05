@@ -1,0 +1,30 @@
+<p class="muted">De analyses gebruiken het profiel dat gold op de dag van de workout.</p>
+{% if profiles %}
+<table class="plain">
+  <thead><tr><th>Vanaf</th><th>Geslacht</th><th>Geboortejaar</th><th>Gewicht</th><th>HRmax</th>
+             <th>HRrust</th><th>VO2max</th><th>FTP</th><th></th></tr></thead>
+  <tbody>
+  {% for row in profiles %}
+    {% set profile = row.profile %}
+    <tr>
+      <td>{{ profile.valid_from.strftime('%d-%m-%Y') }}</td>
+      <td>{{ row.sex_label }}</td>
+      <td>{{ profile.birth_year }}</td>
+      <td>{{ profile.weight_kg ~ ' kg' if profile.weight_kg else '–' }}</td>
+      <td>{{ row.hr_max_bpm }}{% if row.hr_max_is_estimate %} <span class="muted">(schatting, Tanaka)</span>{% endif %}</td>
+      <td>{{ profile.hr_rest or '–' }}</td>
+      <td>{{ profile.vo2max or '–' }}</td>
+      <td>{{ profile.ftp_w ~ ' W' if profile.ftp_w else '–' }}</td>
+      <td>
+        <form method="post" action="/accounts/{{ account.id }}/profiles/{{ profile.id }}/delete" class="inline">
+          {% include "_csrf.html" %}<button type="submit" class="link">verwijderen</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>Nog geen profiel. Vul er een in: zonder profiel kunnen de analyses (fase 5) niet rekenen.</p>
+{% endif %}
+{% include "_profile_form.html" %}

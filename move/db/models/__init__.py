@@ -1,0 +1,28 @@
+"""All Move models. Importing this package registers every table on Base.metadata."""
+
+from move.db.models.accounts import Account, AthleteProfile
+from move.db.models.sports import ActivityType, SportType
+from move.db.models.sync import AppSetting, SyncRun
+from move.db.models.workout_details import (
+    RawFile,
+    WorkoutHrv,
+    WorkoutLap,
+    WorkoutMetrics,
+    WorkoutSample,
+)
+from move.db.models.workouts import Workout
+
+__all__ = [
+    "Account",
+    "ActivityType",
+    "AppSetting",
+    "AthleteProfile",
+    "RawFile",
+    "SportType",
+    "SyncRun",
+    "Workout",
+    "WorkoutHrv",
+    "WorkoutLap",
+    "WorkoutMetrics",
+    "WorkoutSample",
+]

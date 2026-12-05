@@ -1,0 +1,87 @@
+"""Background worker: synchronises the accounts with Sports Tracker and calculates metrics.
+
+Every minute the worker checks which accounts are due: those the web app queued
+("Nu synchroniseren") and those not synchronised for the interval set on the settings
+screen (default MOVE_SYNC_INTERVAL_MINUTES). A second job calculates the derived values
+(TRIMP, zones, guideline minutes) of workouts that miss them.
+
+Usage:
+    python -m move.worker                    keep running and check every minute
+    python -m move.worker --sync-now         synchronise all active accounts, calculate, stop
+    python -m move.worker --compute-metrics  calculate missing metrics once and stop
+"""
+
+import argparse
+import logging
+from datetime import UTC, datetime
+
+from apscheduler.schedulers.blocking import BlockingScheduler
+
+from move.config import get_settings
+from move.importer.runner import recover_interrupted_runs, sync_all_now, sync_due_accounts
+from move.metrics.compute import compute_metrics_job
+
+LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
+SYNC_JOB_ID = "sync"
+METRICS_JOB_ID = "metrics"
+CHECK_INTERVAL_S = 60
+
+logger = logging.getLogger("move.worker")
+
+
+class SkippedCheckFilter(logging.Filter):
+    """Hide APScheduler's warning that a check was skipped while a long sync is running."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        return "maximum number of running instances" not in record.getMessage()
+
+
+def build_scheduler(check_interval_s: int = CHECK_INTERVAL_S) -> BlockingScheduler:
+    """Create a scheduler that runs the sync check and the metrics job now and every interval."""
+    scheduler = BlockingScheduler(timezone="UTC")
+    for job, job_id in ((sync_due_accounts, SYNC_JOB_ID), (compute_metrics_job, METRICS_JOB_ID)):
+        scheduler.add_job(
+            job,
+            "interval",
+            seconds=check_interval_s,
+            next_run_time=datetime.now(UTC),
+            id=job_id,
+            max_instances=1,
+            coalesce=True,
+        )
+    return scheduler
+
+
+def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
+    """Read the command-line arguments."""
+    parser = argparse.ArgumentParser(description="Move background worker")
+    parser.add_argument("--sync-now", action="store_true", help="synchronise once and stop")
+    parser.add_argument(
+        "--compute-metrics", action="store_true", help="calculate missing metrics once and stop"
+    )
+    return parser.parse_args(argv)
+
+
+def configure_logging() -> None:
+    """Log to standard output; APScheduler only reports problems, not every minute's check."""
+    logging.basicConfig(level=get_settings().log_level, format=LOG_FORMAT)
+    logging.getLogger("apscheduler").setLevel(logging.WARNING)
+    logging.getLogger("apscheduler.scheduler").addFilter(SkippedCheckFilter())
+
+
+def main(argv: list[str] | None = None) -> None:
+    """Start the worker: either one synchronisation of all accounts, or the schedule."""
+    arguments = parse_arguments(argv)
+    configure_logging()
+    recover_interrupted_runs()
+    if arguments.sync_now or arguments.compute_metrics:
+        if arguments.sync_now:
+            sync_all_now()
+        compute_metrics_job()
+        return
+    logger.info("Worker started: checking for due accounts and missing metrics every minute")
+    build_scheduler().start()
+
+
+if __name__ == "__main__":
+    main()

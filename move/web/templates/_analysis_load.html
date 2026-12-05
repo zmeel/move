@@ -1,0 +1,41 @@
+<details class="help explanation" open>
+  <summary>Wat zie je hier?</summary>
+  <p>Trainingsbelasting in TRIMP (Banister): duur maal intensiteit, waarbij zware minuten
+     zwaarder wegen. <strong>Fitheid</strong> is het gemiddelde van de laatste zes weken,
+     <strong>vermoeidheid</strong> van de laatste week. <strong>Vorm</strong> is fitheid min
+     vermoeidheid: negatief betekent dat je meer doet dan je gewend bent.</p>
+  <p>De <strong>ACWR</strong> deelt de belasting van de laatste week door die van de laatste vier
+     weken. Boven 1,5 ging de belasting snel omhoog; onder 0,8 deed je duidelijk minder.
+     Het is een signaal, geen voorspelling van blessures.</p>
+  <p>Let op: TRIMP onderschat krachttraining en pilates, omdat hartslag daar weinig zegt over de
+     belasting van spieren. Bij spinnen werkt TRIMP goed, want daar meet je hartslag.</p>
+</details>
+{% if data.today %}
+<dl class="figures">
+  <div><dt>Fitheid (CTL)</dt><dd>{{ data.today.fitness | round | int }}</dd></div>
+  <div><dt>Vermoeidheid (ATL)</dt><dd>{{ data.today.fatigue | round | int }}</dd></div>
+  <div><dt>Vorm (TSB)</dt><dd>{{ data.today.form | round | int }}</dd></div>
+  <div><dt>Dagen ACWR &gt; 1,5</dt><dd>{{ data.flags.high }}</dd></div>
+  <div><dt>Dagen ACWR &lt; 0,8</dt><dd>{{ data.flags.low }}</dd></div>
+</dl>
+{% for spec in data.charts %}{% include "_chart.html" %}{% endfor %}
+{% else %}
+<p class="muted">Nog geen TRIMP berekend. Daarvoor is een profiel nodig (bij het account).</p>
+{% endif %}
+{% if data.missing_trimp %}<p class="muted">{{ data.missing_trimp }} workout(s) in de periode hebben (nog) geen TRIMP.</p>{% endif %}
+<h2>Vergelijking met Suunto</h2>
+{% if data.correlations %}
+{% with spec = data.scatter, tall = true %}{% include "_chart.html" %}{% endwith %}
+<table class="plain">
+  <thead><tr><th>Sport</th><th>Workouts</th><th>Correlatie (r)</th></tr></thead>
+  <tbody>
+  {% for row in data.correlations %}
+    <tr><td>{{ row.sport }}</td><td class="number">{{ row.count }}</td>
+        <td class="number">{% if row.r is none %}–{% else %}{{ '%.2f' | format(row.r) | replace('.', ',') }}{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="muted">Een r dicht bij 1 betekent dat onze TRIMP en de TSS van Suunto dezelfde kant op gaan.</p>
+{% else %}
+<p class="muted">Geen workouts met zowel TRIMP als Suunto TSS.</p>
+{% endif %}

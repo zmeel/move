@@ -1,0 +1,77 @@
+"""FastAPI application factory.
+
+Started by uvicorn with: uvicorn move.web.app:create_app --factory
+"""
+
+import logging
+from urllib.parse import quote
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse, RedirectResponse, Response
+from fastapi.staticfiles import StaticFiles
+from starlette.middleware.sessions import SessionMiddleware
+
+from move import __version__
+from move.config import get_settings
+from move.web.api import analyses as analyses_api
+from move.web.api import map as map_api
+from move.web.api import workouts as workouts_api
+from move.web.auth import SESSION_COOKIE, SESSION_MAX_AGE_S, LoginRequiredError, session_secret
+from move.web.routes import (
+    account_actions,
+    accounts,
+    analyses,
+    auth,
+    health,
+    home,
+    map,
+    settings,
+    workouts,
+)
+from move.web.templating import STATIC_DIR
+
+HTTP_SEE_OTHER = 303
+HTTP_UNAUTHORIZED = 401
+API_PREFIX = "/api/"
+ROUTERS = (
+    health.router,
+    auth.router,
+    home.router,
+    accounts.router,
+    accounts.form_router,
+    account_actions.router,
+    workouts.router,
+    workouts_api.router,
+    map.router,
+    map_api.router,
+    analyses.router,
+    analyses_api.router,
+    settings.router,
+    settings.form_router,
+)
+
+
+def redirect_to_login(request: Request, _error: Exception) -> Response:
+    """Send a visitor who is not logged in to the login page; the API answers 401 instead."""
+    if request.url.path.startswith(API_PREFIX):
+        return JSONResponse({"detail": "Niet ingelogd"}, status_code=HTTP_UNAUTHORIZED)
+    target = request.url.path + (f"?{request.url.query}" if request.url.query else "")
+    return RedirectResponse(f"/login?next={quote(target)}", status_code=HTTP_SEE_OTHER)
+
+
+def create_app() -> FastAPI:
+    """Build the Move web application with its session cookie and all routes."""
+    logging.basicConfig(level=get_settings().log_level)
+    app = FastAPI(title="Move", version=__version__)
+    app.add_middleware(
+        SessionMiddleware,
+        secret_key=session_secret(),
+        session_cookie=SESSION_COOKIE,
+        max_age=SESSION_MAX_AGE_S,
+        same_site="lax",
+    )
+    app.add_exception_handler(LoginRequiredError, redirect_to_login)
+    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+    for router in ROUTERS:
+        app.include_router(router)
+    return app

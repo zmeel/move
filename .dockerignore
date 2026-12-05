@@ -1,0 +1,12 @@
+.git
+.env
+exploration_output/
+rawdata/
+**/__pycache__
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+build/
+data/
+backup/

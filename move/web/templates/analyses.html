@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Analyses · Move{% endblock %}
+{% block head %}
+  <script src="{{ url_for('static', path='vendor/chart.umd.min.js') }}" defer></script>
+  <script src="{{ url_for('static', path='js/charts.js') }}" defer></script>
+{% endblock %}
+{% block content %}
+<h1>Analyses</h1>
+<nav class="tabs" aria-label="Analyses">
+  {% for code, label, url in tabs %}
+  <a href="{{ url }}" {% if code == analysis.tab %}class="active" aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+<form method="get" action="/analyses" class="filters">
+  <input type="hidden" name="tab" value="{{ analysis.tab }}">
+  {% include "_workout_filter_fields.html" %}
+  <label>Per
+    <select name="period">
+      {% for code, label in periods %}
+      <option value="{{ code }}" {% if analysis.grouping == code %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button type="submit">Tonen</button>
+</form>
+<p class="muted">Periode {{ analysis.first_day.strftime('%d-%m-%Y') }} t/m {{ analysis.last_day.strftime('%d-%m-%Y') }}.
+  {% if data.source_counts %}Intensiteit:
+  {% for label, count in data.source_counts %}{{ count }} {{ label }}{% if not loop.last %}, {% endif %}{% endfor %}.
+  {% else %}Geen workouts in deze periode.{% endif %}</p>
+<section class="analyses">
+{% include "_analysis_" ~ analysis.tab ~ ".html" %}
+</section>
+{% endblock %}

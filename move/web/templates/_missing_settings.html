@@ -1,0 +1,10 @@
+{% if missing_settings %}
+<div class="flash flash-error">
+  <p><strong>Move is nog niet volledig ingesteld.</strong> Vul in <code>.env</code> in:</p>
+  <ul>
+    {% for name in missing_settings %}<li><code>{{ name }}</code></li>{% endfor %}
+  </ul>
+  <p>Zie de README (stap "Beveiliging") voor de commando's. Start Move daarna opnieuw:
+     <code>docker compose up -d</code>.</p>
+</div>
+{% endif %}
