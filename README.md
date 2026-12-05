@@ -2,7 +2,7 @@
 
 Move haalt workouts op van één of meer sports-tracker.com-accounts (Suunto), slaat ze op in PostgreSQL/PostGIS en laat analyses en kaarten zien. De volledige specificatie staat in [`SPEC.md`](SPEC.md), de werkafspraken in [`CLAUDE.md`](CLAUDE.md).
 
-Status: **fase 3**. Move importeert workouts van één of meer accounts, inclusief de FIT-bestanden met hartslag, GPS en hoogte, en toont ze in een lijst en per workout met route, grafieken, tijd per hartslagzone en ronden. De kaart met heatmap en de analyses volgen in fase 4 en 5.
+Status: **fase 4**. Move importeert workouts van één of meer accounts, inclusief de FIT-bestanden met hartslag, GPS en hoogte. Je ziet ze in een lijst, per workout met route, grafieken, tijd per hartslagzone en ronden, en samen op een kaart met heatmap. De analyses volgen in fase 5.
 
 ## Installeren (bijvoorbeeld op een Synology NAS)
 
@@ -100,6 +100,12 @@ Vul op de accountpagina ook een **profiel** in (geslacht, geboortejaar, gewicht,
 *Workouts* toont alle workouts van alle accounts, 50 per pagina. Filter op account, sport en periode, en sorteer door op een kolomkop te klikken. Klik op de datum voor de details: kerngetallen, de route op de kaart, grafieken van hartslag, snelheid, hoogte, cadans en vermogen, de tijd per hartslagzone en de ronden. Tijden staan in Nederlandse tijd.
 
 De tijd per zone verschijnt alleen als bij minstens 80 % van de meetpunten hartslag is gemeten. De zones liggen voorlopig vast op 50–60–70–80–90–100 % van HRmax; in fase 5 komt een scherm om ze in te stellen. Welke HRmax is gebruikt, staat boven de tabel: uit je profiel, anders de waarde op het horloge, anders een schatting met de formule van Tanaka (208 − 0,7 × leeftijd).
+
+## Kaart
+
+*Kaart* toont de routes van alle workouts met GPS. Filter op account, sport en periode; het gebied kies je door te schuiven en te zoomen. Overlappen twee of meer routes elkaar (binnen 25 m), dan opent de kaart met een **heatmap**, anders met **losse routes** in verschillende kleuren. Je kunt altijd wisselen.
+
+De kleur van de heatmap is het aantal **verschillende workouts** dat door een vak van de kaart gaat, niet het aantal meetpunten. Een langzame wandeling maakt een plek dus niet heter dan een snelle fietsrit. Ingezoomd is een vak 10 m; verder uitgezoomd worden de vakken groter. Onder de kaart staat hoe groot een vak is en hoeveel workouts het drukste vak heeft. Klik in de weergave *Losse routes* op een route om naar de workout te gaan. Staan er meer dan 500 routes in beeld, dan toont Move alleen de nieuwste 500 als lijn.
 
 Dezelfde gegevens zijn als JSON op te vragen onder `/api/...`. De documentatie staat op `/docs` (alleen na inloggen bruikbaar).
 

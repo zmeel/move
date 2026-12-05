@@ -263,8 +263,9 @@ Werk per fase. Commit en push na elke afgeronde fase (zie `CLAUDE.md`).
 - Lijst- en detailscherm met grafieken en tijd per zone.
 - JSON-endpoints `/api/workouts`, `/api/workouts/{id}/series` en `/api/workouts/{id}/route`, gedocumenteerd in OpenAPI (`/docs`).
 
-**Fase 4: Kaart**
+**Fase 4: Kaart** ✅ afgerond
 - Losse routes en een heatmap op basis van overlap, zoals beschreven in §9. Er is een test voor de overlapdetectie en voor het tellen per workout.
+- JSON-endpoints `/api/map/summary`, `/api/map/heatmap` en `/api/map/routes`.
 
 **Fase 5: Analyses**
 - Alle analyses uit §8 zijn als pure functies gebouwd en hebben unittests met handberekende verwachte waarden.
