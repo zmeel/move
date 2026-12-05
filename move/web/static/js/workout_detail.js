@@ -1,13 +1,12 @@
 // Workout page: the route on an OpenStreetMap map and the charts against elapsed time.
 // The data comes from the JSON API in SI units; this file converts speed to km/h.
+// Needs common.js (fetchJson, addOpenStreetMapTiles).
 "use strict";
 
 const MS_TO_KMH = 3.6;
 const SECONDS_PER_HOUR = 3600;
 const SECONDS_PER_MINUTE = 60;
 const ROUTE_COLOR = "#0b6e4f";
-const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
-const TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-bijdragers';
 const CHART_DEFINITIONS = [
   { key: "hr_bpm", label: "Hartslag", unit: "bpm", color: "#c0392b", factor: 1 },
   { key: "speed_ms", label: "Snelheid", unit: "km/u", color: ROUTE_COLOR, factor: MS_TO_KMH },
@@ -15,14 +14,6 @@ const CHART_DEFINITIONS = [
   { key: "cadence_per_min", label: "Cadans", unit: "/min", color: "#8e44ad", factor: 1 },
   { key: "power_w", label: "Vermogen", unit: "W", color: "#d35400", factor: 1 },
 ];
-
-async function fetchJson(url) {
-  const response = await fetch(url, { credentials: "same-origin" });
-  if (!response.ok) {
-    throw new Error(`${url} gaf HTTP ${response.status}`);
-  }
-  return response.json();
-}
 
 function formatElapsed(totalSeconds) {
   const hours = Math.floor(totalSeconds / SECONDS_PER_HOUR);
@@ -39,7 +30,7 @@ function endpointMarker(latLng, color, label) {
 
 function drawRoute(element, feature) {
   const map = L.map(element, { scrollWheelZoom: false });
-  L.tileLayer(TILE_URL, { maxZoom: 19, attribution: TILE_ATTRIBUTION }).addTo(map);
+  addOpenStreetMapTiles(map);
   const latLngs = feature.geometry.coordinates.map(([longitude, latitude]) => [latitude, longitude]);
   const line = L.polyline(latLngs, { color: ROUTE_COLOR, weight: 4 }).addTo(map);
   endpointMarker(latLngs[0], "#2e7d32", "Start").addTo(map);

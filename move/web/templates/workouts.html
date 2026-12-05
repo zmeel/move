@@ -4,26 +4,7 @@
 <h1>Workouts</h1>
 <div id="workouts" hx-target="#workouts" hx-select="#workouts" hx-swap="outerHTML" hx-push-url="true">
   <form method="get" action="/workouts" class="filters" hx-get="/workouts" hx-trigger="change">
-    {% if accounts | length > 1 %}
-    <label>Account
-      <select name="account">
-        <option value="">Alle</option>
-        {% for account_id, name in accounts %}
-        <option value="{{ account_id }}" {% if parameters.get('account') == account_id | string %}selected{% endif %}>{{ name }}</option>
-        {% endfor %}
-      </select>
-    </label>
-    {% endif %}
-    <label>Sport
-      <select name="sport">
-        <option value="">Alle</option>
-        {% for code, name in sports %}
-        <option value="{{ code }}" {% if parameters.get('sport') == code %}selected{% endif %}>{{ name }}</option>
-        {% endfor %}
-      </select>
-    </label>
-    <label>Van <input type="date" name="from" value="{{ parameters.get('from', '') }}"></label>
-    <label>Tot en met <input type="date" name="to" value="{{ parameters.get('to', '') }}"></label>
+    {% include "_workout_filter_fields.html" %}
     <input type="hidden" name="sort" value="{{ parameters.get('sort', '') }}">
     <input type="hidden" name="order" value="{{ parameters.get('order', '') }}">
     <noscript><button type="submit">Filteren</button></noscript>
