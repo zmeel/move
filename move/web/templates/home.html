@@ -1,23 +1,82 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Move</h1>
-{% if overviews %}
-<p>{{ overviews | length }} account(s), samen
-   {{ overviews | sum(attribute='workout_count') }} workouts geïmporteerd.
-   <a href="/accounts">Naar de accounts</a>.</p>
-{% else %}
+<h1>Dashboard</h1>
+{% if not overviews %}
 <p>Er is nog geen Sports Tracker-account gekoppeld. <a href="/accounts/new">Voeg een account toe</a>
    om je workouts te importeren.</p>
+{% else %}
+{% set this_week = dashboard.weeks.this_week %}
+{% set last_week = dashboard.weeks.last_week %}
+<h2>Deze week</h2>
+<table class="plain compare">
+  <thead><tr><th></th><th>Deze week</th><th>Vorige week</th></tr></thead>
+  <tbody>
+    <tr><td>Workouts</td><td class="number">{{ this_week.sessions }}</td><td class="number">{{ last_week.sessions }}</td></tr>
+    <tr><td>Tijd</td><td class="number">{{ this_week.duration_s | duration }}</td><td class="number">{{ last_week.duration_s | duration }}</td></tr>
+    <tr><td>Afstand</td><td class="number">{{ this_week.distance_m | km }}</td><td class="number">{{ last_week.distance_m | km }}</td></tr>
+    <tr><td>Matig-intensieve minuten (zwaar × 2)</td><td class="number">{{ this_week.moderate_equivalent_min | round | int }}</td><td class="number">{{ last_week.moderate_equivalent_min | round | int }}</td></tr>
+    <tr><td>Belasting (TRIMP)</td><td class="number">{{ this_week.trimp | round | int }}</td><td class="number">{{ last_week.trimp | round | int }}</td></tr>
+  </tbody>
+</table>
+<p class="muted">Deze week loopt van maandag tot en met vandaag; vorige week is de hele week.</p>
+
+<h2>Richtlijn deze week</h2>
+{% set check = dashboard.guideline %}
+<dl class="figures">
+  <div><dt>Matig-intensieve minuten</dt><dd>{{ check.moderate_equivalent_min | round | int }} / {{ dashboard.targets.minutes | int }}
+    {% if check.aerobic_met %}<span class="badge badge-success">gehaald</span>{% endif %}</dd></div>
+  <div><dt>Dagen spierversterkend</dt><dd>{{ check.strength_days }} / {{ dashboard.targets.strength_days }}
+    {% if check.strength_met %}<span class="badge badge-success">gehaald</span>{% endif %}</dd></div>
+</dl>
+
+<h2>Belasting vandaag</h2>
+{% if dashboard.load %}
+{% set today = dashboard.load.day %}
+<dl class="figures">
+  <div><dt>Fitheid (CTL)</dt><dd>{{ today.fitness | round | int }}</dd></div>
+  <div><dt>Vermoeidheid (ATL)</dt><dd>{{ today.fatigue | round | int }}</dd></div>
+  <div><dt>Vorm (TSB)</dt><dd>{{ today.form | round | int }}</dd></div>
+  <div><dt>ACWR</dt><dd>{% if dashboard.load.acwr is none %}–{% else %}{{ '%.2f' | format(dashboard.load.acwr) | replace('.', ',') }}{% endif %}</dd></div>
+</dl>
+<p class="muted">Uitleg bij deze getallen staat bij <a href="/analyses?tab=load">Analyses › Belasting</a>.</p>
+{% else %}
+<p class="muted">Nog geen TRIMP berekend. Vul bij het account een profiel in (geslacht, gewicht,
+   rusthartslag); de worker rekent daarna alles uit.</p>
 {% endif %}
 
-<h2>Schermen die eraan komen</h2>
+<h2>Laatste workouts</h2>
+{% if dashboard.latest %}
 <table class="plain">
-  <thead><tr><th>Scherm</th><th>Fase</th></tr></thead>
+  <thead><tr><th>Datum</th><th>Sport</th><th>Duur</th><th>Afstand</th><th>TRIMP</th><th>Intensiteit</th></tr></thead>
   <tbody>
-  {% for name, phase in planned_screens %}
-    <tr><td>{{ name }}</td><td>{{ phase }}</td></tr>
+  {% for workout in dashboard.latest %}
+    <tr><td><a href="/workouts/{{ workout.id }}">{{ workout.start_time | local_time }}</a></td>
+        <td>{{ workout.sport_name }}</td>
+        <td class="number">{{ workout.duration_s | duration }}</td>
+        <td class="number">{{ workout.distance_m | km }}</td>
+        <td class="number">{% if workout.trimp is none %}–{% else %}{{ workout.trimp | round | int }}{% endif %}</td>
+        <td>{% include "_source_badge.html" %}</td></tr>
   {% endfor %}
   </tbody>
 </table>
+{% else %}
+<p class="muted">Nog geen workouts geïmporteerd.</p>
+{% endif %}
+
+<h2>Synchronisatie</h2>
+<table class="plain">
+  <thead><tr><th>Account</th><th>Status</th><th>Workouts</th><th>Laatst gesynchroniseerd</th><th>Laatste run</th></tr></thead>
+  <tbody>
+  {% for overview in overviews %}
+  {% set account = overview.account %}
+    <tr><td><a href="/accounts/{{ account.id }}">{{ account.display_name }}</a></td>
+        <td>{% include "_account_status.html" %}</td>
+        <td class="number">{{ overview.workout_count }}</td>
+        <td>{{ account.last_synced_at | local_time }}</td>
+        <td>{% if overview.last_run %}{{ overview.last_run.status | run_status }}{% else %}–{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
 <p class="muted">Technische status: <a href="/health">/health</a>.</p>
 {% endblock %}

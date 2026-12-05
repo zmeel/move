@@ -62,3 +62,9 @@ def test_analyses_need_a_login(session: Session) -> None:
     anonymous = client_for(session)
     assert anonymous.get("/api/analyses/volume").status_code == 401
     assert anonymous.get("/analyses", follow_redirects=False).status_code == 303
+
+
+def test_dashboard_shows_weeks_latest_workouts_and_sync_status(client: TestClient) -> None:
+    page = client.get("/").text
+    assert "Deze week" in page and "Richtlijn deze week" in page and "Laatste workouts" in page
+    assert "Analyses" in page and "Synchronisatie" in page and "gemeten" in page

@@ -1,0 +1,4 @@
+{% if workout.intensity_source == 'heart_rate' %}gemeten
+{%- elif workout.intensity_source == 'speed_model' %}<span class="estimate" title="Geschat uit snelheid en helling">schatting</span>
+{%- elif workout.intensity_source == 'met_table' %}<span class="estimate" title="Geschat uit de MET-tabel">MET-tabel</span>
+{%- else %}<span class="muted">nog niet berekend</span>{% endif %}
