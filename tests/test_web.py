@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from move.db.session import get_session
 from move.web.app import create_app
+from tests.conftest import latest_revision
 
 UNREACHABLE_DATABASE = "postgresql+psycopg://nobody:secret@127.0.0.1:1/missing"
 
@@ -46,4 +47,4 @@ def test_health_reports_postgis_and_schema(engine: Engine) -> None:
     assert response.status_code == 200
     assert response.json()["status"] == "ok"
     assert response.json()["postgis"].startswith("3.")
-    assert response.json()["schema_revision"] == "0003"
+    assert response.json()["schema_revision"] == latest_revision()
