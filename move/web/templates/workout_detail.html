@@ -19,6 +19,21 @@
   {% endfor %}
 </dl>
 
+<h2>Berekend door Move</h2>
+{% if metrics %}
+<p>Intensiteit: {{ metrics.source_label }}{% if metrics.is_estimate %} <span class="estimate">schatting</span>{% endif %}.</p>
+{% if metrics.figures %}
+<dl class="figures">
+  {% for label, value in metrics.figures %}
+  <div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+  {% endfor %}
+</dl>
+{% endif %}
+{% else %}
+<p class="muted">Nog niet berekend. De worker rekent elke minuut workouts uit; daarvoor is een
+   profiel bij het account nodig.</p>
+{% endif %}
+
 {% if cleaning_notes %}
 <p class="flash">Opgeschoond bij het importeren: {{ cleaning_notes | join(', ') }}.</p>
 {% endif %}
@@ -35,7 +50,7 @@
 </div>
 {% endif %}
 
-<h2>Tijd per hartslagzone</h2>
+<h2>Tijd per zone{% if zones.is_estimate %} <span class="estimate">schatting</span>{% endif %}</h2>
 {% include "_workout_zones.html" %}
 
 {% if laps %}

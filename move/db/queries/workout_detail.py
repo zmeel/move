@@ -15,6 +15,7 @@ from move.db.models import (
     SportType,
     Workout,
     WorkoutLap,
+    WorkoutMetrics,
     WorkoutSample,
 )
 
@@ -83,3 +84,8 @@ def birth_year_of(session: Session, account_id: int) -> int | None:
     """Return the birth year from any profile of the account (it does not change)."""
     query = select(AthleteProfile.birth_year).where(AthleteProfile.account_id == account_id)
     return session.scalar(query.limit(1))
+
+
+def metrics_of(session: Session, workout_id: int) -> WorkoutMetrics | None:
+    """The derived values Move calculated for the workout, if the worker has done so."""
+    return session.get(WorkoutMetrics, workout_id)

@@ -8,7 +8,8 @@ from sqlalchemy.orm import Session
 
 from move.config import get_settings
 from move.db.models import Workout
-from move.db.queries.workout_detail import WorkoutDetail, laps_of
+from move.db.queries.workout_detail import WorkoutDetail, laps_of, metrics_of
+from move.metrics.settings import load_analysis_settings
 from move.web.formatting import (
     distance_km_text,
     duration_text,
@@ -17,6 +18,7 @@ from move.web.formatting import (
     whole_text,
 )
 from move.web.templating import templates
+from move.web.workout_metrics_view import metrics_view
 from move.web.workout_zones import zone_summary
 
 S_PER_HOUR = 3600
@@ -86,6 +88,8 @@ def render_workout_page(request: Request, session: Session, detail: WorkoutDetai
     """Render the workout page; the map and charts load their data from the JSON API."""
     workout = detail.workout
     zone = ZoneInfo(get_settings().display_timezone)
+    metrics = metrics_of(session, workout.id)
+    zone_model = load_analysis_settings(session).zones
     context = {
         "detail": detail,
         "workout": workout,
@@ -94,7 +98,8 @@ def render_workout_page(request: Request, session: Session, detail: WorkoutDetai
         "cleaning_notes": cleaning_notes(workout),
         "source_text": source_text(workout),
         "laps": laps_of(session, workout.id),
-        "zones": zone_summary(session, workout, zone),
+        "zones": zone_summary(session, workout, zone, zone_model, metrics),
+        "metrics": metrics_view(metrics),
         "has_route": workout.route is not None,
     }
     return templates.TemplateResponse(request, "workout_detail.html", context)

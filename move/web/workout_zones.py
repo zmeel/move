@@ -1,7 +1,9 @@
 """Time per heart rate zone for the workout page (SPEC section 8.2).
 
-Only for workouts with heart rate for at least 80 % of the samples. HRmax comes from the
-profile valid on the workout date, else from the HRmax set on the watch, else Tanaka.
+Measured zones need heart rate for at least 80 % of the samples; they use the zone model of
+the settings screen. HRmax comes from the profile valid on the workout date, else from the
+HRmax set on the watch, else Tanaka. Walks and rides without heart rate show the zones the
+speed model stored, as %VO2R: an estimate.
 """
 
 from dataclasses import dataclass
@@ -14,10 +16,14 @@ from move.analysis.heart_rate_zones import (
     sample_durations_s,
     time_in_zones_s,
     zone_limits_from_hr_max,
+    zone_limits_karvonen,
 )
 from move.analysis.hr_max import HrMax, resolve_hr_max, suunto_hr_max
-from move.db.models import Workout
+from move.analysis.intensity_source import SPEED_MODEL
+from move.analysis.workout_intensity import ZONES_ON_HR_MAX, ZONES_ON_KARVONEN, ZoneModel
+from move.db.models import Workout, WorkoutMetrics
 from move.db.queries.workout_detail import birth_year_of, chart_samples, profile_valid_on
+from move.web.analyses.intensity_tab import zone_model_text
 
 ZONE_LABELS = ("Onder zone 1", "Zone 1", "Zone 2", "Zone 3", "Zone 4", "Zone 5")
 HR_MAX_SOURCE_LABELS = {
@@ -40,12 +46,15 @@ class ZoneRow:
 
 @dataclass(frozen=True)
 class ZoneSummary:
-    """Time per zone, or the reason it cannot be shown."""
+    """Time per zone, or the reason it cannot be shown; estimates use %VO2R instead of bpm."""
 
     rows: list[ZoneRow]
     hr_max: HrMax | None = None
     hr_max_source: str = ""
     reason: str = ""
+    model_text: str = ""
+    unit: str = "bpm"
+    is_estimate: bool = False
 
 
 def hr_max_for(session: Session, workout: Workout, zone: ZoneInfo) -> HrMax | None:
@@ -59,10 +68,17 @@ def hr_max_for(session: Session, workout: Workout, zone: ZoneInfo) -> HrMax | No
     )
 
 
-def zone_rows(limits_bpm: list[float], totals_s: list[float]) -> list[ZoneRow]:
+def hr_rest_for(session: Session, workout: Workout, zone: ZoneInfo) -> int | None:
+    """Resting heart rate of the profile valid on the day of the workout."""
+    workout_date = workout.start_time.astimezone(zone).date()
+    profile = profile_valid_on(session, workout.account_id, workout_date)
+    return profile.hr_rest if profile else None
+
+
+def zone_rows(limits: list[float], totals_s: list[float]) -> list[ZoneRow]:
     """Combine the zone limits and the time per zone into rows."""
     total_s = sum(totals_s) or 1.0
-    uppers = [round(limit) for limit in limits_bpm]
+    uppers = [round(limit) for limit in limits]
     lowers = [None, *uppers[:-1]]
     return [
         ZoneRow(
@@ -86,17 +102,53 @@ def no_zones_reason(workout: Workout) -> str:
     return f"Hartslag gemeten bij {coverage:.0%} van de tijd; tijd per zone vraagt minimaal 80 %."
 
 
-def zone_summary(session: Session, workout: Workout, zone: ZoneInfo) -> ZoneSummary:
-    """Compute time per zone (% HRmax, 50-60-70-80-90-100) for the workout page."""
-    reason = no_zones_reason(workout)
-    if reason:
-        return ZoneSummary([], reason=reason)
+def heart_rate_limits(
+    hr_max_bpm: float, hr_rest_bpm: int | None, zones: ZoneModel
+) -> tuple[list[float], str]:
+    """Zone limits in bpm and the model that was used (Karvonen needs a resting heart rate)."""
+    if zones.method == ZONES_ON_KARVONEN and hr_rest_bpm:
+        limits = zone_limits_karvonen(hr_max_bpm, hr_rest_bpm, zones.limits_pct)
+        return limits, zone_model_text(zones.limits_pct, ZONES_ON_KARVONEN)
+    return zone_limits_from_hr_max(hr_max_bpm, zones.limits_pct), zone_model_text(
+        zones.limits_pct, ZONES_ON_HR_MAX
+    )
+
+
+def measured_zones(
+    session: Session, workout: Workout, zone: ZoneInfo, zones: ZoneModel
+) -> ZoneSummary:
+    """Time per zone from the measured heart rate, with the zone model of the settings."""
     hr_max = hr_max_for(session, workout, zone)
     if hr_max is None:
         return ZoneSummary([], reason="Geen HRmax bekend. Vul een profiel in bij het account.")
-    limits_bpm = zone_limits_from_hr_max(hr_max.bpm)
+    hr_rest = hr_rest_for(session, workout, zone)
+    limits_bpm, model_text = heart_rate_limits(hr_max.bpm, hr_rest, zones)
     samples = chart_samples(session, workout.id)
     durations_s = sample_durations_s([sample.ts for sample in samples])
     totals_s = time_in_zones_s([sample.hr for sample in samples], durations_s, limits_bpm)
     source = HR_MAX_SOURCE_LABELS[hr_max.source]
-    return ZoneSummary(zone_rows(limits_bpm, totals_s), hr_max, source)
+    return ZoneSummary(zone_rows(limits_bpm, totals_s), hr_max, source, model_text=model_text)
+
+
+def estimated_zones(metrics: WorkoutMetrics, zones: ZoneModel) -> ZoneSummary:
+    """Time per zone from the speed model: the same percentages, applied to %VO2R."""
+    totals_s = [float(seconds) for seconds in metrics.time_in_zones_s]
+    model_text = "–".join(f"{limit:g}" for limit in zones.limits_pct) + " % van de zuurstofreserve"
+    rows = zone_rows(list(zones.limits_pct), totals_s)
+    return ZoneSummary(rows, model_text=model_text, unit="% VO2R", is_estimate=True)
+
+
+def zone_summary(
+    session: Session,
+    workout: Workout,
+    zone: ZoneInfo,
+    zones: ZoneModel,
+    metrics: WorkoutMetrics | None,
+) -> ZoneSummary:
+    """Measured zones when heart rate covers 80 %, else the speed-model estimate if stored."""
+    reason = no_zones_reason(workout)
+    if not reason:
+        return measured_zones(session, workout, zone, zones)
+    if metrics and metrics.intensity_source == SPEED_MODEL and metrics.time_in_zones_s:
+        return estimated_zones(metrics, zones)
+    return ZoneSummary([], reason=reason)
