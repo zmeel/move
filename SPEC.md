@@ -104,7 +104,7 @@ Ontwerp het definitieve schema zelf, maar dek minimaal het volgende af. Gebruik 
 - **`workout_samples`**: `workout_id`, `ts`, `lat`, `lon` (omgerekend van semicircles naar graden), `elevation_m` (uit `enhanced_altitude`), `hr`, `speed_ms`, `cadence`, `power_w`, `distance_m`, `vertical_speed_ms`, `temperature_c`, `ddfa`. Index op `(workout_id, ts)`. Dit is de grootste tabel: test met 1000 workouts × 5000 punten of query's snel blijven.
 - **`workout_laps`**: rondes of intervallen uit FIT.
 - **`workout_hrv`**: RR-intervallen uit de FIT-`hrv`-berichten. Eén rij per workout met een array (`real[]`, in ms), want ze worden altijd als geheel geanalyseerd.
-- **`workout_metrics`**: afgeleide waarden per workout (TRIMP, tijd per hartslagzone, efficiency factor, decoupling). Wordt opnieuw berekend als het profiel verandert.
+- **`workout_metrics`**: afgeleide waarden per workout (`intensity_source`, TRIMP, MET-minuten, minuten matig/zwaar, tijd per hartslagzone, efficiency factor, decoupling). Wordt opnieuw berekend als het profiel verandert.
 - **`raw_files`**: `workout_id`, type, pad, sha256, grootte.
 - **`sync_runs`**: zie §5.
 
@@ -114,8 +114,26 @@ Geef `workouts.route` en (indien gebruikt) een puntkolom een GiST-index.
 
 Elke analyse is een **pure functie** in `move/analysis/` (dataframe of waarden erin, resultaat eruit, geen database-toegang). Zet de formule en de bron in de docstring. Elke analyse is te filteren op account, sport en periode.
 
-### 8.0 Beschikbaarheid van hartslag
-Niet elke workout heeft hartslag (in fase 0 ontbrak die in de voorbeelden van wandelen en fietsen). Analyses op basis van hartslag gebruik je alleen als `hr_coverage` ≥ 0,8. Anders valt de workout terug op een schatting met MET-waarden, en toont de UI dat het een schatting is. Toon per analyse hoeveel workouts zijn meegenomen en hoeveel er geschat zijn.
+### 8.0 Intensiteitsbron per workout
+Bij **wandelen en fietsen wordt geen hartslag gemeten** (bevestigd door de gebruiker). Bij spinnen, krachttraining en pilates wel. Elke workout krijgt daarom een `intensity_source` in `workout_metrics`:
+
+| Bron | Wanneer | Methode |
+|---|---|---|
+| `heart_rate` | `hr_coverage` ≥ 0,8 | Gemeten hartslag (8.2, 8.3) |
+| `speed_model` | Geen hartslag, wel snelheid en hoogte (wandelen, fietsen) | Geschatte zuurstofopname uit snelheid en helling (8.0.1) |
+| `met_table` | Geen hartslag en geen snelheid | Vaste MET-waarde per sport uit het Compendium of Physical Activities (Ainsworth et al., 2011) |
+
+De regel is datagedreven, niet sportgedreven: een wandeling mét hartslag gebruikt gewoon `heart_rate`. De UI toont bij elke analyse hoeveel workouts gemeten en hoeveel geschat zijn, en markeert schattingen.
+
+#### 8.0.1 Snelheidsmodel (wandelen en fietsen)
+Bereken per meetpunt (na opschoning, gladgestreken over ongeveer 30 s) de zuurstofopname VO2 in ml/kg/min:
+
+- **Wandelen**, ACSM-loopvergelijking: `VO2 = 0,1 × S + 1,8 × S × G + 3,5`, met S = snelheid in m/min en G = helling als fractie (uit `enhanced_altitude`). Bij een dalende helling G = 0, omdat de vergelijking voor bergaf niet gevalideerd is. Noem die beperking in de docstring. Bron: ACSM's Guidelines for Exercise Testing and Prescription.
+- **Fietsen**: schat eerst het vermogen met een fysisch model, `P = v × (m × g × (Crr × cos θ + sin θ) + ½ × ρ × CdA × v²) / η`. m is het lichaamsgewicht uit het profiel plus het fietsgewicht. Standaardwaarden, instelbaar: fiets 15 kg, Crr 0,006, CdA 0,5 m² (rechtop), η 0,97. ρ volgt uit temperatuur en hoogte, of is 1,225 kg/m³. Negatief vermogen (bergaf, uitrollen) wordt 0. Daarna de ACSM-fietsvergelijking: `VO2 = 10,8 × P / lichaamsgewicht + 7`. Wind is onbekend, dus dit is een indicatie.
+
+Uit VO2 volgen:
+- **MET** = VO2 / 3,5, voor de beweegrichtlijn (8.4).
+- **Relatieve intensiteit** `%VO2R = (VO2 − 3,5) / (VO2max − 3,5)`, begrensd tussen 0 en 1. Volgens ACSM is %VO2R ongeveer gelijk aan %HRR (Swain & Leutholtz, 1997). Daarom kan deze waarde als `HRr` in de TRIMP-formule (8.3). VO2max komt uit het profiel: startwaarde is de Suunto-VO2max uit de workoutlijst (`extensions`), met een ingangsdatum, anders handmatig ingevuld.
 
 ### 8.1 Volume en consistentie
 - Aantal sessies, duur, afstand en hoogtemeters per week, maand en jaar, per sport.
@@ -123,27 +141,37 @@ Niet elke workout heeft hartslag (in fase 0 ontbrak die in de voorbeelden van wa
 
 ### 8.2 Intensiteit
 - Hartslagzones: 5 zones, instelbaar als % HRmax (standaard 50–60–70–80–90–100) of als % hartslagreserve (Karvonen).
-- Tijd per zone, per workout en per periode.
+- Tijd per zone, per workout en per periode. Alleen voor workouts met `intensity_source = heart_rate`.
+- Voor `speed_model`-workouts: dezelfde zonegrenzen toegepast op de geschatte %VO2R, apart getoond en gemarkeerd als schatting.
 - Intensiteitsverdeling volgens het 3-zonemodel (laag, drempel, hoog), om te zien of de training gepolariseerd of piramidaal is.
 
 ### 8.3 Trainingsbelasting
-- **Banister TRIMP** per workout, berekend per meetpunt als er hartslagdata is, anders op basis van de gemiddelde hartslag:
-  `TRIMP = t_min × HRr × 0,64 × e^(1,92 × HRr)` (man) of `0,86 × e^(1,67 × HRr)` (vrouw), met `HRr = (HR − HRrust) / (HRmax − HRrust)`.
+- **Banister TRIMP** per workout, als som over de meetpunten:
+  `TRIMP = Σ Δt_min × HRr × 0,64 × e^(1,92 × HRr)` (man) of `0,86 × e^(1,67 × HRr)` (vrouw).
+  - `heart_rate`: `HRr = (HR − HRrust) / (HRmax − HRrust)`.
+  - `speed_model`: `HRr` = geschatte %VO2R (8.0.1). Zo valt alle training onder **één** belastingsmaat.
+  - `met_table`: `HRr` = (MET − 1) / (VO2max/3,5 − 1), over de hele duur.
+- **Validatie**: zet onze TRIMP naast Suunto TSS (`tss.trainingStressScore`, aanwezig bij ongeveer 68 % van de workouts) in een spreidingsdiagram per sport, met de correlatie. Is die laag voor `speed_model`, dan moeten de standaardwaarden van het model worden bijgesteld.
+- Krachttraining en pilates: TRIMP op basis van hartslag onderschat de spierbelasting. Noem dat in de toelichting in de UI.
 - **ATL** (exponentieel gewogen gemiddelde over 7 dagen), **CTL** (over 42 dagen) en **TSB** (CTL − ATL van de vorige dag), als grafiek.
 - **ACWR**: belasting van de afgelopen 7 dagen ten opzichte van het gemiddelde over 28 dagen. Markeer waarden > 1,5 en < 0,8.
 
 ### 8.4 Gezondheidsrichtlijn
 - Toetsing aan de Beweegrichtlijn/WHO per week: ≥ 150 min matig-intensief (of ≥ 75 min zwaar-intensief, waarbij zwaar dubbel telt) **en** ≥ 2 dagen spierversterkende activiteit.
-- Matig = 64–76 % HRmax, zwaar = ≥ 77 % HRmax (ACSM). Zonder hartslag schat je de intensiteit op basis van de sport (MET-waarden uit het Compendium of Physical Activities).
+- Met hartslag: matig = 64–76 % HRmax, zwaar = ≥ 77 % HRmax (ACSM).
+- Met het snelheidsmodel: matig = 3,0–5,9 MET, zwaar = ≥ 6,0 MET (WHO, absolute intensiteit), per meetpunt.
+- Met de MET-tabel: de MET-waarde van de sport over de hele duur.
 
 ### 8.5 Prestatie en conditie
-- Snelheids- en afstandstrends voor wandelen en fietsen.
-- **Efficiency factor** (gemiddelde snelheid of vermogen ÷ gemiddelde hartslag) als trend voor fietsen, spinnen (als er vermogen is) en wandelen. Een stijgende lijn wijst op een betere aerobe conditie.
-- **Aerobic decoupling** (Pa:Hr): vergelijk de eerste en tweede helft van workouts > 30 min. Een waarde < 5 % betekent een goede aerobe basis.
+- **VO2max-trend** uit de Suunto-waarden in de workoutlijst. Dit is de belangrijkste conditiemaat, omdat er bij wandelen en fietsen geen hartslag is.
+- **Wandelen**: trend van de **hellingsgecorrigeerde snelheid** (de vlakke snelheid met dezelfde VO2 volgens ACSM) en van de afstand, per maand.
+- **Fietsen**: trend van de snelheid en het geschatte vermogen (indicatief, zie 8.0.1).
+- **Spinnen**: gemiddelde hartslag en tijd per zone per sessie. Zonder vermogen is dit een indicatie van inspanning, geen conditiemaat. Leg dat uit in de UI.
+- **Efficiency factor** (snelheid of vermogen ÷ hartslag) en **aerobic decoupling** (Pa:Hr, eerste tegenover tweede helft van workouts > 30 min, < 5 % is goed) alleen voor workouts die zowel gemeten hartslag als snelheid of vermogen hebben. Bij de huidige data is dat zelden zo, maar de functies bestaan voor als dat verandert.
 - Ontwikkeling van de rusthartslag (als die in het profiel wordt bijgehouden).
 
 ### 8.6 Records
-- Per sport: langste afstand, langste duur, meeste hoogtemeters en hoogste gemiddelde snelheid (bij een minimale afstand), plus het beste vermogen over 5, 20 en 60 min als er vermogen is.
+- Per sport: langste afstand, langste duur, meeste hoogtemeters en hoogste gemiddelde snelheid (bij een minimale afstand), plus het beste vermogen over 5, 20 en 60 min als er **gemeten** vermogen is. Geschat vermogen telt niet mee voor records.
 
 ### 8.7 Sporten zonder GPS
 - Spinnen, krachttraining en pilates: frequentie, duur, gemiddelde en maximale hartslag, tijd per zone, TRIMP en kcal. Deze sporten tellen gewoon mee in de belasting (8.3) en de richtlijn (8.4).
