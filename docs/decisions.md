@@ -1,0 +1,10 @@
+# Beslissingen
+
+Kleine ontwerpkeuzes die niet in `SPEC.md` staan, met de reden erbij.
+
+| Datum | Beslissing | Reden |
+|---|---|---|
+| 2026-12-05 | `scripts/explore_api.py` gebruikt alleen de standaardbibliotheek (urllib), niet httpx. | De gebruiker kan het script direct draaien, zonder installatie of Docker. Het is een eenmalig verkenningsscript. De app zelf gebruikt httpx. |
+| 2026-12-05 | GPX-fixtures worden naar 52,0° N / 3,0° O verschoven (Noordzee). | Op de breedtegraad van Nederland blijven afstanden realistisch, terwijl de route niet meer naar een echte plek te herleiden is. |
+| 2026-12-05 | FIT-fixtures worden synthetisch gemaakt (fase 2). | Echte FIT-bestanden bevatten serienummers en GPS. Die zijn niet betrouwbaar anoniem te maken. |
+| 2026-12-05 | ruff met een regellengte van 100 en `pyproject.toml` al in fase 0. | Bij 88 tekens breekt de formatter regels af, waardoor functies sneller over de grens van 20 regels gaan. 100 is nog goed leesbaar. |

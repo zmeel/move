@@ -1,0 +1,13 @@
+# Secrets
+.env
+
+# Personal data: never commit
+exploration_output/
+rawdata/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/

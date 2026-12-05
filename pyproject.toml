@@ -1,0 +1,16 @@
+[project]
+name = "move"
+version = "0.1.0"
+description = "Import, analyse and map Sports Tracker (Suunto) workouts"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "PL"]
+ignore = ["PLR2004"]  # magic values in tests are readable expected values
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
