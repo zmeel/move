@@ -70,31 +70,72 @@ Aandeel workouts waarin het veld gevuld is (2822 workouts):
 | `description` | 2 % | Vrije tekst van de gebruiker |
 | `achievements`, `rankings`, `suuntoTags`, `commentCount`, `viewCount`, `pictureCount`, `mapVisibility`, `headerBlobSourceRaw`, `externalBlobSourceRaw`, `estimatedFloorsClimbed` | divers | Alleen in `raw_summary` bewaren |
 
-## Sporten (`activityId`)
+## Sporten (`activityId`) ✅
 
-De namen hieronder komen uit de bekende lijst van Sports Tracker-activiteiten (community-kennis), gecontroleerd tegen het aantal, de duur en de afstand per groep. Ze worden **definitief** zodra de namen in de GPX-metadata zijn gecontroleerd (zie Openstaande vragen).
+Bevestigd met de FIT-bestanden: de kolom *FIT-sport* is wat het horloge zelf vastlegt in het `session`-bericht (`sport/sub_sport`). Suunto-FIT-bestanden hebben geen apart `sport`-bericht.
 
-| activityId | Vermoedelijke naam | Move-code | Aantal | Periode | Mediaan | Past het? |
+| activityId | Sports Tracker | FIT-sport | Move-code | Aantal | Periode | Mediaan |
 |---|---|---|---|---|---|---|
-| 0 | Walking | `walking` | 1216 | 2013–2026 | 90 min, 7,8 km | ✅ |
-| 2 | Cycling | `cycling` | 189 | 2013–2026 | 38 min, 13,6 km | ✅ |
-| 52 | Indoor cycling | `indoor_cycling` | 959 | 2013–2026 | 60 min, 0 km | ✅ |
-| 23 | Gym / Weight training | `weight_training` | 172 | 2015–2026 | 28 min, 0 km | ✅ |
-| 51 | Yoga / Pilates | `pilates` | 145 | 2023–2026 | 59 min, 0 km | ✅ |
-| 1 | Running | `other` | 76 | 2013–2018 | 27 min, 3,8 km | ✅ |
-| 70 | Trekking | `other` | 21 | 2015–2022 | 253 min, 9,5 km | ✅ |
-| 34 | Tennis | `other` | 14 | 2013–2014 | 76 min, 1,4 km | ✅ |
-| 83 | Mountaineering | `other` | 14 | 2018–2019 | 246 min, 10,5 km | ✅ |
-| 21 | Swimming | `other` | 7 | 2016–2017 | 50 min, 2,3 km | ✅ |
-| 54 | Crossfit | `other` | 2 | 2015 | 38 min, 0 km | ✅ |
-| 61 | Stand-up paddling | `other` | 2 | 2020–2023 | 105 min, 4,8 km | ✅ |
-| 4 | Other 1 | `other` | 1 | 2013 | 4 min, 2,1 km | ❓ (28 km/u: test of auto?) |
-| 9 | Other 6 | `other` | 1 | 2024 | 57 min, 0,02 km | ❓ |
-| 15 | Rowing | `other` | 1 | 2019 | 95 min, 6,4 km | ✅ |
-| 68 | Multisport | `other` | 1 | 2016 | 60 min, 0 km | ❓ |
-| 85 | Open water swimming | `other` | 1 | 2013 | 3 min, 0,2 km | ✅ |
+| 0 | Walking | `walking` | `walking` | 1216 | 2013–2026 | 90 min, 7,8 km |
+| 2 | Cycling | `cycling` | `cycling` | 189 | 2013–2026 | 38 min, 13,6 km |
+| 52 | Indoor cycling | `cycling/indoor_cycling` | `indoor_cycling` | 959 | 2013–2026 | 60 min |
+| 23 | Gym / Weight training | `training/strength_training` | `weight_training` | 172 | 2015–2026 | 28 min |
+| 51 | Yoga / Pilates | `training/yoga` | `pilates` | 145 | 2023–2026 | 59 min |
+| 1 | Running | `running` | `other` | 76 | 2013–2018 | 27 min, 3,8 km |
+| 70 | Trekking | `hiking` | `other` | 21 | 2015–2022 | 253 min, 9,5 km |
+| 34 | Tennis | `tennis` | `other` | 14 | 2013–2014 | 76 min |
+| 83 | Mountaineering | `mountaineering` | `other` | 14 | 2018–2019 | 246 min, 10,5 km |
+| 21 | Swimming | `swimming` | `other` | 7 | 2016–2017 | 50 min, 2,3 km |
+| 54 | Crossfit | `training` | `other` | 2 | 2015 | 38 min |
+| 61 | Stand-up paddling | `stand_up_paddleboarding` | `other` | 2 | 2020–2023 | 105 min, 4,8 km |
+| 4 | Other 1 | `generic` | `other` | 1 | 2013 | 4 min, 2,1 km |
+| 9 | Other 6 | `generic` | `other` | 1 | 2024 | 57 min |
+| 15 | Rowing | `rowing` | `other` | 1 | 2019 | 95 min, 6,4 km |
+| 68 | Multisport | `multisport` | `other` | 1 | 2016 | 60 min |
+| 85 | Open water swimming | `swimming/open_water` | `other` | 1 | 2013 | 3 min, 0,2 km |
 
-De vijf sporten uit de SPEC zijn samen 2681 van de 2822 workouts (95 %).
+De koppeling gebeurt op `activityId` (tabel `sport_types`). De FIT-sport is een controle: wijkt die af, dan logt de import een waarschuwing.
+
+## FIT-bestanden ✅
+
+Bron: `scripts/inspect_fit.py` op één voorbeeld per sport (de meest recente workout). Hierdoor zijn de percentages indicatief, niet representatief voor alle workouts.
+
+### Horloges
+
+Suunto Vertical (recente workouts), Suunto 9 Peak Pro, Suunto 5, Suunto Ambit3 Peak en Suunto Ambit2 S (oude workouts). In `file_id` staan fabrikant, productnummer en productnaam. Het model komt in `workouts.device_name` (het serienummer wordt niet opgeslagen).
+
+### Velden per seconde (`record`)
+
+| Veld | Bevinding |
+|---|---|
+| `timestamp` | Altijd. Eén record per seconde bij recente horloges |
+| `heart_rate` | **Aanwezig** bij krachttraining, spinnen, yoga, SUP, hiking en de Ambit2-workouts. **Ontbreekt volledig** in de voorbeelden van wandelen en fietsen (zie *Gevolgen*) |
+| `position_lat`, `position_long` | Wandelen: in 49 % van de records (GPS elke 2 s). Fietsen: 96 %. Eenheid: semicircles (× 180 / 2³¹ = graden) |
+| `enhanced_altitude`, `altitude` | Barometrisch bij de Vertical, ook binnen. Gebruik `enhanced_altitude` |
+| `enhanced_speed`, `speed`, `distance` | Bij sporten met GPS |
+| `cadence` | Wandelen (stappen/min, per voet ❓) |
+| `vertical_speed`, `temperature` | Recente horloges |
+| `ddfa` | Developer-veld bij spinnen, krachttraining en *generic* (73–82 %). Vermoedelijk de **DDFA-waarde van Suunto ZoneSense**: een maat voor intensiteit op basis van de hartslagvariabiliteit ❓ |
+
+### Berichten
+
+| Bericht | Bevinding |
+|---|---|
+| `session` | Eén per workout, met sport, sub-sport en totalen |
+| `hrv` | **RR-intervallen** (slag-tot-slag) bij spinnen, krachttraining en *generic*: ongeveer één bericht per seconde |
+| `lap` | Alleen in een Ambit3-workout (handmatige rondes) |
+| `event`, `device_info`, `activity` | Start, stop, pauze en apparaatinformatie |
+| `developer_data_id`, `field_description` | Definities van de developer-velden (zoals `ddfa`) |
+
+Uitzonderingen: zwemmen (Ambit2) en tennis hebben **0 records**, alleen een `session`. Open water zwemmen heeft maar 9 records.
+
+### Gevolgen voor Move
+
+1. **FIT is de primaire bron** voor alle sporten. De JSON-detail is niet nodig als tijdreeksbron.
+2. **Er is niet altijd hartslag.** Analyses op basis van hartslag (zones, TRIMP, decoupling) worden alleen berekend als er genoeg hartslagdata is (bijvoorbeeld ≥ 80 % van de records). Anders gebruikt Move een schatting op basis van MET-waarden en markeert die zo in de UI.
+3. **RR-intervallen en DDFA** worden bewaard (`workout_hrv`). Ze maken latere analyses mogelijk, zoals de aerobe drempel via DFA-α1.
+4. **Workouts zonder records** krijgen alleen een samenvatting (`source = 'summary'`).
+5. **Posities** komen in semicircles en worden bij de import omgerekend naar graden.
 
 ## Structuur van de JSON-antwoorden
 
@@ -138,12 +179,14 @@ Getest met een echte wandeling. Het bestand zelf staat **niet** in git; een gean
 
 ## Openstaande vragen
 
-1. **Sportnamen controleren**: de GPX van de API bevat **geen** sportnaam (alleen de gebruikersnaam als auteur). Controle via de FIT-bestanden: `scripts/inspect_fit.py` (zie Werkwijze).
-2. **Inhoud van de FIT-bestanden**: welke velden per seconde (hartslag, positie, hoogte, cadans) en welke berichten (laps, HRV) Suunto opslaat. Ook via `scripts/inspect_fit.py`.
-3. Eenheid van `energyConsumption` (kcal?) en de betekenis van `s`, `h`, `v` in `locations`.
-4. Bevat `exportGpx` met authenticatie wél hartslag (`gpxtpx:hr`)? Minder belangrijk nu FIT voor alle sporten werkt.
-5. Hoe lang blijft een sessiesleutel geldig?
-6. Waarom geeft `POST /login` een lege 403?
+1. ~~Sportnamen controleren~~ ✅ via FIT. De GPX van de API bevat geen sportnaam.
+2. ~~Inhoud van de FIT-bestanden~~ ✅ zie *FIT-bestanden*.
+3. **Hoe vaak ontbreekt hartslag bij wandelen en fietsen?** Te controleren met `hrdata` in de workoutlijst.
+4. Eenheid van `energyConsumption` (kcal?) en de betekenis van `s`, `h`, `v` in `locations`.
+5. Bevat `exportGpx` met authenticatie wél hartslag (`gpxtpx:hr`)? Minder belangrijk nu FIT voor alle sporten werkt.
+6. Hoe lang blijft een sessiesleutel geldig?
+7. Waarom geeft `POST /login` een lege 403?
+8. Wat is het developer-veld `ddfa` precies (ZoneSense?) en in welke eenheid?
 
 ## Werkwijze
 

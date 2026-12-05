@@ -61,14 +61,14 @@ De koppeling tussen het `activityId` van Sports Tracker en deze codes staat in e
 
 ## 5. Sports Tracker API
 
-De API is **niet officieel gedocumenteerd**. De onderstaande informatie komt uit de community en moet je in fase 0 controleren.
+De API is **niet officieel gedocumenteerd**. Fase 0 heeft hem verkend: de details staan in `docs/api-notes.md`, en dat document is leidend. Samengevat:
 
 - Basis-URL: `https://api.sports-tracker.com/apiserver/v1`
-- Inloggen: een `POST` naar `/login` met de formuliervelden `l` (gebruikersnaam of e-mail) en `p` (wachtwoord) levert een sessiesleutel op.
-- Authenticatie: de header `STTAuthorization: <sessionkey>`, of de queryparameter `token=<sessionkey>` voor downloads.
-- Lijst met workouts: `GET /workouts?limited=true&limit=<n>`. Elke workout heeft een `workoutKey`.
-- Export: `GET /workout/exportGpx/{workoutKey}` en waarschijnlijk `GET /workout/exportFit/{workoutKey}`.
-- Een deellink zoals `/workouts/export/<code>?brand=SUUNTOAPP` heeft een ander formaat. Gebruik deze **niet** voor bulk-import.
+- Authenticatie: de header `STTAuthorization: <sessionkey>` (✅). De sessiesleutel haalt de gebruiker uit de browser. `POST /login` met e-mail en wachtwoord gaf een 403 en is dus **niet** de primaire route.
+- Lijst met workouts: `GET /workouts?limited=true&limit=1000000`: alle workouts in één antwoord, inclusief `hrdata`, `tss`, `extensions` (VO2max) en `recoveryTime`.
+- Tijdreeksen: `GET /workout/exportFit/{workoutKey}` (✅ voor alle sporten). FIT is de **enige** bron voor tijdreeksen.
+- Optioneel: `GET /workouts/{workoutKey}` (detail-JSON, tot 4 MB) voor `lastModified`, `timeInZone0–5` en `stepCount`. Instelbaar, standaard uit.
+- Niet gebruiken: `/workouts/{key}/data` (gedownsampled), `exportGpx` (geen meerwaarde boven FIT) en deellinks (`/workouts/export/<code>`).
 
 ### Eisen aan de client
 
@@ -78,14 +78,15 @@ De API is **niet officieel gedocumenteerd**. De onderstaande informatie komt uit
 - Synchronisatie is **incrementeel en idempotent**: alleen nieuwe of gewijzigde `workoutKey`'s ophalen. Een afgebroken synchronisatie gaat bij de volgende run verder.
 - Elke synchronisatie wordt vastgelegd in `sync_runs` (start, einde, status, aantal nieuw, aantal fouten, foutmelding).
 - Sla de originele bestanden onveranderd op in `rawdata/<account_id>/<workoutKey>.{json,fit,gpx}` en zet een SHA-256-hash in de database. Zo kun je altijd opnieuw importeren zonder de API opnieuw te bevragen.
-- Bronvolgorde voor tijdreeksen: **FIT eerst**, want dat bevat hartslag, cadans, vermogen, rondes en barometrische hoogte. Gebruik GPX alleen als FIT ontbreekt.
+- Bron voor tijdreeksen: **FIT**. Heeft een FIT-bestand geen `record`-berichten (komt voor bij oude zwem- en tenniswerkouts), dan krijgt de workout alleen de samenvatting uit de lijst (`source = 'summary'`).
+- Wijzigingen herkennen: sla per workout een hash op van het item uit de workoutlijst. Is de hash veranderd (bijvoorbeeld door een andere sport of handmatige aanpassing), dan wordt de workout opnieuw opgehaald.
 
 ## 6. Meerdere accounts
 
 - In de UI kun je accounts toevoegen, wijzigen, verwijderen, testen ("verbinding controleren") en synchroniseren ("nu synchroniseren").
-- Er zijn twee manieren om in te loggen: met e-mail en wachtwoord, of met een handmatig ingevoerde sessiesleutel.
+- Inloggen gaat met een **handmatig ingevoerde sessiesleutel**, met in de UI een korte uitleg waar je die in de browser vindt. Inloggen met e-mail en wachtwoord is optioneel. Geeft de API een 403 op een endpoint dat eerder werkte, dan markeert de app het account als "nieuwe sleutel nodig".
 - Wachtwoorden en sessiesleutels worden versleuteld opgeslagen (Fernet). De sleutel daarvoor komt uit de omgevingsvariabele `MOVE_ENCRYPTION_KEY`. Geheimen komen nooit in logs, templates of API-responses.
-- Per account leg je een fysiologisch profiel vast dat nodig is voor de analyses: geboortejaar, geslacht, gewicht, HRmax en HRrust. Ontbreekt HRmax, dan schat je die met Tanaka (208 − 0,7 × leeftijd) en meld je in de UI dat het een schatting is. Profielwaarden hebben een ingangsdatum, zodat analyses over oude data de waarden van dat moment gebruiken.
+- Per account leg je een fysiologisch profiel vast dat nodig is voor de analyses: geboortejaar, geslacht, gewicht, HRmax en HRrust. Startwaarde voor HRmax is `hrdata.userMaxHR` uit de workoutlijst (de HRmax die in Suunto is ingesteld). Ontbreekt die ook, dan schat je HRmax met Tanaka (208 − 0,7 × leeftijd) en meld je in de UI dat het een schatting is. Profielwaarden hebben een ingangsdatum, zodat analyses over oude data de waarden van dat moment gebruiken.
 - Alle schermen en analyses kun je filteren op account. Accounts vergelijken is mogelijk.
 
 ### Toegang tot de app
@@ -98,10 +99,11 @@ Ontwerp het definitieve schema zelf, maar dek minimaal het volgende af. Gebruik 
 
 - **`accounts`**: naam, inlogmethode, versleutelde geheimen, `last_synced_at`, actief (ja/nee).
 - **`athlete_profiles`**: `account_id`, `valid_from`, geslacht, geboortejaar, gewicht, `hr_max`, `hr_rest`, `ftp_w` (optioneel).
-- **`sport_types`**: code, Nederlandse naam, `sports_tracker_activity_id`, `has_gps`, `counts_as_strength` (krachttraining standaard ja, pilates standaard ja, instelbaar).
-- **`workouts`**: `account_id`, `workout_key` (uniek per account), `sport_type_id`, `start_time`, `duration_s`, `distance_m`, `ascent_m`, `descent_m`, `avg_hr`, `max_hr`, `avg_speed_ms`, `max_speed_ms`, `avg_cadence`, `avg_power_w`, `energy_kcal`, `steps`, `route` (`geometry(LineString, 4326)`, nullable), `raw_summary` (`jsonb`), `source` (`fit`/`gpx`/`summary`), `imported_at`.
-- **`workout_samples`**: `workout_id`, `ts`, `lat`, `lon`, `elevation_m`, `hr`, `speed_ms`, `cadence`, `power_w`, `distance_m`. Index op `(workout_id, ts)`. Dit is de grootste tabel: test met 1000 workouts × 5000 punten of query's snel blijven.
+- **`sport_types`**: code, Nederlandse naam, `sports_tracker_activity_id`, verwachte `fit_sport` en `fit_sub_sport` (ter controle), `has_gps`, `counts_as_strength` (krachttraining standaard ja, pilates standaard ja, instelbaar).
+- **`workouts`**: `account_id`, `workout_key` (uniek per account), `sport_type_id`, `start_time`, `duration_s`, `distance_m`, `ascent_m`, `descent_m`, `avg_hr`, `max_hr`, `avg_speed_ms`, `max_speed_ms`, `avg_cadence`, `avg_power_w`, `energy_kcal`, `steps`, `device_name`, `suunto_tss`, `suunto_recovery_time_s`, `vo2max`, `hr_coverage` (aandeel records met hartslag), `list_item_hash`, `route` (`geometry(LineString, 4326)`, nullable), `raw_summary` (`jsonb`), `source` (`fit`/`gpx`/`summary`), `imported_at`.
+- **`workout_samples`**: `workout_id`, `ts`, `lat`, `lon` (omgerekend van semicircles naar graden), `elevation_m` (uit `enhanced_altitude`), `hr`, `speed_ms`, `cadence`, `power_w`, `distance_m`, `vertical_speed_ms`, `temperature_c`, `ddfa`. Index op `(workout_id, ts)`. Dit is de grootste tabel: test met 1000 workouts × 5000 punten of query's snel blijven.
 - **`workout_laps`**: rondes of intervallen uit FIT.
+- **`workout_hrv`**: RR-intervallen uit de FIT-`hrv`-berichten. Eén rij per workout met een array (`real[]`, in ms), want ze worden altijd als geheel geanalyseerd.
 - **`workout_metrics`**: afgeleide waarden per workout (TRIMP, tijd per hartslagzone, efficiency factor, decoupling). Wordt opnieuw berekend als het profiel verandert.
 - **`raw_files`**: `workout_id`, type, pad, sha256, grootte.
 - **`sync_runs`**: zie §5.
@@ -111,6 +113,9 @@ Geef `workouts.route` en (indien gebruikt) een puntkolom een GiST-index.
 ## 8. Analyses
 
 Elke analyse is een **pure functie** in `move/analysis/` (dataframe of waarden erin, resultaat eruit, geen database-toegang). Zet de formule en de bron in de docstring. Elke analyse is te filteren op account, sport en periode.
+
+### 8.0 Beschikbaarheid van hartslag
+Niet elke workout heeft hartslag (in fase 0 ontbrak die in de voorbeelden van wandelen en fietsen). Analyses op basis van hartslag gebruik je alleen als `hr_coverage` ≥ 0,8. Anders valt de workout terug op een schatting met MET-waarden, en toont de UI dat het een schatting is. Toon per analyse hoeveel workouts zijn meegenomen en hoeveel er geschat zijn.
 
 ### 8.1 Volume en consistentie
 - Aantal sessies, duur, afstand en hoogtemeters per week, maand en jaar, per sport.
@@ -206,7 +211,7 @@ pyproject.toml
 
 Werk per fase. Commit en push na elke afgeronde fase (zie `CLAUDE.md`).
 
-**Fase 0: API verkennen**
+**Fase 0: API verkennen** ✅ afgerond, zie `docs/api-notes.md`
 - `scripts/explore_api.py` logt in, haalt de lijst met workouts op en downloadt van elke sport één JSON-, FIT- en GPX-bestand.
 - `docs/api-notes.md` beschrijft de echte endpoints, velden, eenheden en de `activityId`'s.
 - De testfixtures zijn geanonimiseerd: coördinaten verschoven of synthetisch, geen echte namen of sleutels.
