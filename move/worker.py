@@ -1,11 +1,14 @@
-"""Background worker: synchronises the accounts with Sports Tracker.
+"""Background worker: synchronises the accounts with Sports Tracker and calculates metrics.
 
 Every minute the worker checks which accounts are due: those the web app queued
-("Nu synchroniseren") and those not synchronised for MOVE_SYNC_INTERVAL_MINUTES.
+("Nu synchroniseren") and those not synchronised for the interval set on the settings
+screen (default MOVE_SYNC_INTERVAL_MINUTES). A second job calculates the derived values
+(TRIMP, zones, guideline minutes) of workouts that miss them.
 
 Usage:
-    python -m move.worker              keep running and check every minute
-    python -m move.worker --sync-now   synchronise all active accounts once and stop
+    python -m move.worker                    keep running and check every minute
+    python -m move.worker --sync-now         synchronise all active accounts, calculate, stop
+    python -m move.worker --compute-metrics  calculate missing metrics once and stop
 """
 
 import argparse
@@ -16,9 +19,11 @@ from apscheduler.schedulers.blocking import BlockingScheduler
 
 from move.config import get_settings
 from move.importer.runner import recover_interrupted_runs, sync_all_now, sync_due_accounts
+from move.metrics.compute import compute_metrics_job
 
 LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
 SYNC_JOB_ID = "sync"
+METRICS_JOB_ID = "metrics"
 CHECK_INTERVAL_S = 60
 
 logger = logging.getLogger("move.worker")
@@ -32,17 +37,18 @@ class SkippedCheckFilter(logging.Filter):
 
 
 def build_scheduler(check_interval_s: int = CHECK_INTERVAL_S) -> BlockingScheduler:
-    """Create a scheduler that checks for due accounts now and then every interval."""
+    """Create a scheduler that runs the sync check and the metrics job now and every interval."""
     scheduler = BlockingScheduler(timezone="UTC")
-    scheduler.add_job(
-        sync_due_accounts,
-        "interval",
-        seconds=check_interval_s,
-        next_run_time=datetime.now(UTC),
-        id=SYNC_JOB_ID,
-        max_instances=1,
-        coalesce=True,
-    )
+    for job, job_id in ((sync_due_accounts, SYNC_JOB_ID), (compute_metrics_job, METRICS_JOB_ID)):
+        scheduler.add_job(
+            job,
+            "interval",
+            seconds=check_interval_s,
+            next_run_time=datetime.now(UTC),
+            id=job_id,
+            max_instances=1,
+            coalesce=True,
+        )
     return scheduler
 
 
@@ -50,6 +56,9 @@ def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
     """Read the command-line arguments."""
     parser = argparse.ArgumentParser(description="Move background worker")
     parser.add_argument("--sync-now", action="store_true", help="synchronise once and stop")
+    parser.add_argument(
+        "--compute-metrics", action="store_true", help="calculate missing metrics once and stop"
+    )
     return parser.parse_args(argv)
 
 
@@ -65,11 +74,12 @@ def main(argv: list[str] | None = None) -> None:
     arguments = parse_arguments(argv)
     configure_logging()
     recover_interrupted_runs()
-    if arguments.sync_now:
-        sync_all_now()
+    if arguments.sync_now or arguments.compute_metrics:
+        if arguments.sync_now:
+            sync_all_now()
+        compute_metrics_job()
         return
-    interval = get_settings().sync_interval_minutes
-    logger.info("Worker started: accounts are synchronised every %s minutes", interval)
+    logger.info("Worker started: checking for due accounts and missing metrics every minute")
     build_scheduler().start()
 
 

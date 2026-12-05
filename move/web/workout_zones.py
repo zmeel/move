@@ -15,7 +15,7 @@ from move.analysis.heart_rate_zones import (
     time_in_zones_s,
     zone_limits_from_hr_max,
 )
-from move.analysis.hr_max import HrMax, resolve_hr_max
+from move.analysis.hr_max import HrMax, resolve_hr_max, suunto_hr_max
 from move.db.models import Workout
 from move.db.queries.workout_detail import birth_year_of, chart_samples, profile_valid_on
 
@@ -48,19 +48,15 @@ class ZoneSummary:
     reason: str = ""
 
 
-def suunto_hr_max(workout: Workout) -> int | None:
-    """Return the HRmax set on the watch at the time of the workout (hrdata.userMaxHR)."""
-    value = (workout.raw_summary.get("hrdata") or {}).get("userMaxHR")
-    return value if isinstance(value, int) and value > 0 else None
-
-
 def hr_max_for(session: Session, workout: Workout, zone: ZoneInfo) -> HrMax | None:
     """Pick the HRmax that applied on the day of the workout."""
     workout_date = workout.start_time.astimezone(zone).date()
     profile = profile_valid_on(session, workout.account_id, workout_date)
     profile_hr_max = profile.hr_max if profile else None
     birth_year = birth_year_of(session, workout.account_id)
-    return resolve_hr_max(profile_hr_max, suunto_hr_max(workout), birth_year, workout_date.year)
+    return resolve_hr_max(
+        profile_hr_max, suunto_hr_max(workout.raw_summary), birth_year, workout_date.year
+    )
 
 
 def zone_rows(limits_bpm: list[float], totals_s: list[float]) -> list[ZoneRow]:

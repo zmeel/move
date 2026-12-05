@@ -102,6 +102,12 @@ class WorkoutMetrics(Base):
     time_in_zones_s: Mapped[list[int] | None] = mapped_column(ARRAY(Integer))
     efficiency_factor: Mapped[float | None]
     decoupling_pct: Mapped[float | None]
+    algorithm_version: Mapped[int] = mapped_column(SmallInteger)
+    flat_speed_ms: Mapped[float | None]
+    estimated_power_w: Mapped[float | None]
+    best_power_5min_w: Mapped[float | None]
+    best_power_20min_w: Mapped[float | None]
+    best_power_60min_w: Mapped[float | None]
     calculated_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 

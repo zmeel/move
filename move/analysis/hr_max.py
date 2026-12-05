@@ -37,3 +37,9 @@ def resolve_hr_max(
     if birth_year:
         return HrMax(tanaka_hr_max(year - birth_year), HR_MAX_FROM_TANAKA)
     return None
+
+
+def suunto_hr_max(raw_summary: dict) -> int | None:
+    """The HRmax set on the watch at the time of the workout (hrdata.userMaxHR in the summary)."""
+    value = (raw_summary.get("hrdata") or {}).get("userMaxHR")
+    return value if isinstance(value, int) and value > 0 else None

@@ -11,7 +11,14 @@ from move.config import Settings
 from move.db.models import Account, SyncRun
 from move.db.queries.accounts import create_account
 from move.importer import runner
-from move.worker import SYNC_JOB_ID, SkippedCheckFilter, build_scheduler, main, parse_arguments
+from move.worker import (
+    METRICS_JOB_ID,
+    SYNC_JOB_ID,
+    SkippedCheckFilter,
+    build_scheduler,
+    main,
+    parse_arguments,
+)
 from tests.sync_helpers import TEST_ENCRYPTION_KEY, WORKOUTS_URL, mock_fit_downloads, workout_list
 
 
@@ -32,9 +39,10 @@ def test_settings_have_safe_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_scheduler_checks_every_minute_and_never_runs_twice_at_once() -> None:
-    job = build_scheduler().get_job(SYNC_JOB_ID)
-    assert job.trigger.interval.total_seconds() == 60
-    assert job.max_instances == 1
+    scheduler = build_scheduler()
+    for job in (scheduler.get_job(SYNC_JOB_ID), scheduler.get_job(METRICS_JOB_ID)):
+        assert job.trigger.interval.total_seconds() == 60
+        assert job.max_instances == 1
 
 
 def test_skip_notice_of_the_scheduler_is_hidden() -> None:
@@ -43,13 +51,18 @@ def test_skip_notice_of_the_scheduler_is_hidden() -> None:
     assert SkippedCheckFilter().filter(record) is False
 
 
-def test_sync_now_recovers_and_synchronises_once(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_sync_now_recovers_synchronises_and_calculates_once(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     calls: list[str] = []
     monkeypatch.setattr("move.worker.recover_interrupted_runs", lambda: calls.append("recover"))
     monkeypatch.setattr("move.worker.sync_all_now", lambda: calls.append("sync"))
+    monkeypatch.setattr("move.worker.compute_metrics_job", lambda: calls.append("metrics"))
     assert parse_arguments(["--sync-now"]).sync_now is True
     main(["--sync-now"])
-    assert calls == ["recover", "sync"]
+    assert calls == ["recover", "sync", "metrics"]
+    main(["--compute-metrics"])
+    assert calls[-2:] == ["recover", "metrics"]
 
 
 @pytest.fixture

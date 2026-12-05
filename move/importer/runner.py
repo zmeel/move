@@ -8,6 +8,7 @@ from move.db.models import SyncRun
 from move.db.queries.sync_runs import accounts_due, fail_interrupted_runs, queue_active_accounts
 from move.db.session import get_session_factory
 from move.importer.sync import sync_account
+from move.metrics.settings import sync_interval_minutes
 from move.sportstracker.client import SportsTrackerClient
 
 logger = logging.getLogger(__name__)
@@ -46,9 +47,9 @@ def log_run(run: SyncRun) -> None:
 
 
 def sync_due_accounts() -> None:
-    """Synchronise every account that is queued or whose interval has passed."""
-    interval = timedelta(minutes=get_settings().sync_interval_minutes)
+    """Synchronise every account that is queued or whose interval (settings screen) has passed."""
     with get_session_factory()() as session:
+        interval = timedelta(minutes=sync_interval_minutes(session))
         due = accounts_due(session, datetime.now(UTC), interval)
     for account_id in due:
         sync_one_account(account_id)
