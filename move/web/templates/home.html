@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Move draait</h1>
+<p>De basis staat: webapp, database en achtergrondproces werken.
+   Technische status: <a href="/health">/health</a>.</p>
+
+<h2>Schermen die eraan komen</h2>
+<table class="plain">
+  <thead><tr><th>Scherm</th><th>Fase</th></tr></thead>
+  <tbody>
+  {% for name, phase in planned_screens %}
+    <tr><td>{{ name }}</td><td>{{ phase }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

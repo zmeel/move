@@ -1,0 +1,54 @@
+/* Move: basic layout. Kept small on purpose; screens add their own styles later. */
+
+:root {
+  --text: #1f2933;
+  --muted: #616e7c;
+  --line: #e4e7eb;
+  --accent: #0b6e4f;
+  --background: #f8f9fa;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  background: var(--background);
+  line-height: 1.5;
+}
+
+.topbar {
+  padding: 0.75rem 1.5rem;
+  background: var(--accent);
+}
+
+.brand {
+  color: white;
+  font-weight: 700;
+  font-size: 1.25rem;
+  text-decoration: none;
+}
+
+.content {
+  max-width: 60rem;
+  margin: 2rem auto;
+  padding: 0 1.5rem;
+}
+
+.footer {
+  max-width: 60rem;
+  margin: 3rem auto 1rem;
+  padding: 0 1.5rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+table.plain {
+  border-collapse: collapse;
+}
+
+table.plain th,
+table.plain td {
+  padding: 0.35rem 1rem 0.35rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
