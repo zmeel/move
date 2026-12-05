@@ -1,4 +1,4 @@
-"""The web app starts, shows the start page and reports its health."""
+"""The web app: login, CSRF protection and the health check."""
 
 from collections.abc import Iterator
 
@@ -9,7 +9,9 @@ from sqlalchemy.orm import Session
 
 from move.db.session import get_session
 from move.web.app import create_app
+from move.web.auth import safe_next_path
 from tests.conftest import latest_revision
+from tests.web_helpers import client_for, csrf_from, log_in
 
 UNREACHABLE_DATABASE = "postgresql+psycopg://nobody:secret@127.0.0.1:1/missing"
 
@@ -26,11 +28,58 @@ def client_with_engine(engine: Engine) -> TestClient:
     return TestClient(app)
 
 
-def test_home_page_is_dutch_and_mentions_move() -> None:
-    response = TestClient(create_app()).get("/")
-    assert response.status_code == 200
+@pytest.mark.usefixtures("configured")
+def test_pages_redirect_to_login_when_not_logged_in() -> None:
+    response = client_for().get("/accounts", follow_redirects=False)
+    assert response.status_code == 303
+    assert response.headers["location"] == "/login?next=/accounts"
+
+
+def test_login_page_is_dutch_and_names_missing_settings(monkeypatch) -> None:
+    monkeypatch.setattr("move.web.routes.auth.missing_settings", lambda: ["MOVE_ENCRYPTION_KEY"])
+    response = client_for().get("/login")
     assert '<html lang="nl">' in response.text
-    assert "Move draait" in response.text
+    assert "Inloggen" in response.text and "MOVE_ENCRYPTION_KEY" in response.text
+
+
+@pytest.mark.usefixtures("configured")
+def test_wrong_password_is_refused() -> None:
+    response = log_in(client_for(), password="wrong")
+    assert response.status_code == 200
+    assert "Onjuiste naam of wachtwoord" in response.text
+
+
+@pytest.mark.usefixtures("configured")
+def test_correct_login_opens_the_requested_page() -> None:
+    client = client_for()
+    response = log_in(client, next_path="/accounts/new")
+    assert response.status_code == 303
+    assert response.headers["location"] == "/accounts/new"
+    assert "Account toevoegen" in client.get("/accounts/new").text
+
+
+@pytest.mark.usefixtures("configured")
+def test_form_without_csrf_token_is_refused() -> None:
+    client = client_for()
+    log_in(client)
+    response = client.post("/logout", data={}, follow_redirects=False)
+    assert response.status_code == 403
+
+
+@pytest.mark.usefixtures("configured")
+def test_logout_ends_the_session() -> None:
+    client = client_for()
+    log_in(client)
+    client.post("/logout", data={"csrf_token": csrf_from(client, "/accounts/new")})
+    assert client.get("/accounts", follow_redirects=False).status_code == 303
+
+
+@pytest.mark.parametrize(
+    ("requested", "expected"),
+    [("/accounts", "/accounts"), ("//evil.example", "/"), ("https://evil.example", "/"), ("", "/")],
+)
+def test_after_login_only_local_pages_are_opened(requested, expected) -> None:
+    assert safe_next_path(requested) == expected
 
 
 def test_health_reports_unavailable_database() -> None:

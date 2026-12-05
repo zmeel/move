@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ account.display_name }} · Move{% endblock %}
+{% block content %}
+<h1>{{ account.display_name }} {% include "_account_status.html" %}</h1>
+<p>{{ workout_count }} workouts geïmporteerd · laatst gesynchroniseerd:
+   {{ account.last_synced_at | local_time }}</p>
+
+<div class="actions">
+  <form method="post" action="/accounts/{{ account.id }}/sync" class="inline">
+    {% include "_csrf.html" %}<button type="submit">Nu synchroniseren</button>
+  </form>
+  <form method="post" action="/accounts/{{ account.id }}/test" class="inline">
+    {% include "_csrf.html" %}<button type="submit" class="secondary">Verbinding controleren</button>
+  </form>
+</div>
+
+<h2>Synchronisaties</h2>
+{% include "_sync_runs.html" %}
+
+<h2>Profiel</h2>
+{% include "_profiles.html" %}
+
+<h2>Account wijzigen</h2>
+<form method="post" action="/accounts/{{ account.id }}" class="stacked">
+  {% include "_csrf.html" %}
+  {% with result = account_form, is_new = False %}{% include "_account_fields.html" %}{% endwith %}
+  <button type="submit">Opslaan</button>
+</form>
+
+<h2>Account verwijderen</h2>
+<form method="post" action="/accounts/{{ account.id }}/delete"
+      onsubmit="return confirm('Account en alle {{ workout_count }} workouts verwijderen?');">
+  {% include "_csrf.html" %}
+  <p class="muted">Verwijdert het account en alle workouts uit de database. De originele
+     FIT-bestanden in de rawdata-map blijven staan.</p>
+  <button type="submit" class="danger">Verwijderen</button>
+</form>
+{% endblock %}

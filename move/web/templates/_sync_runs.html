@@ -1,0 +1,20 @@
+{% if runs %}
+<table class="plain">
+  <thead><tr><th>Start</th><th>Einde</th><th>Status</th><th>Nieuw</th><th>Bijgewerkt</th><th>Fouten</th><th>Melding</th></tr></thead>
+  <tbody>
+  {% for run in runs %}
+    <tr>
+      <td>{{ run.started_at | local_time }}</td>
+      <td>{{ run.finished_at | local_time }}</td>
+      <td>{{ run.status | run_status }}</td>
+      <td>{{ run.new_count }}</td>
+      <td>{{ run.updated_count }}</td>
+      <td>{{ run.error_count }}</td>
+      <td>{{ run.error_message or '' }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>Nog geen synchronisaties.</p>
+{% endif %}

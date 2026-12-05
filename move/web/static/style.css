@@ -52,3 +52,158 @@ table.plain td {
   border-bottom: 1px solid var(--line);
   text-align: left;
 }
+
+/* Navigation */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.menu {
+  display: flex;
+  gap: 1.25rem;
+  align-items: center;
+}
+
+.menu a,
+.menu button.link {
+  color: white;
+}
+
+/* Messages and labels */
+.flash {
+  padding: 0.6rem 1rem;
+  border-radius: 4px;
+  background: #e6f0fa;
+}
+
+.flash-success {
+  background: #e3f4ea;
+}
+
+.flash-error {
+  background: #fdecea;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  vertical-align: middle;
+  background: var(--line);
+}
+
+.badge-success {
+  background: #e3f4ea;
+  color: var(--accent);
+}
+
+.badge-error {
+  background: #fdecea;
+  color: #b3261e;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+/* Forms and buttons */
+form.stacked,
+form.grid {
+  display: grid;
+  gap: 0.8rem;
+  max-width: 32rem;
+}
+
+form.grid {
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  max-width: none;
+}
+
+form.grid .wide,
+form.grid button {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+form.narrow {
+  max-width: 20rem;
+}
+
+form.inline {
+  display: inline;
+}
+
+label {
+  display: grid;
+  gap: 0.2rem;
+  font-weight: 600;
+}
+
+label.checkbox {
+  display: flex;
+  gap: 0.5rem;
+  font-weight: 400;
+}
+
+input,
+select {
+  padding: 0.4rem 0.5rem;
+  border: 1px solid #cbd2d9;
+  border-radius: 4px;
+  font: inherit;
+  font-weight: 400;
+}
+
+.field-error {
+  color: #b3261e;
+  font-weight: 400;
+  font-size: 0.9rem;
+}
+
+button,
+a.button {
+  padding: 0.45rem 1rem;
+  border: none;
+  border-radius: 4px;
+  background: var(--accent);
+  color: white;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+button.secondary {
+  background: white;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+}
+
+button.danger {
+  background: #b3261e;
+}
+
+button.link {
+  padding: 0;
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.actions {
+  display: flex;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+details.help {
+  margin: 0.5rem 0;
+}
+
+details.help summary {
+  cursor: pointer;
+  color: var(--accent);
+}

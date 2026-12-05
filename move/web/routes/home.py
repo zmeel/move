@@ -1,12 +1,14 @@
-"""Start page. In phase 1 it only shows that Move runs; the dashboard follows later."""
+"""Start page. Until the dashboard exists (phase 5) it shows what Move can do so far."""
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse
 
-from move import __version__
+from move.db.queries.accounts import account_overviews
+from move.web.auth import require_admin
+from move.web.dependencies import DatabaseSession
 from move.web.templating import templates
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(require_admin)])
 
 # Screens from SPEC section 10, in menu order, with the phase in which they arrive.
 PLANNED_SCREENS = [
@@ -14,13 +16,12 @@ PLANNED_SCREENS = [
     ("Workouts", 3),
     ("Kaart", 4),
     ("Analyses", 5),
-    ("Accounts", 2),
-    ("Instellingen", 2),
+    ("Instellingen", 5),
 ]
 
 
 @router.get("/", response_class=HTMLResponse)
-def home(request: Request) -> HTMLResponse:
-    """Show the start page."""
-    context = {"version": __version__, "planned_screens": PLANNED_SCREENS}
+def home(request: Request, session: DatabaseSession) -> HTMLResponse:
+    """Show the start page with the accounts and the screens still to come."""
+    context = {"overviews": account_overviews(session), "planned_screens": PLANNED_SCREENS}
     return templates.TemplateResponse(request, "home.html", context)

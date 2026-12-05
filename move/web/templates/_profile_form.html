@@ -1,0 +1,28 @@
+{% set result = profile_form %}
+<details class="help" {% if result.errors %}open{% endif %}>
+  <summary>Profiel toevoegen</summary>
+  <form method="post" action="/accounts/{{ account.id }}/profiles" class="grid">
+    {% include "_csrf.html" %}
+    <label>Geldig vanaf
+      <input type="date" name="valid_from" value="{{ result.values.get('valid_from') or '' }}" required>
+      {% with field = 'valid_from' %}{% include "_field_error.html" %}{% endwith %}</label>
+    <label>Geslacht
+      <select name="sex" required>
+        <option value="">Kies…</option>
+        <option value="male" {% if result.values.get('sex') == 'male' %}selected{% endif %}>Man</option>
+        <option value="female" {% if result.values.get('sex') == 'female' %}selected{% endif %}>Vrouw</option>
+      </select>
+      {% with field = 'sex' %}{% include "_field_error.html" %}{% endwith %}</label>
+    {% for name, label, unit in [('birth_year', 'Geboortejaar', ''), ('weight_kg', 'Gewicht', 'kg'),
+                                 ('hr_max', 'HRmax', 'bpm'), ('hr_rest', 'Rusthartslag', 'bpm'),
+                                 ('vo2max', 'VO2max', 'ml/kg/min'), ('ftp_w', 'FTP', 'W')] %}
+    <label>{{ label }}{% if unit %} ({{ unit }}){% endif %}
+      <input name="{{ name }}" inputmode="decimal" value="{{ result.values.get(name) if result.values.get(name) is not none else '' }}">
+      {% with field = name %}{% include "_field_error.html" %}{% endwith %}</label>
+    {% endfor %}
+    <p class="muted wide">HRmax en VO2max zijn vooraf ingevuld met wat Suunto weet
+      (HRmax {{ suggestions.hr_max or 'onbekend' }}, VO2max {{ suggestions.vo2max or 'onbekend' }}).
+      Laat je HRmax leeg, dan schat Move die met Tanaka (208 − 0,7 × leeftijd).</p>
+    <button type="submit">Profiel opslaan</button>
+  </form>
+</details>

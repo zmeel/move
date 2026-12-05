@@ -1,9 +1,14 @@
 {% extends "base.html" %}
-
 {% block content %}
-<h1>Move draait</h1>
-<p>De basis staat: webapp, database en achtergrondproces werken.
-   Technische status: <a href="/health">/health</a>.</p>
+<h1>Move</h1>
+{% if overviews %}
+<p>{{ overviews | length }} account(s), samen
+   {{ overviews | sum(attribute='workout_count') }} workouts geïmporteerd.
+   <a href="/accounts">Naar de accounts</a>.</p>
+{% else %}
+<p>Er is nog geen Sports Tracker-account gekoppeld. <a href="/accounts/new">Voeg een account toe</a>
+   om je workouts te importeren.</p>
+{% endif %}
 
 <h2>Schermen die eraan komen</h2>
 <table class="plain">
@@ -14,4 +19,5 @@
   {% endfor %}
   </tbody>
 </table>
+<p class="muted">Technische status: <a href="/health">/health</a>.</p>
 {% endblock %}

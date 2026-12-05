@@ -1,0 +1,3 @@
+{% if account.needs_new_key %}<span class="badge badge-error">Nieuwe sleutel nodig</span>
+{% elif not account.is_active %}<span class="badge">Inactief</span>
+{% else %}<span class="badge badge-success">Actief</span>{% endif %}

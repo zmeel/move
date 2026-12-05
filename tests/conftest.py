@@ -17,6 +17,9 @@ from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.engine import URL, make_url
 from sqlalchemy.orm import Session
 
+# Fixtures defined in helper modules, available to every test.
+pytest_plugins = ["tests.web_helpers"]
+
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 MAINTENANCE_DATABASE = "postgres"
 

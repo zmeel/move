@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Account toevoegen · Move{% endblock %}
+{% block content %}
+<h1>Account toevoegen</h1>
+<form method="post" action="/accounts" class="stacked">
+  {% include "_csrf.html" %}
+  {% with is_new = True %}{% include "_account_fields.html" %}{% endwith %}
+  <button type="submit">Opslaan</button>
+  <a href="/accounts">Annuleren</a>
+</form>
+{% endblock %}
