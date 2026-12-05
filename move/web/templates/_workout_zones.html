@@ -1,0 +1,21 @@
+{% if zones.rows %}
+<p class="muted">Zones als percentage van HRmax (50–60–70–80–90–100 %). HRmax {{ zones.hr_max.bpm }} bpm,
+   {{ zones.hr_max_source }}.</p>
+<table class="plain zones">
+  <thead><tr><th>Zone</th><th>Hartslag</th><th>Tijd</th><th>Aandeel</th></tr></thead>
+  <tbody>
+  {% for row in zones.rows %}
+    <tr>
+      <td>{{ row.label }}</td>
+      <td class="number">{% if row.lower_bpm is none %}&lt; {{ row.upper_bpm }}{% elif loop.last %}≥ {{ row.lower_bpm }}{% else %}{{ row.lower_bpm }}–{{ row.upper_bpm - 1 }}{% endif %} bpm</td>
+      <td class="number">{{ row.duration_s | duration }}</td>
+      <td><div class="share"><span class="bar-track"><span class="bar zone-{{ loop.index0 }}"
+          style="width: {{ (row.share * 100) | round(1) }}%"></span></span>
+          {{ (row.share * 100) | round | int }} %</div></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">{{ zones.reason }}</p>
+{% endif %}

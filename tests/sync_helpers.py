@@ -6,7 +6,9 @@ from pathlib import Path
 
 import respx
 from cryptography.fernet import Fernet
+from sqlalchemy.orm import Session
 
+from move.importer.sync import sync_account
 from move.sportstracker.client import BASE_URL, SportsTrackerClient
 from tests.fit_fixtures import fit_bytes
 
@@ -36,3 +38,11 @@ def mock_fit_downloads(router: respx.Router) -> dict[str, respx.Route]:
 def client_without_waiting(session_key: str) -> SportsTrackerClient:
     """A real client that does not sleep between requests (the HTTP is mocked)."""
     return SportsTrackerClient(session_key, sleep=lambda _seconds: None)
+
+
+def import_fixture_workouts(session: Session, account_id: int, rawdata_dir: Path) -> None:
+    """Import the three synthetic workouts for an account through the real sync code."""
+    with respx.mock:
+        respx.get(WORKOUTS_URL).respond(json=workout_list())
+        mock_fit_downloads(respx.mock)
+        sync_account(session, account_id, client_without_waiting, rawdata_dir)

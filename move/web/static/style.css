@@ -207,3 +207,105 @@ details.help summary {
   cursor: pointer;
   color: var(--accent);
 }
+
+/* Workouts list */
+.content {
+  max-width: 72rem;
+}
+
+form.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: end;
+  margin-bottom: 1rem;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+}
+
+td.number {
+  text-align: right;
+  white-space: nowrap;
+}
+
+table.workouts th a {
+  color: inherit;
+  white-space: nowrap;
+}
+
+.pagination {
+  display: flex;
+  gap: 1.5rem;
+  margin: 1rem 0;
+}
+
+/* Workout page */
+dl.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.75rem;
+  margin: 1.5rem 0;
+}
+
+dl.figures div {
+  padding: 0.6rem 0.8rem;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+dl.figures dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+dl.figures dd {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.route-map {
+  height: 26rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.chart {
+  position: relative;
+  height: 11rem;
+  margin-bottom: 0.5rem;
+  padding: 0.25rem;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.share {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  white-space: nowrap;
+}
+
+.bar-track {
+  width: 12rem;
+  height: 0.8rem;
+  background: var(--line);
+  border-radius: 2px;
+}
+
+.bar {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+}
+
+.zone-0 { background: #b0bec5; }
+.zone-1 { background: #90caf9; }
+.zone-2 { background: #81c784; }
+.zone-3 { background: #ffd54f; }
+.zone-4 { background: #ffb74d; }
+.zone-5 { background: #e57373; }

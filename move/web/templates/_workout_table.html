@@ -1,0 +1,54 @@
+{% macro sort_header(label, column) %}
+  {% set current = parameters.get('sort', 'date') == column %}
+  <th><a href="{{ sort_url(parameters, column) }}" hx-get="{{ sort_url(parameters, column) }}">{{ label }}
+    {%- if current %} {{ '▲' if parameters.get('order') == 'asc' else '▼' }}{% endif %}</a></th>
+{% endmacro %}
+<p class="muted">{{ page.total }} workout{{ '' if page.total == 1 else 's' }}</p>
+{% if page.rows %}
+<div class="table-wrapper">
+<table class="plain workouts">
+  <thead>
+    <tr>
+      {{ sort_header('Datum', 'date') }}
+      <th>Sport</th>
+      {% if accounts | length > 1 %}<th>Account</th>{% endif %}
+      {{ sort_header('Duur', 'duration') }}
+      {{ sort_header('Afstand', 'distance') }}
+      {{ sort_header('Stijging', 'ascent') }}
+      <th>Gem. hartslag</th>
+      <th>Gem. snelheid</th>
+      <th>Data</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for row in page.rows %}
+    <tr>
+      <td><a href="/workouts/{{ row.id }}">{{ row.start_time | local_time }}</a></td>
+      <td>{{ row.sport_name }}</td>
+      {% if accounts | length > 1 %}<td>{{ row.account_name }}</td>{% endif %}
+      <td class="number">{{ row.duration_s | duration }}</td>
+      <td class="number">{{ row.distance_m | km }}</td>
+      <td class="number">{{ row.ascent_m | whole('m') if row.distance_m else '–' }}</td>
+      <td class="number">{{ row.avg_hr | whole('bpm') }}</td>
+      <td class="number">{{ row.avg_speed_ms | kmh }}</td>
+      <td>{% if row.source == 'fit' %}FIT{% else %}<span class="muted" title="Alleen samenvatting">samenvatting</span>{% endif %}
+          {% if row.was_cleaned %}<span class="badge" title="De import heeft meetwaarden opgeschoond">opgeschoond</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if page.page_count > 1 %}
+<nav class="pagination">
+  {% if page.page > 1 %}
+  <a href="{{ list_url(parameters, page=page.page - 1) }}" hx-get="{{ list_url(parameters, page=page.page - 1) }}">← Vorige</a>
+  {% endif %}
+  <span>Pagina {{ page.page }} van {{ page.page_count }}</span>
+  {% if page.page < page.page_count %}
+  <a href="{{ list_url(parameters, page=page.page + 1) }}" hx-get="{{ list_url(parameters, page=page.page + 1) }}">Volgende →</a>
+  {% endif %}
+</nav>
+{% endif %}
+{% else %}
+<p>Geen workouts gevonden{% if parameters %} met deze filters{% endif %}.</p>
+{% endif %}

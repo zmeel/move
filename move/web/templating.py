@@ -9,6 +9,13 @@ from fastapi.templating import Jinja2Templates
 from move import __version__
 from move.config import get_settings
 from move.web.auth import csrf_token, pop_flashes
+from move.web.formatting import (
+    distance_km_text,
+    duration_text,
+    pace_text,
+    speed_kmh_text,
+    whole_text,
+)
 
 WEB_DIR = Path(__file__).resolve().parent
 STATIC_DIR = WEB_DIR / "static"
@@ -37,3 +44,10 @@ templates = Jinja2Templates(directory=WEB_DIR / "templates")
 templates.env.globals.update(csrf_token=csrf_token, pop_flashes=pop_flashes, version=__version__)
 templates.env.filters["local_time"] = local_time
 templates.env.filters["run_status"] = run_status_label
+templates.env.filters.update(
+    duration=duration_text,
+    km=distance_km_text,
+    kmh=speed_kmh_text,
+    pace=pace_text,
+    whole=whole_text,
+)
