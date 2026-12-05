@@ -42,9 +42,11 @@ class Heatmap:
         return max((cell.workout_count for cell in self.cells), default=0)
 
 
-def route_points_on_grid(workout_filter: WorkoutFilter, box: BoundingBox, grid: float) -> Subquery:
+def route_points_on_grid(
+    workout_filter: WorkoutFilter, box: BoundingBox, cell_size_m: float, grid: float
+) -> Subquery:
     """One row per point along each route, snapped to a grid of `grid` Web Mercator units."""
-    simplified = func.ST_Simplify(clipped_route(box), grid * SIMPLIFY_FRACTION_OF_CELL)
+    simplified = clipped_route(box, cell_size_m * SIMPLIFY_FRACTION_OF_CELL)
     points = geo.ST_DumpPoints(func.ST_Segmentize(simplified, grid)).geom
     cell = func.ST_SnapToGrid(points, grid).label("cell")
     return routes_in_box(workout_filter, box, Workout.id.label("workout_id"), cell).subquery()
@@ -62,7 +64,7 @@ def heatmap_cells(
     """The heatmap of the routes in the area; cells grow as the map zooms out."""
     cell_size_m = heat_cell_size_m(zoom, box.center_latitude)
     grid = mercator_grid_size(cell_size_m, box.center_latitude)
-    counts = workouts_per_cell(route_points_on_grid(workout_filter, box, grid))
+    counts = workouts_per_cell(route_points_on_grid(workout_filter, box, cell_size_m, grid))
     centre = func.ST_Transform(counts.c.cell, WGS84_SRID)
     rows = session.execute(select(func.ST_Y(centre), func.ST_X(centre), counts.c.workout_count))
     return Heatmap(cell_size_m, [HeatCell(*row) for row in rows])

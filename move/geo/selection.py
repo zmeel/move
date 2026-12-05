@@ -10,6 +10,7 @@ from move.geo.bounds import BoundingBox
 from move.geo.grid import WEB_MERCATOR_SRID
 
 WGS84_SRID = 4326
+METRES_PER_DEGREE_LATITUDE = 111_320.0
 
 
 def envelope(box: BoundingBox) -> ColumnElement:
@@ -28,7 +29,19 @@ def routes_in_box(workout_filter: WorkoutFilter, box: BoundingBox, *columns: Any
     return routes_query(workout_filter, *columns).where(Workout.route.op("&&")(envelope(box)))
 
 
-def clipped_route(box: BoundingBox) -> ColumnElement:
-    """The part of the route inside the area, projected to Web Mercator (metres at the equator)."""
+def degrees_for(detail_m: float) -> float:
+    """A distance in degrees that is never longer than detail_m on the ground.
+
+    One degree of latitude is 111.32 km; a degree of longitude is shorter by cos(latitude).
+    """
+    return detail_m / METRES_PER_DEGREE_LATITUDE
+
+
+def clipped_route(box: BoundingBox, detail_m: float) -> ColumnElement:
+    """The part of the route inside the area, without detail smaller than detail_m, in Web Mercator.
+
+    Simplifying before projecting keeps ST_Transform away from thousands of GPS points per route.
+    """
     clipped = func.ST_ClipByBox2D(Workout.route, envelope(box))
-    return func.ST_Transform(clipped, WEB_MERCATOR_SRID)
+    simplified = func.ST_Simplify(clipped, degrees_for(detail_m), True)
+    return func.ST_Transform(simplified, WEB_MERCATOR_SRID)

@@ -26,6 +26,9 @@ services:
     # postgis/postgis only exists for Intel/AMD (amd64). On an ARM NAS set POSTGIS_IMAGE in .env.
     image: ${POSTGIS_IMAGE:-postgis/postgis:16-3.5}
     restart: unless-stopped
+    # PostgreSQL uses shared memory for parallel queries and VACUUM. Docker's default of
+    # 64 MB is too small for workout_samples with millions of rows (see docs/performance.md).
+    shm_size: 256mb
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-move}
       POSTGRES_USER: ${POSTGRES_USER:-move}

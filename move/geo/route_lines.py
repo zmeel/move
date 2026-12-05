@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from move.db.models import Account, SportType, Workout
 from move.db.queries.workout_list import WorkoutFilter
 from move.geo.bounds import BoundingBox
-from move.geo.grid import mercator_pixel_size
+from move.geo.grid import ground_pixel_size_m
 from move.geo.selection import WGS84_SRID, clipped_route, routes_in_box
 
 MAX_ROUTE_LINES = 500
@@ -39,7 +39,7 @@ class RouteLines:
 
 def simplified_geojson(box: BoundingBox, zoom: int) -> ColumnElement:
     """The visible part of the route, without detail smaller than one screen pixel."""
-    simplified = func.ST_Simplify(clipped_route(box), mercator_pixel_size(zoom), True)
+    simplified = clipped_route(box, ground_pixel_size_m(zoom, box.center_latitude))
     return func.ST_AsGeoJSON(func.ST_Transform(simplified, WGS84_SRID), GEOJSON_DECIMALS)
 
 

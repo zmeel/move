@@ -1,23 +1,25 @@
 """Do the selected routes overlap? Then the map starts with the heatmap (SPEC section 9).
 
-Two routes overlap when they come within 25 m of each other, measured on the spheroid
-(ST_DWithin on geography). A cheap bounding-box test first uses the GiST index on routes.
+Two routes overlap when they come within 25 m of each other. With 5000 GPS points per route
+an exact test on the spheroid took seconds per pair of loops, so the test runs on routes
+simplified to OVERLAP_DETAIL_M, in Web Mercator, with 25 m stretched by 1 / cos(latitude) of
+the route (the Mercator scale factor). The answer is exact to within about 2 m, and EXISTS
+stops at the first overlapping pair (docs/performance.md).
 """
 
 from dataclasses import dataclass
 
-from geoalchemy2 import Geography
-from sqlalchemy import and_, cast, func, select
-from sqlalchemy.orm import Session, aliased
+from sqlalchemy import CTE, and_, func, select
+from sqlalchemy.orm import Session
 
 from move.db.models import Workout
 from move.db.queries.workout_list import WorkoutFilter
 from move.geo.bounds import BoundingBox
-from move.geo.selection import routes_query
+from move.geo.grid import WEB_MERCATOR_SRID
+from move.geo.selection import degrees_for, routes_query
 
 OVERLAP_DISTANCE_M = 25.0
-# 0.002 degrees is at least 25 m in both directions up to about 83 degrees latitude.
-OVERLAP_PREFILTER_DEG = 0.002
+OVERLAP_DETAIL_M = 2.0  # simplification tolerance: small next to 25 m and to GPS error
 MIN_ROUTES_TO_OVERLAP = 2
 
 
@@ -30,19 +32,26 @@ class MapSummary:
     overlapping: bool
 
 
+def simplified_routes(workout_filter: WorkoutFilter) -> CTE:
+    """Selected routes, simplified and in Web Mercator, with 25 m in Mercator units per route."""
+    line = func.ST_Transform(
+        func.ST_Simplify(Workout.route, degrees_for(OVERLAP_DETAIL_M), True), WEB_MERCATOR_SRID
+    )
+    latitude = func.ST_Y(func.ST_Centroid(Workout.route))
+    reach = OVERLAP_DISTANCE_M / func.cos(func.radians(latitude))
+    columns = (Workout.id, line.label("line"), reach.label("reach"))
+    return routes_query(workout_filter, *columns).cte("simplified").prefix_with("MATERIALIZED")
+
+
 def routes_overlap(session: Session, workout_filter: WorkoutFilter) -> bool:
     """True when at least two selected routes come within 25 m of each other."""
-    selected_ids = routes_query(workout_filter, Workout.id)
-    first, second = aliased(Workout), aliased(Workout)
+    routes = simplified_routes(workout_filter)
+    first, second = routes.alias("first_route"), routes.alias("second_route")
     near = and_(
-        first.id < second.id,
-        first.route.op("&&")(func.ST_Expand(second.route, OVERLAP_PREFILTER_DEG)),
-        func.ST_DWithin(
-            cast(first.route, Geography), cast(second.route, Geography), OVERLAP_DISTANCE_M
-        ),
+        first.c.id < second.c.id,
+        func.ST_DWithin(first.c.line, second.c.line, first.c.reach),
     )
-    pairs = select(first.id).join(second, near)
-    pairs = pairs.where(first.id.in_(selected_ids), second.id.in_(selected_ids))
+    pairs = select(first.c.id).join(second, near)
     return bool(session.scalar(select(pairs.exists())))
 
 

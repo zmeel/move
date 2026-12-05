@@ -91,3 +91,13 @@ def test_route_lines_give_the_newest_routes_first(session: Session, monkeypatch)
     monkeypatch.setattr(route_lines_module, "MAX_ROUTE_LINES", 1)
     assert [line.workout_id for line in route_lines(session, ALL, WHOLE_WORLD, 14).lines] == [newer]
     assert route_lines(session, ALL, WHOLE_WORLD, 14).truncated
+
+
+@pytest.mark.parametrize(("distance_m", "overlapping"), [(23.0, True), (27.0, False)])
+def test_overlap_limit_is_25_m_on_the_ground(session: Session, distance_m, overlapping) -> None:
+    # At 45 degrees latitude Web Mercator stretches distances by 1 / cos(45) = 1.41; the test
+    # must still count metres on the ground.
+    account_id = new_account(session)
+    add_route_workout(session, account_id, east_line(500), day=1)
+    add_route_workout(session, account_id, east_line(500, north_m=distance_m), day=2)
+    assert routes_overlap(session, ALL) is overlapping
