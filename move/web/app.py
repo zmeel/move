@@ -13,9 +13,10 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from move import __version__
 from move.config import get_settings
+from move.web.api import map as map_api
 from move.web.api import workouts as workouts_api
 from move.web.auth import SESSION_COOKIE, SESSION_MAX_AGE_S, LoginRequiredError, session_secret
-from move.web.routes import account_actions, accounts, auth, health, home, workouts
+from move.web.routes import account_actions, accounts, auth, health, home, map, workouts
 from move.web.templating import STATIC_DIR
 
 HTTP_SEE_OTHER = 303
@@ -30,6 +31,8 @@ ROUTERS = (
     account_actions.router,
     workouts.router,
     workouts_api.router,
+    map.router,
+    map_api.router,
 )
 
 

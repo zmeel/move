@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Kaart · Move{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{{ url_for('static', path='vendor/leaflet/leaflet.css') }}">
+  <script src="{{ url_for('static', path='vendor/leaflet/leaflet.js') }}" defer></script>
+  <script src="{{ url_for('static', path='vendor/leaflet-heat/leaflet-heat.js') }}" defer></script>
+  <script src="{{ url_for('static', path='js/common.js') }}" defer></script>
+  <script src="{{ url_for('static', path='js/map_page.js') }}" defer></script>
+{% endblock %}
+{% block content %}
+<h1>Kaart</h1>
+<form id="map-filters" method="get" action="/map" class="filters">
+  {% include "_workout_filter_fields.html" %}
+  <noscript><button type="submit">Filteren</button></noscript>
+</form>
+<div class="map-toolbar">
+  <fieldset class="view-mode">
+    <legend>Weergave</legend>
+    <label class="checkbox"><input type="radio" name="view-mode" value="heatmap" checked> Heatmap</label>
+    <label class="checkbox"><input type="radio" name="view-mode" value="lines"> Losse routes</label>
+  </fieldset>
+  <p id="map-info" class="muted" aria-live="polite">Kaart laden…</p>
+</div>
+<div id="overview-map" class="overview-map" data-timezone="{{ display_timezone }}"></div>
+<p id="map-legend" class="muted"></p>
+<noscript><p>De kaart heeft JavaScript nodig.</p></noscript>
+{% endblock %}

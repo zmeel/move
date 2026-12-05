@@ -13,7 +13,6 @@ router = APIRouter(dependencies=[Depends(require_admin)])
 # Screens from SPEC section 10, in menu order, with the phase in which they arrive.
 PLANNED_SCREENS = [
     ("Dashboard", 5),
-    ("Kaart", 4),
     ("Analyses", 5),
     ("Instellingen", 5),
 ]
