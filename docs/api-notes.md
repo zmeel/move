@@ -2,7 +2,9 @@
 
 De API is onofficieel en niet gedocumenteerd. Dit document houdt bij wat **bevestigd** is en wat nog **te verifiëren** valt. Werk het bij na elke run van `scripts/explore_api.py`.
 
-Legenda: ✅ bevestigd · ❓ nog te verifiëren (community-kennis) · ❌ werkt niet
+Legenda: ✅ bevestigd · ❓ nog te verifiëren · ❌ werkt niet
+
+Eerste echte run: 2026-12-05, één account, 2822 workouts in 17 activityId's, periode 2013-07 t/m 2026-12.
 
 ## Algemeen
 
@@ -10,82 +12,117 @@ Legenda: ✅ bevestigd · ❓ nog te verifiëren (community-kennis) · ❌ werkt
 |---|---|---|
 | Basis-URL | ✅ | `https://api.sports-tracker.com/apiserver/v1` (nginx, HTTP/2) |
 | Antwoordformaat | ✅ | JSON-envelop: `{"error": {...} \| null, "payload": ..., "metadata": {"ts": "<ms>"}}` |
-| Fout zonder authenticatie | ✅ | HTTP 403, `{"error": {"code": "403", "description": "Forbidden"}, "payload": null}` |
-| Onbekend pad | ✅ | HTTP 404, `{"error": {"code": "404", "description": "Not found"}}` |
-| Tijden | ✅ | `metadata.ts` is een Unix-tijd in milliseconden (string) |
+| Fout zonder authenticatie | ✅ | HTTP 403 met JSON-foutmelding (`"description": "Forbidden"`) |
+| Onbekend pad | ✅ | HTTP 404. Soms JSON, soms leeg `text/plain` |
+| Tijden | ✅ | Unix-tijd in milliseconden (`startTime`, `metadata.ts`). `timeOffsetInMinutes` geeft de lokale tijdzone van de workout |
+| Rate limit | ✅ | Ongeveer 120 verzoeken bij 1 per seconde gaven geen 429. De echte grens is onbekend |
 
 ## Authenticatie
 
 | Onderwerp | Status | Bevinding |
 |---|---|---|
-| `POST /login` | ✅ bestaat | Zonder parameters: HTTP 400, `Required request parameter 'l' ... is not present`. Formulierveld `l` is dus verplicht. |
-| Velden | ❓ | `l` = gebruikersnaam of e-mail, `p` = wachtwoord |
-| Sessiesleutel in antwoord | ❓ | Veld `sessionkey` (op het hoogste niveau of in `payload`) |
-| Header | ❓ | `STTAuthorization: <sessionkey>` |
-| Queryparameter | ❓ | `?token=<sessionkey>` voor downloads |
+| Header `STTAuthorization: <sessionkey>` | ✅ | Werkt voor alle endpoints hieronder |
+| Queryparameter `?token=<sessionkey>` | ✅ | Werkt voor `exportGpx` en `exportFit`, met dezelfde bytes als via de header |
+| Sessiesleutel uit de browser | ✅ | Request-header `STTAuthorization` in DevTools → Network, na inloggen op sports-tracker.com |
+| `POST /login` met `l` en `p` | ❌ | HTTP 403 met **lege** body voor een echt account. Oorzaak onbekend: login via Apple/Google/Suunto-ID (geen wachtwoord), blokkade van de client, of verkeerde invoer |
 | Geldigheid van de sleutel | ❓ | Onbekend hoe lang een sessiesleutel geldig blijft |
+
+**Gevolg voor fase 2:** de app ondersteunt in de eerste plaats een **handmatig ingevoerde sessiesleutel** per account. Inloggen met e-mail en wachtwoord blijft optioneel, met een duidelijke foutmelding. Als een sleutel verloopt (403 op een endpoint dat eerder werkte), meldt de UI dat er een nieuwe sleutel nodig is.
 
 ## Endpoints
 
-| Endpoint | Status | Bevinding |
-|---|---|---|
-| `GET /workouts?limited=true&limit=<n>` | ✅ bestaat (403 zonder auth) | Lijst van workouts in `payload` ❓ |
-| `GET /user` | ✅ bestaat (403 zonder auth) | Gebruikersprofiel ❓ |
-| `GET /workout/exportGpx/{workoutKey}` | ✅ bestaat (403 zonder auth) | GPX-export ❓ |
-| `GET /workout/exportFit/{workoutKey}` | ✅ bestaat (403 zonder auth) | FIT-export ❓ |
-| `GET /workouts/{workoutKey}` | ❓ | Details van één workout |
-| `GET /workouts/{workoutKey}/data` | ❓ | Tijdreeksen van één workout |
-| `GET /workouts/export/{code}?brand=SUUNTOAPP` | ✅ | Deellink uit de Suunto-app, werkt **zonder** inloggen. Zie hieronder. |
-
-## Deellink-export (`/workouts/export/{code}`)
-
-Getest met een echte wandeling (2026-12-05). Het bestand zelf staat **niet** in git; een geanonimiseerd stuk staat in `tests/fixtures/gpx/walking_suunto_share_export.gpx`.
-
-- Content-type `application/gpx+xml;charset=UTF-8`, `content-disposition: attachment; filename="suuntoapp-Walking-<starttijd>-track.gpx"`.
-- GPX 1.1, `creator="Suunto app"`. Er wordt een Garmin `TrackPointExtension`-namespace gedeclareerd, maar die wordt niet gebruikt.
-- Per trackpunt alleen `lat`, `lon`, `time` (UTC, `Z`) en meestal `ele`: 5945 punten, 5587 met hoogte. **Geen hartslag, cadans of snelheid.**
-- Ongeveer 1 punt per 2 seconden.
-- In de metadata staan de gebruikersnaam (`<author><name>`) en de sport plus starttijd (`<name>`).
-- De code in de link is versleuteld of ondertekend en dus geen `workoutKey`. Daarom is deze link niet bruikbaar voor bulk-import.
-
-**Conclusie:** GPX uit de deellink is te mager voor de analyses (geen hartslag). Dit bevestigt de keuze in SPEC §5 om FIT als primaire bron te nemen. Te verifiëren: of `exportGpx` met authenticatie wél hartslag in `gpxtpx:TrackPointExtension` zet.
-
-## Sporten (`activityId`)
-
-Nog in te vullen na de eerste echte run. Herken de sporten aan datums en duur in de rapporttabel.
-
-| activityId | Sport (Move-code) | Aantal | Opmerking |
+| Endpoint | Status | Content-type | Bevinding |
 |---|---|---|---|
-| ❓ | `walking` | | |
-| ❓ | `cycling` | | |
-| ❓ | `indoor_cycling` | | |
-| ❓ | `weight_training` | | |
-| ❓ | `pilates` | | |
+| `GET /workouts?limited=true&limit=1000000` | ✅ | JSON | Alle 2822 workouts in één antwoord, in `payload` (lijst). Velden: zie hieronder |
+| `GET /workouts/{workoutKey}` | ✅ | JSON | **Groot** bij workouts met GPS (tot 4,2 MB). Bevat waarschijnlijk de tijdreeksen. Structuur: zie `report.json` |
+| `GET /workouts/{workoutKey}/data` | ✅ | JSON | Klein (0,4–7,6 kB). Waarschijnlijk samenvatting of extensies |
+| `GET /workouts/combined/{workoutKey}` | ❌ | — | 404, bestaat niet |
+| `GET /workout/exportGpx/{workoutKey}` | ✅ | `text/xml` | Let op: niet `application/gpx+xml` zoals de deellink |
+| `GET /workout/exportFit/{workoutKey}` | ✅ | `application/octet-stream` | Werkt voor **alle** 17 sporttypes, ook zonder GPS (gym, yoga, spinning) |
+| `GET /workouts/export/{code}?brand=SUUNTOAPP` | ✅ | `application/gpx+xml` | Deellink uit de Suunto-app, werkt zonder inloggen. Zie hieronder |
+
+### Grootte en duur van een volledige import (schatting)
+
+- FIT per workout: 0,2 kB (handmatig toegevoegd) tot 250 kB (lange wandeling). Gemiddeld waarschijnlijk 30–80 kB, dus in totaal ongeveer 100–250 MB voor 2822 workouts.
+- Met 1 verzoek per seconde en 2–3 verzoeken per workout (FIT, eventueel detail-JSON) duurt de eerste volledige synchronisatie ongeveer 1,5–2,5 uur. Daarna zijn de synchronisaties incrementeel.
 
 ## Velden in de workoutlijst
 
-Nog in te vullen na de eerste echte run (zie `report.md`, sectie *Field coverage*).
+Aandeel workouts waarin het veld gevuld is (2822 workouts):
+
+| Veld | Gevuld | Gebruik in Move |
+|---|---|---|
+| `workoutKey`, `activityId`, `startTime`, `totalTime`, `totalDistance` | 100 % | Kernvelden |
+| `totalAscent`, `totalDescent`, `avgSpeed`, `maxSpeed`, `avgPace` | 100 % | Samenvatting |
+| `hrdata` | 100 % | Gemiddelde en maximale hartslag (structuur nog te bekijken) |
+| `cadence`, `energyConsumption` | 100 % | Samenvatting (kcal ❓) |
+| `startPosition`, `stopPosition`, `centerPosition` | 100 % | Ook bij sporten zonder GPS gevuld ❓. Niet blind gebruiken voor de kaart |
+| `minAltitude`, `maxAltitude` | 77 % | Samenvatting |
+| `recoveryTime`, `cumulativeRecoveryTime` | 100 % | Suunto-hersteltijd. Bewaren en tonen |
+| `tss`, `tssList` | 68 % / 65 % | **Suunto TSS**: goed om naast onze eigen TRIMP te zetten (validatie) |
+| `zoneSense` | 9 % | Suunto ZoneSense (recente horloges). Bewaren in `raw_summary` |
+| `timeOffsetInMinutes` | 100 % | Lokale tijdzone van de workout |
+| `isManuallyAdded`, `isEdited` | 100 % | Handmatige workouts hebben geen tijdreeks. Markeren in de UI |
+| `extensions`, `extensionTypes` | 100 % | Inhoud nog te bekijken |
+| `avgPower` | 0 % | Geen vermogensmeter. De vermogensanalyses in SPEC §8.5/8.6 tonen dan "geen data" |
+| `externalMoveId` | 30 % | Oude Movescount-ID (vermoedelijk) |
+| `description` | 2 % | Vrije tekst van de gebruiker |
+| `achievements`, `rankings`, `suuntoTags`, `commentCount`, `viewCount`, `pictureCount`, `mapVisibility`, `headerBlobSourceRaw`, `externalBlobSourceRaw`, `estimatedFloorsClimbed` | divers | Alleen in `raw_summary` bewaren |
+
+## Sporten (`activityId`)
+
+De namen hieronder komen uit de bekende lijst van Sports Tracker-activiteiten (community-kennis), gecontroleerd tegen het aantal, de duur en de afstand per groep. Ze worden **definitief** zodra de namen in de GPX-metadata zijn gecontroleerd (zie Openstaande vragen).
+
+| activityId | Vermoedelijke naam | Move-code | Aantal | Periode | Mediaan | Past het? |
+|---|---|---|---|---|---|---|
+| 0 | Walking | `walking` | 1216 | 2013–2026 | 90 min, 7,8 km | ✅ |
+| 2 | Cycling | `cycling` | 189 | 2013–2026 | 38 min, 13,6 km | ✅ |
+| 52 | Indoor cycling | `indoor_cycling` | 959 | 2013–2026 | 60 min, 0 km | ✅ |
+| 23 | Gym / Weight training | `weight_training` | 172 | 2015–2026 | 28 min, 0 km | ✅ |
+| 51 | Yoga / Pilates | `pilates` | 145 | 2023–2026 | 59 min, 0 km | ✅ |
+| 1 | Running | `other` | 76 | 2013–2018 | 27 min, 3,8 km | ✅ |
+| 70 | Trekking | `other` | 21 | 2015–2022 | 253 min, 9,5 km | ✅ |
+| 34 | Tennis | `other` | 14 | 2013–2014 | 76 min, 1,4 km | ✅ |
+| 83 | Mountaineering | `other` | 14 | 2018–2019 | 246 min, 10,5 km | ✅ |
+| 21 | Swimming | `other` | 7 | 2016–2017 | 50 min, 2,3 km | ✅ |
+| 54 | Crossfit | `other` | 2 | 2015 | 38 min, 0 km | ✅ |
+| 61 | Stand-up paddling | `other` | 2 | 2020–2023 | 105 min, 4,8 km | ✅ |
+| 4 | Other 1 | `other` | 1 | 2013 | 4 min, 2,1 km | ❓ (28 km/u: test of auto?) |
+| 9 | Other 6 | `other` | 1 | 2024 | 57 min, 0,02 km | ❓ |
+| 15 | Rowing | `other` | 1 | 2019 | 95 min, 6,4 km | ✅ |
+| 68 | Multisport | `other` | 1 | 2016 | 60 min, 0 km | ❓ |
+| 85 | Open water swimming | `other` | 1 | 2013 | 3 min, 0,2 km | ✅ |
+
+De vijf sporten uit de SPEC zijn samen 2681 van de 2822 workouts (95 %).
+
+## Deellink-export (`/workouts/export/{code}`)
+
+Getest met een echte wandeling. Het bestand zelf staat **niet** in git; een geanonimiseerd stuk staat in `tests/fixtures/gpx/walking_suunto_share_export.gpx`.
+
+- GPX 1.1, `creator="Suunto app"`. Per trackpunt alleen `lat`, `lon`, `time` en meestal `ele`. **Geen hartslag.**
+- In de metadata staan de gebruikersnaam en `<name>suuntoapp-<Sport>-<starttijd></name>`.
+- De code in de link is geen `workoutKey`, dus niet bruikbaar voor bulk-import.
 
 ## Openstaande vragen
 
-1. Geeft login met e-mail en wachtwoord een sessiesleutel, en hoe lang blijft die geldig?
-2. Welke `activityId` hoort bij welke sport?
-3. Werkt `exportFit` voor alle sporten, ook voor sporten zonder GPS?
-4. Is er een endpoint met tijdreeksen in JSON, en hoeveel kan `limit` maximaal zijn?
-5. Hoe gaat de API om met tempo: is er een rate limit, en wat antwoordt hij dan?
+1. **Sportnamen controleren**: lees de `<name>` uit de GPX-voorbeelden (commando hieronder).
+2. **Structuur van `workouts/{key}` en `workouts/{key}/data`**: staat in `exploration_output/report.json` onder `response_structures` (alleen veldnamen en types).
+3. Inhoud van `hrdata`, `extensions` en `energyConsumption` (eenheid).
+4. Bevat `exportGpx` met authenticatie wél hartslag (`gpxtpx:hr`)?
+5. Hoe lang blijft een sessiesleutel geldig?
+6. Waarom geeft `POST /login` een lege 403?
 
 ## Werkwijze
 
 ```bash
-cp .env.example .env    # vul STT_SESSION_KEY of STT_USERNAME + STT_PASSWORD in
-set -a; . ./.env; set +a
-python scripts/explore_api.py
+read -rs STT_SESSION_KEY && export STT_SESSION_KEY    # sleutel plakken, Enter
+python3 scripts/explore_api.py
 ```
 
-De uitvoer staat in `exploration_output/`, die buiten git blijft. `report.md` bevat alleen veldnamen, aantallen en datums. Echte GPX-bestanden maak je anoniem met:
+De uitvoer staat in `exploration_output/`, die buiten git blijft. `report.md` en `report.json` bevatten alleen veldnamen, types, aantallen en datums. Echte GPX-bestanden maak je anoniem met:
 
 ```bash
-python scripts/anonymize_gpx.py <in.gpx> tests/fixtures/gpx/<naam>.gpx
+python3 scripts/anonymize_gpx.py <in.gpx> tests/fixtures/gpx/<naam>.gpx
 ```
 
 FIT-fixtures worden in fase 2 **synthetisch** gemaakt. Echte FIT-bestanden bevatten serienummers van het horloge en GPS-data, en die zijn niet betrouwbaar anoniem te maken zonder het bestand opnieuw te schrijven.
