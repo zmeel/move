@@ -53,6 +53,7 @@ class Workout(Base):
     source: Mapped[str] = mapped_column(String(10), server_default="summary")
     list_item_hash: Mapped[str] = mapped_column(String(64))
     raw_summary: Mapped[dict]
+    cleaning_report: Mapped[dict | None]
     route: Mapped[object | None] = mapped_column(
         Geometry("LINESTRING", srid=4326, spatial_index=False)
     )

@@ -2,20 +2,33 @@
 
 from datetime import datetime
 
-from sqlalchemy import ForeignKey, String, Text
+from sqlalchemy import ForeignKey, Index, String, Text, text
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
 
 from move.db.base import Base, allowed_values
 
-SYNC_STATUSES = ("running", "succeeded", "failed")
+SYNC_STATUSES = ("queued", "running", "succeeded", "failed")
+ACTIVE_SYNC_STATUSES = ("queued", "running")
 
 
 class SyncRun(Base):
-    """One synchronisation of one account with Sports Tracker."""
+    """One synchronisation of one account with Sports Tracker.
+
+    The web app queues a run ('queued'); the worker carries it out. An account never has
+    more than one queued or running synchronisation.
+    """
 
     __tablename__ = "sync_runs"
-    __table_args__ = (allowed_values("status", SYNC_STATUSES),)
+    __table_args__ = (
+        allowed_values("status", SYNC_STATUSES),
+        Index(
+            "uq_sync_runs_account_id_active",
+            "account_id",
+            unique=True,
+            postgresql_where=text("status IN ('queued', 'running')"),
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id", ondelete="CASCADE"))
