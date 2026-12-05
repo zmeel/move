@@ -1,0 +1,19 @@
+<details class="help explanation" open>
+  <summary>Wat zie je hier?</summary>
+  <p>De Beweegrichtlijn (Gezondheidsraad 2017, gelijk aan de WHO): per week minstens
+     <strong>150 minuten matig intensief</strong> bewegen, waarbij een minuut zwaar inspannend
+     dubbel telt, en op <strong>2 dagen</strong> spierversterkende activiteit.</p>
+  <p>Met hartslag is matig 64–76 % van je HRmax en zwaar vanaf 77 % (ACSM). Zonder hartslag
+     telt de MET-waarde: matig vanaf 3 MET, zwaar vanaf 6 MET (WHO).</p>
+  <p>Spierversterkend tellen: {% if data.strength_sports %}{{ data.strength_sports | join(', ') }}{% else %}(geen workouts van een sport die als kracht telt){% endif %}.
+     Bij Instellingen kies je welke sporten meetellen, bijvoorbeeld pilates.</p>
+</details>
+{% if data.summary.weeks %}
+<dl class="figures">
+  <div><dt>Weken in de periode</dt><dd>{{ data.summary.weeks }}</dd></div>
+  <div><dt>150 minuten gehaald</dt><dd>{{ data.summary.aerobic }}</dd></div>
+  <div><dt>2 krachtdagen gehaald</dt><dd>{{ data.summary.strength }}</dd></div>
+  <div><dt>Allebei gehaald</dt><dd>{{ data.summary.both }}</dd></div>
+</dl>
+{% endif %}
+{% for spec in data.charts %}{% include "_chart.html" %}{% endfor %}

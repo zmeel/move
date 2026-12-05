@@ -1,0 +1,19 @@
+<details class="help explanation" open>
+  <summary>Wat zie je hier?</summary>
+  <p>Je beste prestaties per sport in de gekozen periode. Snelheidsrecords tellen pas vanaf
+     1 km (wandelen) of 5 km (fietsen), zodat een kort stukje geen record wordt. Vermogensrecords
+     gebruiken alleen gemeten vermogen, geen schatting.</p>
+</details>
+{% for sport in data.sports %}
+<h2>{{ sport.name }}</h2>
+<table class="plain">
+  <tbody>
+  {% for row in sport.rows %}
+    <tr><td>{{ row.label }}</td><td class="number">{{ row.value }}</td>
+        <td><a href="/workouts/{{ row.workout_id }}">{{ row.day.strftime('%d-%m-%Y') }}</a></td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">Geen workouts in deze periode.</p>
+{% endfor %}
