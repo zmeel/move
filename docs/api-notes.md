@@ -34,8 +34,8 @@ Eerste echte run: 2026-12-05, één account, 2822 workouts in 17 activityId's, p
 | Endpoint | Status | Content-type | Bevinding |
 |---|---|---|---|
 | `GET /workouts?limited=true&limit=1000000` | ✅ | JSON | Alle 2822 workouts in één antwoord, in `payload` (lijst). Velden: zie hieronder |
-| `GET /workouts/{workoutKey}` | ✅ | JSON | **Groot** bij workouts met GPS (tot 4,2 MB). Bevat waarschijnlijk de tijdreeksen. Structuur: zie `report.json` |
-| `GET /workouts/{workoutKey}/data` | ✅ | JSON | Klein (0,4–7,6 kB). Waarschijnlijk samenvatting of extensies |
+| `GET /workouts/{workoutKey}` | ✅ | JSON | Volledige workout, tot 4,2 MB. Zie *Structuur van de JSON-antwoorden* |
+| `GET /workouts/{workoutKey}/data` | ✅ | JSON | Klein (0,4–7,6 kB): **gedownsamplede** locaties en hartslag. Niet geschikt als bron voor tijdreeksen |
 | `GET /workouts/combined/{workoutKey}` | ❌ | — | 404, bestaat niet |
 | `GET /workout/exportGpx/{workoutKey}` | ✅ | `text/xml` | Let op: niet `application/gpx+xml` zoals de deellink |
 | `GET /workout/exportFit/{workoutKey}` | ✅ | `application/octet-stream` | Werkt voor **alle** 17 sporttypes, ook zonder GPS (gym, yoga, spinning) |
@@ -54,16 +54,17 @@ Aandeel workouts waarin het veld gevuld is (2822 workouts):
 |---|---|---|
 | `workoutKey`, `activityId`, `startTime`, `totalTime`, `totalDistance` | 100 % | Kernvelden |
 | `totalAscent`, `totalDescent`, `avgSpeed`, `maxSpeed`, `avgPace` | 100 % | Samenvatting |
-| `hrdata` | 100 % | Gemiddelde en maximale hartslag (structuur nog te bekijken) |
-| `cadence`, `energyConsumption` | 100 % | Samenvatting (kcal ❓) |
-| `startPosition`, `stopPosition`, `centerPosition` | 100 % | Ook bij sporten zonder GPS gevuld ❓. Niet blind gebruiken voor de kaart |
+| `hrdata` | 100 % | `{workoutAvgHR, workoutMaxHR, avg, max, userMaxHR, hrmax}`. `userMaxHR`/`hrmax` = de HRmax die in Suunto is ingesteld: bruikbaar als startwaarde voor het profiel |
+| `cadence` | 100 % | `{avg, max}` |
+| `energyConsumption` | 100 % | Geheel getal, vermoedelijk kcal ❓ |
+| `startPosition`, `stopPosition`, `centerPosition` | 100 % | `{x, y}`, vermoedelijk x = lengtegraad, y = breedtegraad ❓. Ook bij sporten zonder GPS gevuld. Niet blind gebruiken voor de kaart |
 | `minAltitude`, `maxAltitude` | 77 % | Samenvatting |
 | `recoveryTime`, `cumulativeRecoveryTime` | 100 % | Suunto-hersteltijd. Bewaren en tonen |
-| `tss`, `tssList` | 68 % / 65 % | **Suunto TSS**: goed om naast onze eigen TRIMP te zetten (validatie) |
+| `tss`, `tssList` | 68 % / 65 % | `{calculationMethod, trainingStressScore, intensityFactor, normalizedPower, averageGradeAdjustedPace}`. **Suunto TSS**: goed om naast onze eigen TRIMP te zetten (validatie) |
 | `zoneSense` | 9 % | Suunto ZoneSense (recente horloges). Bewaren in `raw_summary` |
 | `timeOffsetInMinutes` | 100 % | Lokale tijdzone van de workout |
 | `isManuallyAdded`, `isEdited` | 100 % | Handmatige workouts hebben geen tijdreeks. Markeren in de UI |
-| `extensions`, `extensionTypes` | 100 % | Inhoud nog te bekijken |
+| `extensions`, `extensionTypes` | 100 % | In de lijst o.a. een fitness-extensie `{type, maxHeartRate, vo2Max, estimatedVo2Max, fitnessAge}`. **VO2max** bewaren voor de conditietrend |
 | `avgPower` | 0 % | Geen vermogensmeter. De vermogensanalyses in SPEC §8.5/8.6 tonen dan "geen data" |
 | `externalMoveId` | 30 % | Oude Movescount-ID (vermoedelijk) |
 | `description` | 2 % | Vrije tekst van de gebruiker |
@@ -95,6 +96,38 @@ De namen hieronder komen uit de bekende lijst van Sports Tracker-activiteiten (c
 
 De vijf sporten uit de SPEC zijn samen 2681 van de 2822 workouts (95 %).
 
+## Structuur van de JSON-antwoorden
+
+Bron: `report.json` (alleen veldnamen en types). Beperking van het verkenningsscript: van een lijst is alleen het **eerste** element beschreven, dus niet alle extensietypes zijn zichtbaar.
+
+### `GET /workouts/{workoutKey}` (detail)
+
+Alle velden uit de workoutlijst, plus:
+
+| Veld | Bevinding | Gebruik in Move |
+|---|---|---|
+| `key`, `username`, `stopTime`, `created`, `lastModified` | Tijden in ms | `lastModified` maakt het mogelijk **gewijzigde** workouts te herkennen; de lijst heeft dat veld niet |
+| `timeInZone0` … `timeInZone5` | Tijd per hartslagzone volgens Suunto | Vergelijken met onze eigen zoneberekening |
+| `stepCount` | Aantal stappen | Wandelen: stappen en cadans |
+| `polyline` | Gecodeerde route (vermoedelijk Google-polyline) ❓ | Terugvaloptie voor `route` als FIT geen GPS heeft |
+| `extensions` (recente workouts) | Tijdreeksen: `{type, points: [{value, timestamp}]}` | Terugvaloptie. FIT blijft de primaire bron |
+| `extensions` (oude workouts, met `externalMoveId`) | Samenvatting uit het Movescount-tijdperk: `avgCadence`, `ascentTime`, `pte` (Peak Training Effect), `peakEpoc`, `recoveryTime`, temperaturen, `gear` (horlogemodel, geen serienummer) | In `raw_summary` bewaren |
+| `zoneSense` | Alleen bij recente workouts | In `raw_summary` bewaren |
+| `visibility*`, `sharingFlags`, `reactionCount` | Sociale functies | Negeren |
+
+Bij oude workouts (Movescount, tot ongeveer 2019) ontbreken `tss`, `tssList` en `suuntoTags`. Bij sporten zonder GPS ontbreekt `polyline`.
+
+### `GET /workouts/{workoutKey}/data`
+
+| Veld | Bevinding |
+|---|---|
+| `activityId`, `name`, `description`, `starttime`, `totaldistance`, `totaltime`, `center {lat, lng}` | Samenvatting |
+| `locations` | `[{t, la, ln, s, h, v, d}]`: tijd, breedte- en lengtegraad, en vermoedelijk snelheid, hoogte, verticale snelheid en afstand ❓. Leeg zonder GPS |
+| `heartrates` | `[{t, hr, d}]`. Soms leeg, ook als er wel hartslag is |
+| `eventlaps`, `events` | Rondes en gebeurtenissen (`type` als getal) |
+
+De omvang (maximaal 7,6 kB) laat zien dat dit een **gedownsamplede** weergave is, waarschijnlijk voor de kaart op de website. Het endpoint is niet nodig voor Move.
+
 ## Deellink-export (`/workouts/export/{code}`)
 
 Getest met een echte wandeling. Het bestand zelf staat **niet** in git; een geanonimiseerd stuk staat in `tests/fixtures/gpx/walking_suunto_share_export.gpx`.
@@ -105,10 +138,10 @@ Getest met een echte wandeling. Het bestand zelf staat **niet** in git; een gean
 
 ## Openstaande vragen
 
-1. **Sportnamen controleren**: lees de `<name>` uit de GPX-voorbeelden (commando hieronder).
-2. **Structuur van `workouts/{key}` en `workouts/{key}/data`**: staat in `exploration_output/report.json` onder `response_structures` (alleen veldnamen en types).
-3. Inhoud van `hrdata`, `extensions` en `energyConsumption` (eenheid).
-4. Bevat `exportGpx` met authenticatie wél hartslag (`gpxtpx:hr`)?
+1. **Sportnamen controleren**: de GPX van de API bevat **geen** sportnaam (alleen de gebruikersnaam als auteur). Controle via de FIT-bestanden: `scripts/inspect_fit.py` (zie Werkwijze).
+2. **Inhoud van de FIT-bestanden**: welke velden per seconde (hartslag, positie, hoogte, cadans) en welke berichten (laps, HRV) Suunto opslaat. Ook via `scripts/inspect_fit.py`.
+3. Eenheid van `energyConsumption` (kcal?) en de betekenis van `s`, `h`, `v` in `locations`.
+4. Bevat `exportGpx` met authenticatie wél hartslag (`gpxtpx:hr`)? Minder belangrijk nu FIT voor alle sporten werkt.
 5. Hoe lang blijft een sessiesleutel geldig?
 6. Waarom geeft `POST /login` een lege 403?
 
@@ -117,6 +150,12 @@ Getest met een echte wandeling. Het bestand zelf staat **niet** in git; een gean
 ```bash
 read -rs STT_SESSION_KEY && export STT_SESSION_KEY    # sleutel plakken, Enter
 python3 scripts/explore_api.py
+```
+
+FIT-bestanden samenvatten (sport volgens het horloge, apparaat, velden per seconde). Op de Synology kan dat zonder iets te installeren, via Docker:
+
+```bash
+docker run --rm -v "$PWD":/work -w /work python:3.12-slim sh -c "pip install -q fitdecode && python scripts/inspect_fit.py"
 ```
 
 De uitvoer staat in `exploration_output/`, die buiten git blijft. `report.md` en `report.json` bevatten alleen veldnamen, types, aantallen en datums. Echte GPX-bestanden maak je anoniem met:
