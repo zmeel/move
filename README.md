@@ -2,7 +2,7 @@
 
 Move haalt workouts op van één of meer sports-tracker.com-accounts (Suunto), slaat ze op in PostgreSQL/PostGIS en laat analyses en kaarten zien. De volledige specificatie staat in [`SPEC.md`](SPEC.md), de werkafspraken in [`CLAUDE.md`](CLAUDE.md).
 
-Status: **fase 4**. Move importeert workouts van één of meer accounts, inclusief de FIT-bestanden met hartslag, GPS en hoogte. Je ziet ze in een lijst, per workout met route, grafieken, tijd per hartslagzone en ronden, en samen op een kaart met heatmap. De analyses volgen in fase 5.
+Move importeert workouts van één of meer accounts, inclusief de FIT-bestanden met hartslag, GPS en hoogte. Je ziet ze in een lijst, per workout met route, grafieken, tijd per zone en ronden, en samen op een kaart met heatmap. Daarnaast zijn er een dashboard, analyses (volume, intensiteit, belasting, Beweegrichtlijn, conditie en records) en een instellingenscherm.
 
 ## Installeren (bijvoorbeeld op een Synology NAS)
 
@@ -55,9 +55,27 @@ Vereist: Docker met Compose v2 (`docker compose version` werkt). Op een Synology
 
 Haal de nieuwe versie op met `git pull` en start opnieuw met `docker compose up -d --build`. De migraties draaien vanzelf.
 
-### Bijwerken vanaf fase 1
+Ontbreekt na het bijwerken een verplichte instelling in `.env`, dan toont de inlogpagina welke.
 
-Draait Move al, dan heb je twee nieuwe instellingen nodig. Doe stap 4 hierboven (bouwen en de twee waarden in `.env` zetten) en start daarna opnieuw met `docker compose up -d --build`. Zonder deze waarden toont de inlogpagina welke instelling ontbreekt.
+### Instellingen in `.env`
+
+`.env.example` bevat alle instellingen met uitleg. Kopieer het naar `.env`; `.env` komt nooit in git.
+
+| Instelling | Standaard | Betekenis |
+|---|---|---|
+| `POSTGRES_PASSWORD` | (verplicht) | Wachtwoord van de database. Alleen letters en cijfers. |
+| `POSTGRES_USER`, `POSTGRES_DB` | `move` | Gebruiker en naam van de database. Verander ze alleen bij de eerste installatie. |
+| `POSTGIS_IMAGE` | `postgis/postgis:16-3.5` | Het database-image. Op een ARM-NAS: `imresamu/postgis:16-3.5`. |
+| `MOVE_NETWORK_SUBNET` | `172.16.89.0/24` | Adresbereik van het netwerk tussen de containers (zie [Synology-firewall](#synology-firewall)). |
+| `MOVE_RAWDATA_PATH` | `./data/rawdata` | Map voor de originele FIT-bestanden. |
+| `MOVE_PORT` | `8000` | Poort waarop Move bereikbaar is. |
+| `MOVE_ENCRYPTION_KEY` | (verplicht) | Zie [Beveiliging](#beveiliging). |
+| `MOVE_ADMIN_USERNAME` | `admin` | Gebruikersnaam om in te loggen. |
+| `MOVE_ADMIN_PASSWORD_HASH` | (verplicht) | Zie [Beveiliging](#beveiliging). |
+| `MOVE_SYNC_INTERVAL_MINUTES` | `360` | Hoe vaak de worker elk account synchroniseert. Het interval bij *Instellingen* gaat hiervoor. |
+| `MOVE_API_REQUESTS_PER_SECOND` | `1.0` | Maximaal aantal verzoeken per seconde naar Sports Tracker. Zet dit niet hoger: de API is onofficieel. |
+| `MOVE_LOG_LEVEL` | `INFO` | `DEBUG` geeft meer details in de logs. Sessiesleutels en wachtwoorden komen nooit in de logs. |
+| `STT_SESSION_KEY`, `STT_USERNAME`, `STT_PASSWORD` | leeg | Alleen voor het verkenningsscript `scripts/explore_api.py`. Move zelf gebruikt ze niet. |
 
 ### Beveiliging
 
@@ -136,6 +154,7 @@ Bij *Instellingen* kies je het zonemodel (% van HRmax of Karvonen, en de zes gre
 | Stoppen | `docker compose down` |
 | Bijwerken na `git pull` | `docker compose up -d --build` |
 | Tests draaien | `docker compose exec app pytest` |
+| Prestatietest (zie [docs/performance.md](docs/performance.md)) | `docker compose exec app sh -c "cd scripts && python performance_test.py"` |
 
 Waar de data staat:
 
@@ -146,7 +165,32 @@ Waar de data staat:
 
 Bij elke start maakt de stap `rawdata-permissions` de app-gebruiker (uid 1000) eigenaar van de rawdata-map. Daarom staat die stap in `docker compose ps -a` als *Exited (0)*. Dat is goed.
 
-De database blijft bewaard bij `docker compose down`. **Gebruik nooit `docker compose down -v`**: dat verwijdert de database. Een back-up van de database via `pg_dump` volgt in fase 6.
+De database blijft bewaard bij `docker compose down`. **Gebruik nooit `docker compose down -v`**: dat verwijdert de database.
+
+## Back-up
+
+Maak een back-up van twee dingen: de database en de map met FIT-bestanden.
+
+**Database.** Maak een dump in een map die je met Hyper Backup meeneemt:
+
+```bash
+mkdir -p backup
+docker compose exec -T db pg_dump -U move -Fc move > backup/move-$(date +%F).dump
+```
+
+De dump is klein vergeleken met de database (de meetpunten comprimeren goed) en is ook te maken terwijl Move draait. Gebruik je een andere `POSTGRES_USER` of `POSTGRES_DB`, vervang dan `move` achter `-U` en de laatste `move` door die namen. `.env` hoort ook in je back-up: zonder dezelfde `MOVE_ENCRYPTION_KEY` zijn de opgeslagen sessiesleutels onleesbaar.
+
+**Terugzetten** (dit vervangt de huidige database):
+
+```bash
+docker compose stop app worker
+docker compose exec -T db dropdb -U move --force move
+docker compose exec -T db createdb -U move move
+docker compose exec -T db pg_restore -U move -d move --no-owner < backup/move-2026-12-05.dump
+docker compose start app worker
+```
+
+**FIT-bestanden.** De map `MOVE_RAWDATA_PATH` is een gewone map; neem hem op in Hyper Backup. Move verwijdert daar nooit iets uit.
 
 ## Ontwikkelen zonder Docker
 

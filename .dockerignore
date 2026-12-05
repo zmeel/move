@@ -9,3 +9,4 @@ rawdata/
 *.egg-info/
 build/
 data/
+backup/

@@ -272,9 +272,9 @@ Werk per fase. Commit en push na elke afgeronde fase (zie `CLAUDE.md`).
 - Er is een analysescherm met toelichting, plus het dashboard en het instellingenscherm (§10).
 - JSON-endpoints `/api/analyses/{tabblad}`.
 
-**Fase 6: Afronding**
-- `README.md` met installatie, `.env`-uitleg en het toevoegen van een account.
-- De prestatietest uit §7 is gedaan en de resultaten staan in `docs/`.
+**Fase 6: Afronding** ✅ afgerond
+- `README.md` met installatie, `.env`-uitleg, het toevoegen van een account en een back-up met `pg_dump`.
+- De prestatietest uit §7 is gedaan en de resultaten staan in `docs/performance.md` (`scripts/performance_test.py`).
 
 ## 13. Buiten scope
 

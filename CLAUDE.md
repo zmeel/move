@@ -64,6 +64,8 @@ docker compose exec worker python -m move.worker --sync-now   # direct synchroni
 docker compose exec worker python -m move.worker --compute-metrics   # ontbrekende metrics berekenen
 docker compose run --rm --no-deps app python -m move.security.passwords   # hash voor MOVE_ADMIN_PASSWORD_HASH
 python scripts/make_fit_fixtures.py                   # synthetische FIT-fixtures opnieuw maken (vereist fit-tool)
+docker compose exec app sh -c "cd scripts && python performance_test.py"   # prestatietest (docs/performance.md)
+docker compose exec -T db pg_dump -U move -Fc move > backup/move-$(date +%F).dump   # back-up van de database
 ```
 
 Zonder Docker: `pip install -e ".[dev]"` en `pytest`. Integratietests (`@pytest.mark.integration`) draaien alleen als `MOVE_DATABASE_URL` is gezet. Ze maken zelf een database `<naam>_test` aan.
