@@ -1,0 +1,65 @@
+# Move
+
+Move haalt workouts op van één of meer sports-tracker.com-accounts (Suunto), slaat ze op in PostgreSQL/PostGIS en laat analyses en kaarten zien. De volledige specificatie staat in [`SPEC.md`](SPEC.md), de werkafspraken in [`CLAUDE.md`](CLAUDE.md).
+
+Status: **fase 1**. De basis draait (webapp, database, achtergrondproces). Importeren volgt in fase 2.
+
+## Installeren (bijvoorbeeld op een Synology NAS)
+
+Vereist: Docker met Compose v2 (`docker compose version` werkt). Op een Synology is dat Container Manager (DSM 7.2 of nieuwer).
+
+1. Haal de code op en ga naar de map:
+
+   ```bash
+   cd /volume1/docker/move
+   git pull
+   ```
+
+2. Maak het instellingenbestand en vul minimaal `POSTGRES_PASSWORD` in (alleen letters en cijfers):
+
+   ```bash
+   cp .env.example .env
+   vi .env
+   ```
+
+3. Controleer de processor van je NAS:
+
+   ```bash
+   uname -m
+   ```
+
+   Is de uitkomst `x86_64`, dan hoef je niets te doen. Is het `aarch64`, zet dan in `.env`:
+   `POSTGIS_IMAGE=imresamu/postgis:16-3.5`
+
+4. Start Move:
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+   De eerste keer duurt dit enkele minuten (images downloaden en bouwen). De database-migraties draaien automatisch.
+
+5. Open `http://<ip-adres-van-je-nas>:8000`. Je ziet "Move draait". De technische status staat op `/health`.
+
+## Dagelijks gebruik
+
+| Wat | Commando |
+|---|---|
+| Status van de containers | `docker compose ps` |
+| Logs bekijken | `docker compose logs -f app worker` |
+| Stoppen | `docker compose down` |
+| Bijwerken na `git pull` | `docker compose up -d --build` |
+| Tests draaien | `docker compose exec app pytest` |
+
+De data staat in Docker-volumes (`move_postgres-data` en `move_rawdata`), en blijft bewaard bij `docker compose down`. **Gebruik nooit `docker compose down -v`**: dat verwijdert de database.
+
+## Ontwikkelen zonder Docker
+
+```bash
+pip install -e ".[dev]"
+ruff check . && ruff format --check .
+pytest                      # integratietests worden overgeslagen zonder database
+MOVE_DATABASE_URL=postgresql+psycopg://move:<wachtwoord>@localhost:5432/move pytest
+```
+
+De integratietests maken zelf een aparte database `<naam>_test` aan. Je eigen data wordt nooit aangeraakt.

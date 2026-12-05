@@ -99,7 +99,9 @@ Ontwerp het definitieve schema zelf, maar dek minimaal het volgende af. Gebruik 
 
 - **`accounts`**: naam, inlogmethode, versleutelde geheimen, `last_synced_at`, actief (ja/nee).
 - **`athlete_profiles`**: `account_id`, `valid_from`, geslacht, geboortejaar, gewicht, `hr_max`, `hr_rest`, `ftp_w` (optioneel).
-- **`sport_types`**: code, Nederlandse naam, `sports_tracker_activity_id`, verwachte `fit_sport` en `fit_sub_sport` (ter controle), `has_gps`, `counts_as_strength` (krachttraining standaard ja, pilates standaard ja, instelbaar).
+- **`sport_types`**: code, Nederlandse naam, `has_gps`, `counts_as_strength` (krachttraining standaard ja, pilates standaard ja, instelbaar), `default_met`.
+- **`activity_types`**: `activity_id` (Sports Tracker), naam, verwachte `fit_sport` en `fit_sub_sport` (ter controle), `sport_type_id`. Meerdere activiteiten kunnen naar één sport wijzen (alles buiten de vijf sporten naar `other`).
+- **`app_settings`**: instellingen uit de UI (sleutel → JSON).
 - **`workouts`**: `account_id`, `workout_key` (uniek per account), `sport_type_id`, `start_time`, `duration_s`, `distance_m`, `ascent_m`, `descent_m`, `avg_hr`, `max_hr`, `avg_speed_ms`, `max_speed_ms`, `avg_cadence`, `avg_power_w`, `energy_kcal`, `steps`, `device_name`, `suunto_tss`, `suunto_recovery_time_s`, `vo2max`, `hr_coverage` (aandeel records met hartslag), `list_item_hash`, `route` (`geometry(LineString, 4326)`, nullable), `raw_summary` (`jsonb`), `source` (`fit`/`gpx`/`summary`), `imported_at`.
 - **`workout_samples`**: `workout_id`, `ts`, `lat`, `lon` (omgerekend van semicircles naar graden), `elevation_m` (uit `enhanced_altitude`), `hr`, `speed_ms`, `cadence`, `power_w`, `distance_m`, `vertical_speed_ms`, `temperature_c`, `ddfa`. Index op `(workout_id, ts)`. Dit is de grootste tabel: test met 1000 workouts × 5000 punten of query's snel blijven.
 - **`workout_laps`**: rondes of intervallen uit FIT.
@@ -244,7 +246,7 @@ Werk per fase. Commit en push na elke afgeronde fase (zie `CLAUDE.md`).
 - `docs/api-notes.md` beschrijft de echte endpoints, velden, eenheden en de `activityId`'s.
 - De testfixtures zijn geanonimiseerd: coördinaten verschoven of synthetisch, geen echte namen of sleutels.
 
-**Fase 1: Basis**
+**Fase 1: Basis** ✅ afgerond
 - Docker Compose start `db`, `app` en `worker`. `/health` geeft 200 terug.
 - De Alembic-migratie maakt het volledige schema aan.
 - `tests/test_function_length.py` faalt zodra er een functie langer dan 20 regels is.
