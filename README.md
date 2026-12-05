@@ -89,17 +89,19 @@ Move logt bij Sports Tracker in met de **sessiesleutel** uit je browser (inlogge
 4. Kopieer onder *Request Headers* de waarde van `STTAuthorization`.
 5. Ga in Move naar *Accounts → Account toevoegen*, geef het account een naam en plak de sleutel.
 
-De worker begint binnen een minuut. De eerste synchronisatie haalt alle FIT-bestanden op met één verzoek per seconde; bij 2800 workouts duurt dat ongeveer een uur. De voortgang zie je op de accountpagina. Daarna synchroniseert Move elk account elke 6 uur (`MOVE_SYNC_INTERVAL_MINUTES`) en haalt dan alleen nieuwe of gewijzigde workouts op.
+De worker begint binnen een minuut. De eerste synchronisatie haalt alle FIT-bestanden op met één verzoek per seconde; bij 2800 workouts duurt dat ongeveer een uur. De voortgang zie je op de accountpagina. Daarna synchroniseert Move elk account elke 6 uur (`MOVE_SYNC_INTERVAL_MINUTES`, aan te passen bij *Instellingen*) en haalt dan alleen nieuwe of gewijzigde workouts op.
 
 Weigert Sports Tracker de sleutel (die verloopt na verloop van tijd), dan staat het account op *Nieuwe sleutel nodig*. Plak dan een nieuwe sleutel bij *Account wijzigen*.
 
-Vul op de accountpagina ook een **profiel** in (geslacht, geboortejaar, gewicht, HRmax, rusthartslag). De hartslagzones rekenen met de HRmax uit het profiel dat gold op de dag van de workout; de analyses in fase 5 gebruiken de rest. HRmax en VO2max zijn vooraf ingevuld met wat Suunto weet.
+Vul op de accountpagina ook een **profiel** in (geslacht, geboortejaar, gewicht, HRmax, rusthartslag). De hartslagzones rekenen met de HRmax uit het profiel dat gold op de dag van de workout; de analyses gebruiken de rest. HRmax en VO2max zijn vooraf ingevuld met wat Suunto weet. **Zonder profiel berekent Move geen TRIMP, zones op snelheid of richtlijnminuten.** Na het opslaan of wijzigen van een profiel rekent de worker de workouts van dat account binnen enkele minuten opnieuw uit.
 
 ## Workouts bekijken
 
 *Workouts* toont alle workouts van alle accounts, 50 per pagina. Filter op account, sport en periode, en sorteer door op een kolomkop te klikken. Klik op de datum voor de details: kerngetallen, de route op de kaart, grafieken van hartslag, snelheid, hoogte, cadans en vermogen, de tijd per hartslagzone en de ronden. Tijden staan in Nederlandse tijd.
 
-De tijd per zone verschijnt alleen als bij minstens 80 % van de meetpunten hartslag is gemeten. De zones liggen voorlopig vast op 50–60–70–80–90–100 % van HRmax; in fase 5 komt een scherm om ze in te stellen. Welke HRmax is gebruikt, staat boven de tabel: uit je profiel, anders de waarde op het horloge, anders een schatting met de formule van Tanaka (208 − 0,7 × leeftijd).
+De tijd per zone uit hartslag verschijnt als bij minstens 80 % van de meetpunten hartslag is gemeten. De zones stel je in bij *Instellingen* (standaard 50–60–70–80–90–100 % van HRmax). Welke HRmax is gebruikt, staat boven de tabel: uit je profiel, anders de waarde op het horloge, anders een schatting met de formule van Tanaka (208 − 0,7 × leeftijd). Bij wandelen en fietsen zonder hartslag toont Move de zones die het uit snelheid en helling schatte, als percentage van de zuurstofreserve (%VO2R), met het label *schatting*.
+
+Onder *Berekend door Move* staan de eigen berekeningen: waar de intensiteit vandaan komt (gemeten hartslag, geschat uit snelheid en helling, of geschat uit de MET-tabel), TRIMP, MET-minuten, matig- en zwaar-intensieve minuten, en bij wandelen de hellingsgecorrigeerde snelheid of bij fietsen het geschatte vermogen.
 
 ## Kaart
 
@@ -109,6 +111,20 @@ De kleur van de heatmap is het aantal **verschillende workouts** dat door een va
 
 Dezelfde gegevens zijn als JSON op te vragen onder `/api/...`. De documentatie staat op `/docs` (alleen na inloggen bruikbaar).
 
+## Dashboard
+
+De startpagina toont deze week tegenover vorige week (workouts, tijd, afstand, matig-intensieve minuten en TRIMP), of je deze week de Beweegrichtlijn haalt, je belasting van vandaag (fitheid, vermoeidheid, vorm en ACWR), de laatste vijf workouts en de synchronisatiestatus per account.
+
+## Analyses
+
+*Analyses* heeft zes tabbladen: **Volume** (uren per sport, actieve dagen, langste reeks, kalender), **Intensiteit** (tijd per zone, gemeten en geschat apart, en de verdeling in drie zones), **Belasting** (fitheid, vermoeidheid, vorm, ACWR en de vergelijking met Suunto TSS), **Richtlijn** (150 minuten en 2 krachtdagen per week), **Conditie** (VO2max-trend, hellingsgecorrigeerde wandelsnelheid, fietssnelheid en geschat vermogen, spinnen, rusthartslag) en **Records** per sport. Elk tabblad heeft een uitleg in gewone taal en is te filteren op account, sport en periode (standaard de laatste 12 maanden, per week, maand of jaar). Boven elk tabblad staat hoeveel workouts op gemeten hartslag rusten en hoeveel op een schatting.
+
+De afgeleide waarden berekent de worker op de achtergrond, elke minuut een portie. Na de eerste installatie of een wijziging van een profiel of instelling kan dat bij duizenden workouts enkele minuten duren. Dezelfde gegevens staan als JSON onder `/api/analyses/{tabblad}`.
+
+## Instellingen
+
+Bij *Instellingen* kies je het zonemodel (% van HRmax of Karvonen, en de zes grenzen), de waarden van het fietsmodel (gewicht fiets, rolweerstand, luchtweerstand, rendement), het synchronisatie-interval, welke sporten als spierversterkend tellen (bijvoorbeeld pilates) en welke Move-sport bij een Sports Tracker-activiteit hoort. Na een wijziging van zones, fietsmodel of sportkoppeling rekent de worker de betrokken workouts opnieuw uit.
+
 ## Dagelijks gebruik
 
 | Wat | Commando |
@@ -116,6 +132,7 @@ Dezelfde gegevens zijn als JSON op te vragen onder `/api/...`. De documentatie s
 | Status van de containers | `docker compose ps` |
 | Logs bekijken | `docker compose logs -f app worker` |
 | Alle accounts nu synchroniseren | `docker compose exec worker python -m move.worker --sync-now` |
+| Ontbrekende analyses nu berekenen | `docker compose exec worker python -m move.worker --compute-metrics` |
 | Stoppen | `docker compose down` |
 | Bijwerken na `git pull` | `docker compose up -d --build` |
 | Tests draaien | `docker compose exec app pytest` |

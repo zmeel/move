@@ -267,9 +267,10 @@ Werk per fase. Commit en push na elke afgeronde fase (zie `CLAUDE.md`).
 - Losse routes en een heatmap op basis van overlap, zoals beschreven in §9. Er is een test voor de overlapdetectie en voor het tellen per workout.
 - JSON-endpoints `/api/map/summary`, `/api/map/heatmap` en `/api/map/routes`.
 
-**Fase 5: Analyses**
+**Fase 5: Analyses** ✅ afgerond
 - Alle analyses uit §8 zijn als pure functies gebouwd en hebben unittests met handberekende verwachte waarden.
-- Er is een analysescherm met toelichting.
+- Er is een analysescherm met toelichting, plus het dashboard en het instellingenscherm (§10).
+- JSON-endpoints `/api/analyses/{tabblad}`.
 
 **Fase 6: Afronding**
 - `README.md` met installatie, `.env`-uitleg en het toevoegen van een account.
