@@ -8,8 +8,8 @@
 "use strict";
 
 const GLOW_PALETTE_STEPS = 64; // colours; fewer colours means fewer, longer paths
-const GLOW_HALO_WIDTH_SCALE = 3; // halo width relative to the line width
-const GLOW_HALO_ALPHA = 0.2;
+const GLOW_HALO_WIDTH_SCALE = 4; // halo width relative to the line width
+const GLOW_HALO_ALPHA = 0.22;
 
 function glowPalette(gradient) {
   const canvas = document.createElement("canvas");
