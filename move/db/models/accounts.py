@@ -17,6 +17,7 @@ class Account(Base):
     """A Sports Tracker account whose workouts Move imports. Secrets are stored encrypted.
 
     `user_id` is the user the account belongs to; NULL means it belongs to the admin.
+    `zone_model` is the account's own heart rate zone model; NULL uses the default one.
     """
 
     __tablename__ = "accounts"
@@ -37,6 +38,7 @@ class Account(Base):
         Geometry("POINT", srid=4326, spatial_index=False)
     )
     privacy_zone_radius_m: Mapped[int | None]
+    zone_model: Mapped[dict | None]
     last_synced_at: Mapped[datetime | None]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 

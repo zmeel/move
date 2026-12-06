@@ -9,11 +9,15 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from move.analysis.hr_max import tanaka_hr_max
+from move.analysis.workout_intensity import ZoneModel
 from move.db.models import Account, AthleteProfile, Workout
 from move.db.queries.profiles import ProfileSuggestions, list_profiles, profile_suggestions
 from move.db.queries.sync_runs import recent_runs
 from move.db.queries.users import user_choices
+from move.metrics.settings import load_analysis_settings, own_zone_model
+from move.web.analyses.intensity_tab import zone_model_text
 from move.web.forms import SEXES, FormResult
+from move.web.settings_forms import DEFAULT_ZONES, zone_limit_names
 from move.web.templating import templates
 
 HTTP_OK = 200
@@ -64,27 +68,62 @@ def default_profile_form(suggestions: ProfileSuggestions) -> FormResult:
     return FormResult(values=values)
 
 
+def zone_form_values(method: str, zones: ZoneModel) -> dict:
+    """The zone form: the choice and the six limits to show."""
+    limits = dict(zip(zone_limit_names(), zones.limits_pct, strict=True))
+    return {"method": method, **limits}
+
+
+def default_zone_form(account: Account, default_zones: ZoneModel) -> FormResult:
+    """The account's own zones, or the default ones when it has none."""
+    own = own_zone_model(account)
+    if own is None:
+        return FormResult(values=zone_form_values(DEFAULT_ZONES, default_zones))
+    return FormResult(values=zone_form_values(own.method, own))
+
+
 def workout_count(session: Session, account_id: int) -> int:
     """Return the number of imported workouts of an account."""
     query = select(func.count()).select_from(Workout).where(Workout.account_id == account_id)
     return session.scalar(query)
 
 
-def account_page_context(
-    request: Request,
-    session: Session,
-    account: Account,
-    account_form: FormResult | None,
-    profile_form: FormResult | None,
-) -> dict:
-    """Collect everything the account page shows."""
+@dataclass(frozen=True)
+class AccountForms:
+    """Forms sent back with errors; None shows the form with the current values."""
+
+    account: FormResult | None = None
+    profile: FormResult | None = None
+    zones: FormResult | None = None
+
+    @property
+    def has_errors(self) -> bool:
+        """True when one of the forms has an error (the page then answers 422)."""
+        forms = (self.account, self.profile, self.zones)
+        return any(form is not None and form.errors for form in forms)
+
+
+def forms_context(session: Session, account: Account, forms: AccountForms) -> dict:
+    """The three forms of the page, filled with the current values unless sent back."""
+    default_zones = load_analysis_settings(session).zones
     suggestions = profile_suggestions(session, account.id)
     return {
-        "account": account,
-        "account_form": account_form or default_account_form(account),
-        "profile_form": profile_form or default_profile_form(suggestions),
-        "profiles": [profile_row(profile) for profile in list_profiles(session, account.id)],
+        "account_form": forms.account or default_account_form(account),
+        "profile_form": forms.profile or default_profile_form(suggestions),
+        "zone_form": forms.zones or default_zone_form(account, default_zones),
+        "default_zone_text": zone_model_text(default_zones.limits_pct, default_zones.method),
         "suggestions": suggestions,
+    }
+
+
+def account_page_context(
+    request: Request, session: Session, account: Account, forms: AccountForms
+) -> dict:
+    """Collect everything the account page shows."""
+    return {
+        "account": account,
+        **forms_context(session, account, forms),
+        "profiles": [profile_row(profile) for profile in list_profiles(session, account.id)],
         "runs": recent_runs(session, account.id),
         "workout_count": workout_count(session, account.id),
         "owners": owner_choices(request, session),
@@ -92,17 +131,12 @@ def account_page_context(
 
 
 def render_account_page(
-    request: Request,
-    session: Session,
-    account: Account,
-    account_form: FormResult | None = None,
-    profile_form: FormResult | None = None,
+    request: Request, session: Session, account: Account, forms: AccountForms | None = None
 ) -> HTMLResponse:
     """Render the account page; a form with errors gives status 422."""
-    context = account_page_context(request, session, account, account_form, profile_form)
-    forms = (account_form, profile_form)
-    has_errors = any(form is not None and form.errors for form in forms)
-    status_code = HTTP_UNPROCESSABLE if has_errors else HTTP_OK
+    forms = forms or AccountForms()
+    context = account_page_context(request, session, account, forms)
+    status_code = HTTP_UNPROCESSABLE if forms.has_errors else HTTP_OK
     return templates.TemplateResponse(
         request, "account_detail.html", context, status_code=status_code
     )

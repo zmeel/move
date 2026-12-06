@@ -4,6 +4,7 @@ from collections import defaultdict
 from datetime import date
 
 from move.analysis import three_zone
+from move.analysis.workout_intensity import ZoneModel
 from move.db.queries.analysis_data import AnalysisWorkout
 from move.web.analyses.charts import ZONE_COLORS, chart, dataset, month_label
 from move.web.analyses.inputs import TabInputs
@@ -72,14 +73,19 @@ def zone_model_text(limits_pct: tuple[float, ...], method: str) -> str:
     return f"{limits} {METHOD_LABELS[method]}"
 
 
+def zone_models_text(zone_models: list[ZoneModel]) -> str:
+    """The zone model of the accounts; when they differ, each of them."""
+    texts = [zone_model_text(zones.limits_pct, zones.method) for zones in zone_models]
+    return texts[0] if len(texts) == 1 else "per account anders: " + "; ".join(texts)
+
+
 def build(inputs: TabInputs) -> dict:
     """Measured and estimated zone time, and the zone model used."""
     measured = with_zones(inputs.in_period, "heart_rate")
     estimated = with_zones(inputs.in_period, "speed_model")
-    zones = inputs.settings.zones
     return {
         "measured": zone_block(measured, "Gemeten: uren per hartslagzone"),
         "estimated": zone_block(estimated, "Geschat (%VO2R): uren per zone"),
         "monthly_chart": monthly_zone_chart(measured),
-        "zone_model": zone_model_text(zones.limits_pct, zones.method),
+        "zone_model": zone_models_text(inputs.zone_models or [inputs.settings.zones]),
     }

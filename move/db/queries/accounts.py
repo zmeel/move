@@ -108,3 +108,9 @@ def account_overviews(
         AccountOverview(account, counts.get(account.id, 0), last_run_of(session, account.id))
         for account in accounts
     ]
+
+
+def set_zone_model(session: Session, account: Account, zone_model: dict | None) -> None:
+    """Give the account its own zone model (JSON), or None to use the default one."""
+    account.zone_model = zone_model
+    session.flush()

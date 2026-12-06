@@ -8,9 +8,10 @@
 {% include "_users.html" %}
 {% set result = {"errors": errors} %}
 
-<h2>Hartslagzones</h2>
-<p class="muted">Vijf zones tussen zes grenzen. Standaard 50–60–70–80–90–100 % van je HRmax.
-  Met Karvonen zijn de grenzen een percentage van je hartslagreserve (HRmax − rusthartslag);
+<h2>Standaard hartslagzones</h2>
+<p class="muted">Vijf zones tussen zes grenzen, voor elk account zonder eigen zones (eigen zones
+  stel je in op de pagina van het account). Standaard 50–60–70–80–90–100 % van HRmax.
+  Met Karvonen zijn de grenzen een percentage van de hartslagreserve (HRmax − rusthartslag);
   zonder rusthartslag in het profiel valt Move terug op % HRmax. Opslaan laat de worker alle
   workouts opnieuw berekenen.</p>
 <form method="post" action="/settings/zones" class="filters">

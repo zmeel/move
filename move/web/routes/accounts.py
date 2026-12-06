@@ -17,7 +17,7 @@ from move.db.queries.accounts import (
 from move.db.queries.sync_runs import queue_sync
 from move.db.queries.users import user_choices
 from move.security.encryption import EncryptionKeyError
-from move.web.account_page import owner_choices, render_account_page
+from move.web.account_page import AccountForms, owner_choices, render_account_page
 from move.web.auth import flash, missing_settings, verify_csrf
 from move.web.dependencies import DatabaseSession, ExistingAccount, FormFields
 from move.web.forms import FormResult, parse_account_form, parse_owner
@@ -155,7 +155,7 @@ def change_account(
     check_unique_name(session, result, account.id)
     check_owner(session, viewer, form, result)
     if result.errors:
-        return render_account_page(request, session, account, account_form=result)
+        return render_account_page(request, session, account, AccountForms(account=result))
     return save_account_changes(request, session, account, result.values)
 
 

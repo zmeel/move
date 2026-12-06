@@ -1,23 +1,30 @@
-"""Actions on one account: test the connection, synchronise now, manage profiles."""
+"""Actions on one account: test the connection, synchronise now, profiles and zones."""
 
 from datetime import date
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse, Response
 
-from move.db.queries.accounts import session_key_of, set_needs_new_key
+from move.db.queries.accounts import session_key_of, set_needs_new_key, set_zone_model
+from move.db.queries.metrics import clear_metrics
 from move.db.queries.profiles import delete_profile, save_profile
 from move.db.queries.sync_runs import queue_sync
 from move.importer.runner import build_client
+from move.metrics.settings import zone_model_json
 from move.security.encryption import EncryptionKeyError, SecretUnreadableError
 from move.sportstracker.errors import AuthenticationError, SportsTrackerError
-from move.web.account_page import render_account_page
+from move.web.account_page import AccountForms, render_account_page
 from move.web.auth import flash, verify_csrf
 from move.web.dependencies import DatabaseSession, ExistingAccount, FormFields
 from move.web.forms import parse_profile_form
+from move.web.settings_forms import parse_account_zone_form
 from move.web.viewer import current_viewer
 
 HTTP_SEE_OTHER = 303
+ZONES_SAVED_MESSAGE = (
+    "Hartslagzones opgeslagen. De worker rekent de workouts van dit account binnen enkele "
+    "minuten opnieuw uit."
+)
 
 router = APIRouter(
     prefix="/accounts/{account_id}", dependencies=[Depends(current_viewer), Depends(verify_csrf)]
@@ -81,7 +88,7 @@ def add_profile(
     """Save a profile; one with the same start date is replaced."""
     result = parse_profile_form(form, date.today())
     if result.errors:
-        return render_account_page(request, session, account, profile_form=result)
+        return render_account_page(request, session, account, AccountForms(profile=result))
     save_profile(session, account.id, result.values)
     session.commit()
     flash(request, "Profiel opgeslagen.", "success")
@@ -96,4 +103,20 @@ def remove_profile(
     delete_profile(session, account.id, profile_id)
     session.commit()
     flash(request, "Profiel verwijderd.", "success")
+    return back_to_account(account.id)
+
+
+@router.post("/zones", response_model=None)
+def save_zones(
+    request: Request, session: DatabaseSession, account: ExistingAccount, form: FormFields
+) -> Response:
+    """Store the account's own zones (or the default) and recalculate its workouts."""
+    result = parse_account_zone_form(form)
+    if result.errors:
+        return render_account_page(request, session, account, AccountForms(zones=result))
+    zones = result.values["zones"]
+    set_zone_model(session, account, zone_model_json(zones) if zones else None)
+    clear_metrics(session, account.id)
+    session.commit()
+    flash(request, ZONES_SAVED_MESSAGE, "success")
     return back_to_account(account.id)

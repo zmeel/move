@@ -10,7 +10,7 @@ from move.analysis.hr_max import HrMax
 from move.analysis.joint_sessions import TimedWorkout
 from move.db.models import Workout
 from move.db.queries.workout_detail import chart_samples, metrics_of
-from move.metrics.settings import load_analysis_settings
+from move.metrics.settings import zone_model_for_account
 from move.web.workout_zones import ZoneSummary, hr_max_for, zone_summary
 
 
@@ -43,7 +43,7 @@ def load_rider(
     workout = session.get(Workout, timed.workout_id)
     samples = chart_samples(session, workout.id)
     metrics = metrics_of(session, workout.id)
-    zone_model = load_analysis_settings(session).zones
+    zone_model = zone_model_for_account(session, workout.account_id)
     return Rider(
         name=who.name,
         color=who.color,

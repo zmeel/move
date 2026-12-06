@@ -20,6 +20,9 @@
 <h2>Profiel</h2>
 {% include "_profiles.html" %}
 
+<h2>Hartslagzones</h2>
+{% include "_account_zones.html" %}
+
 <h2>Account wijzigen</h2>
 <form method="post" action="/accounts/{{ account.id }}" class="stacked">
   {% include "_csrf.html" %}
