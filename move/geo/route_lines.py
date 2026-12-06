@@ -24,6 +24,7 @@ class RouteLine:
 
     workout_id: int
     start_time: datetime
+    sport_code: str
     sport_name: str
     account_name: str
     geometry: dict
@@ -48,14 +49,20 @@ def line_from(row: Any) -> RouteLine | None:
     geometry = json.loads(row.geojson) if row.geojson else None
     if not geometry or not geometry.get("coordinates", geometry.get("geometries")):
         return None
-    return RouteLine(row.id, row.start_time, row.name_nl, row.display_name, geometry)
+    return RouteLine(row.id, row.start_time, row.code, row.name_nl, row.display_name, geometry)
 
 
 def route_lines(
     session: Session, workout_filter: WorkoutFilter, box: BoundingBox, zoom: int
 ) -> RouteLines:
     """The newest routes in the area as lines, at most MAX_ROUTE_LINES."""
-    columns = (Workout.id, Workout.start_time, SportType.name_nl, Account.display_name)
+    columns = (
+        Workout.id,
+        Workout.start_time,
+        SportType.code,
+        SportType.name_nl,
+        Account.display_name,
+    )
     query = routes_in_box(
         workout_filter, box, *columns, simplified_geojson(box, zoom).label("geojson")
     )

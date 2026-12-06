@@ -5,14 +5,6 @@ Values are in the units the UI shows (hours, km, km/h), already converted from S
 
 from datetime import date
 
-SPORT_COLORS = {
-    "walking": "#2e7d32",
-    "cycling": "#1565c0",
-    "indoor_cycling": "#c62828",
-    "weight_training": "#6a1b9a",
-    "pilates": "#ef6c00",
-    "other": "#757575",
-}
 ZONE_COLORS = ("#b0bec5", "#90caf9", "#81c784", "#ffd54f", "#ffb74d", "#e57373")
 REFERENCE_COLOR = "#455a64"
 MONTH_NAMES = ("jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec")

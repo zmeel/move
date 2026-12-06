@@ -3,8 +3,9 @@
 {% block head %}
   <link rel="stylesheet" href="{{ url_for('static', path='vendor/leaflet/leaflet.css') }}">
   <script src="{{ url_for('static', path='vendor/leaflet/leaflet.js') }}" defer></script>
-  <script src="{{ url_for('static', path='vendor/leaflet-heat/leaflet-heat.js') }}" defer></script>
+  <script src="{{ url_for('static', path='js/glow_layer.js') }}" defer></script>
   <script src="{{ url_for('static', path='js/common.js') }}" defer></script>
+  <script src="{{ url_for('static', path='js/map_routes.js') }}" defer></script>
   <script src="{{ url_for('static', path='js/map_page.js') }}" defer></script>
 {% endblock %}
 {% block content %}
@@ -21,7 +22,8 @@
   </fieldset>
   <p id="map-info" class="muted" aria-live="polite">Kaart laden…</p>
 </div>
-<div id="overview-map" class="overview-map" data-timezone="{{ display_timezone }}"></div>
-<p id="map-legend" class="muted"></p>
+<div id="overview-map" class="overview-map" data-timezone="{{ display_timezone }}"
+     data-sport-colors='{{ sport_colors | tojson }}'></div>
+<p id="map-legend" class="map-legend muted"></p>
 <noscript><p>De kaart heeft JavaScript nodig.</p></noscript>
 {% endblock %}

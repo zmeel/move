@@ -4,6 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from move.web.sport_colors import SPORT_COLORS
 from tests.geo_helpers import add_route_workout, east_line, new_account, position
 from tests.web_helpers import client_for, log_in
 
@@ -28,11 +29,16 @@ def visible_area() -> str:
     return f"{west},{south},{east},{north}"
 
 
-def test_map_page_has_filters_view_switch_and_heat_plugin(client: TestClient) -> None:
+def test_map_page_has_filters_view_switch_and_glow_layer(client: TestClient) -> None:
     page = client.get("/map").text
     assert 'id="overview-map"' in page and 'name="view-mode"' in page and 'name="sport"' in page
-    assert "leaflet-heat.js" in page and "map_page.js" in page
-    assert client.get("/static/vendor/leaflet-heat/leaflet-heat.js").status_code == 200
+    assert "glow_layer.js" in page and "map_page.js" in page
+    assert client.get("/static/js/glow_layer.js").status_code == 200
+
+
+def test_map_page_knows_the_sport_colours(client: TestClient) -> None:
+    page = client.get("/map").text
+    assert "data-sport-colors=" in page and SPORT_COLORS["walking"] in page
 
 
 def test_summary_reports_overlap_so_the_page_starts_with_the_heatmap(client: TestClient) -> None:
@@ -57,6 +63,8 @@ def test_routes_come_as_geojson_features_newest_first(client: TestClient) -> Non
     assert collection["type"] == "FeatureCollection" and not collection["truncated"]
     starts = [feature["properties"]["start_time"] for feature in collection["features"]]
     assert starts == sorted(starts, reverse=True) and len(starts) == 2
+    sports = {feature["properties"]["sport_code"] for feature in collection["features"]}
+    assert sports == {"walking"}
 
 
 def test_zoom_outside_the_tile_levels_is_refused(client: TestClient) -> None:

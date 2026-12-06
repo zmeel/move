@@ -22,10 +22,10 @@ def test_ground_pixel_size_shrinks_with_latitude() -> None:
     assert ground_pixel_size_m(10, 60) == pytest.approx(76.437, abs=0.001)
 
 
-def test_heat_cell_is_ten_pixels_but_at_least_ten_metres() -> None:
-    assert heat_cell_size_m(10, 60) == pytest.approx(10 * 76.437, abs=0.01)  # 764.4 m
-    # zoom 18 at 52 degrees: 10 * 0.597 * 0.616 = 3.7 m, so the 10 m minimum applies
-    assert heat_cell_size_m(18, 52) == 10.0
+def test_heat_cell_is_four_pixels_but_at_least_ten_metres() -> None:
+    assert heat_cell_size_m(10, 60) == pytest.approx(4 * 76.437, abs=0.01)  # 382.2 m
+    # zoom 16 at 52 degrees: 5 * 2.387 * 0.616 = 7.3 m, so the 10 m minimum applies
+    assert heat_cell_size_m(16, 52) == 10.0
 
 
 def test_mercator_grid_is_stretched_by_one_over_cos_latitude() -> None:

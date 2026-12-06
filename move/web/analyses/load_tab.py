@@ -9,8 +9,9 @@ from collections import defaultdict
 from move.analysis import training_load
 from move.analysis.statistics import pearson_correlation
 from move.db.queries.analysis_data import AnalysisWorkout
-from move.web.analyses.charts import SPORT_COLORS, chart, dataset, day_label, reference_line
+from move.web.analyses.charts import chart, dataset, day_label, reference_line
 from move.web.analyses.inputs import TabInputs
+from move.web.sport_colors import DEFAULT_SPORT_COLOR, SPORT_COLORS
 
 FITNESS_COLOR = "#1565c0"
 FATIGUE_COLOR = "#c62828"
@@ -72,7 +73,7 @@ def validation(workouts: list[AnalysisWorkout], colors: dict[str, str]) -> tuple
     datasets, rows = [], []
     for sport_name, points in tss_pairs(workouts).items():
         data = [{"x": round(tss, 1), "y": round(trimp, 1)} for tss, trimp in points]
-        datasets.append(dataset(sport_name, data, colors.get(sport_name, "#757575")))
+        datasets.append(dataset(sport_name, data, colors.get(sport_name, DEFAULT_SPORT_COLOR)))
         correlation = pearson_correlation([p[0] for p in points], [p[1] for p in points])
         rows.append({"sport": sport_name, "count": len(points), "r": correlation})
     title = "Onze TRIMP tegenover Suunto TSS"
@@ -86,7 +87,9 @@ def build(inputs: TabInputs) -> dict:
     ratios = training_load.acute_chronic_ratio([d.load for d in all_days])
     start = next((i for i, d in enumerate(all_days) if d.day >= inputs.request.first_day), 0)
     days, ratios = all_days[start:], ratios[start:]
-    colors = {w.sport_name: SPORT_COLORS.get(w.sport_code, "#757575") for w in inputs.in_period}
+    colors = {
+        w.sport_name: SPORT_COLORS.get(w.sport_code, DEFAULT_SPORT_COLOR) for w in inputs.in_period
+    }
     scatter, correlations = validation(inputs.in_period, colors)
     return {
         "charts": [fitness_chart(days), acwr_chart(days, ratios)] if days else [],

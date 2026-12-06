@@ -123,9 +123,11 @@ Onder *Berekend door Move* staan de eigen berekeningen: waar de intensiteit vand
 
 ## Kaart
 
-*Kaart* toont de routes van alle workouts met GPS. Filter op account, sport en periode; het gebied kies je door te schuiven en te zoomen. Overlappen twee of meer routes elkaar (binnen 25 m), dan opent de kaart met een **heatmap**, anders met **losse routes** in verschillende kleuren. Je kunt altijd wisselen.
+*Kaart* toont de routes van alle workouts met GPS. Filter op account, sport en periode; het gebied kies je door te schuiven en te zoomen. Overlappen twee of meer routes elkaar (binnen 25 m), dan opent de kaart met een **heatmap**, anders met **losse routes**. Je kunt altijd wisselen.
 
-De kleur van de heatmap is het aantal **verschillende workouts** dat door een vak van de kaart gaat, niet het aantal meetpunten. Een langzame wandeling maakt een plek dus niet heter dan een snelle fietsrit. Ingezoomd is een vak 10 m; verder uitgezoomd worden de vakken groter. Onder de kaart staat hoe groot een vak is en hoeveel workouts het drukste vak heeft. Klik in de weergave *Losse routes* op een route om naar de workout te gaan. Staan er meer dan 500 routes in beeld, dan toont Move alleen de nieuwste 500 als lijn.
+De heatmap tekent de routes als gloeiende lijnen op een donkere kaart. De kleur is het aantal **verschillende workouts** dat door een vak van de kaart gaat, niet het aantal meetpunten: donkerrood voor een route die je één keer deed, via rood naar fel oranje voor de drukste route in beeld. Een langzame wandeling maakt een plek dus niet heter dan een snelle fietsrit. Ingezoomd is een vak 10 m; verder uitgezoomd worden de vakken groter. Onder de kaart staat hoe groot een vak is en hoeveel workouts het drukste vak heeft. De heatmap zoomt tot niveau 16, losse routes tot 17.
+
+In de weergave *Losse routes* worden de lijnen dikker naarmate je verder uitzoomt. Onder zoomniveau 14 krijgt elke route de kleur van zijn sport (dezelfde kleuren als in de analyses), met een legenda onder de kaart; ingezoomd heeft elke route een eigen kleur. Klik op een route om naar de workout te gaan. Staan er meer dan 500 routes in beeld, dan toont Move alleen de nieuwste 500 als lijn.
 
 Dezelfde gegevens zijn als JSON op te vragen onder `/api/...`. De documentatie staat op `/docs` (alleen na inloggen bruikbaar).
 

@@ -434,3 +434,44 @@ nav.tabs a.active {
   gap: 0.5rem 1.5rem;
   margin-bottom: 0.75rem;
 }
+
+/* Map: in heatmap mode the map turns dark, so the routes glow */
+.overview-map.heat-mode {
+  background: #000;
+}
+
+.overview-map.heat-mode .leaflet-tile-pane {
+  filter: grayscale(1) brightness(0.2) contrast(1.3);
+}
+
+.overview-map .glow-layer {
+  position: absolute;
+  pointer-events: none;
+}
+
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+}
+
+.heat-scale {
+  display: inline-block;
+  width: 8rem;
+  height: 0.7rem;
+  border-radius: 2px;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.legend-swatch {
+  display: inline-block;
+  width: 1.2rem;
+  height: 0.35rem;
+  border-radius: 2px;
+}

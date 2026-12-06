@@ -1,22 +1,22 @@
 // Map page: the selected routes as a heatmap (where routes overlap) or as separate lines.
 // PostGIS does the heavy work; this file asks for the visible area and draws the answer.
-// Needs common.js (fetchJson, addOpenStreetMapTiles) and the Leaflet.heat plugin.
+// Needs common.js (fetchJson, addOpenStreetMapTiles), glow_layer.js and map_routes.js.
 "use strict";
 
-const MAP_MAX_ZOOM = 17; // closer in, the 10 m heatmap cells fall apart into separate dots
+const MAP_MAX_ZOOM = 17;
+const HEAT_MAX_ZOOM = 16; // closer in, the 10 m heatmap cells fall apart into separate dots
 const DEFAULT_CENTER = [52.2, 5.3]; // the Netherlands, while no route is known
 const DEFAULT_ZOOM = 7;
 const AREA_PADDING = 0.25; // ask for a bit more than is visible, so panning shows no bare edge
 const REFRESH_DELAY_MS = 150; // one request for a burst of map moves
 const COORDINATE_DECIMALS = 5;
 const FIT_PADDING_PX = [20, 20];
-// Leaflet.heat merges points per (radius + blur) / 2 = 9 px; the server's cells are at least 10 px,
-// so every drawn point is one cell. A radius above 10 px lets neighbouring cells blend into a band. maxZoom 0 switches off the plugin's fading when zoomed out:
-// the server already scales the cells to the zoom.
-const HEAT_OPTIONS = { radius: 12, blur: 6, minOpacity: 0.3, maxZoom: 0 };
-const ROUTE_STYLE = { weight: 3, opacity: 0.85 };
-const ROUTE_COLORS = ["#1f77b4", "#d62728", "#2ca02c", "#9467bd", "#ff7f0e", "#17becf", "#8c564b", "#e377c2"];
-
+const METRES_PER_PIXEL_AT_EQUATOR = 156543.03392; // at zoom 0, as in move/geo/grid.py
+// Cells are a few pixels apart (move/geo/grid.py); dots of this share of a cell touch, also
+// along a diagonal, so a route is drawn as an unbroken line.
+const HEAT_DOT_RADIUS_SHARE = 0.7;
+// Dark red for the least used routes, through red to a glowing orange for the most used.
+const HEAT_GRADIENT = { 0.0: "#6e0b0b", 0.3: "#b3141b", 0.55: "#e8361a", 0.8: "#ff7a1a", 1.0: "#ffb24a" };
 const view = { map: null, layer: null, mode: "heatmap", timer: null, request: 0 };
 
 function filterParameters() {
@@ -38,43 +38,32 @@ function areaParameters() {
   return parameters;
 }
 
-function formatStart(isoTime) {
-  const timeZone = document.getElementById("overview-map").dataset.timezone;
-  const format = new Intl.DateTimeFormat("nl-NL", { dateStyle: "medium", timeStyle: "short", timeZone });
-  return format.format(new Date(isoTime));
+function cellPixels(heatmap) {
+  const latitude = view.map.getCenter().lat;
+  const metresPerPixel = (METRES_PER_PIXEL_AT_EQUATOR * Math.cos((latitude * Math.PI) / 180)) / 2 ** view.map.getZoom();
+  return heatmap.cell_size_m / metresPerPixel;
 }
 
-function routePopup(properties) {
-  const link = document.createElement("a");
-  link.href = `/workouts/${properties.workout_id}`;
-  link.textContent = `${properties.sport_name} · ${formatStart(properties.start_time)}`;
-  const account = document.createElement("div");
-  account.textContent = properties.account_name;
-  const popup = document.createElement("div");
-  popup.append(link, account);
-  return popup;
-}
-
-function routeLayer(collection) {
-  return L.geoJSON(collection, {
-    style: (feature) => ({ ...ROUTE_STYLE, color: ROUTE_COLORS[feature.id % ROUTE_COLORS.length] }),
-    onEachFeature: (feature, layer) => layer.bindPopup(() => routePopup(feature.properties)),
-  });
+function heatIntensity(workouts, maxWorkouts) {
+  // Logarithmic, so a route used twice differs from one used once, also next to a daily route.
+  return maxWorkouts > 1 ? Math.log(workouts) / Math.log(maxWorkouts) : 0;
 }
 
 function heatLayer(heatmap) {
-  return L.heatLayer(heatmap.cells, { ...HEAT_OPTIONS, max: Math.max(1, heatmap.max_workouts) });
+  const points = heatmap.cells.map(([lat, lon, workouts]) => [lat, lon, heatIntensity(workouts, heatmap.max_workouts)]);
+  return new L.GlowLayer(points, { radius: cellPixels(heatmap) * HEAT_DOT_RADIUS_SHARE, gradient: HEAT_GRADIENT });
 }
 
-function legendText(data) {
-  if (view.mode === "lines") {
-    return data.truncated ? `Alleen de nieuwste ${data.features.length} routes in beeld staan op de kaart.` : "";
-  }
+function heatLegend(data) {
   if (data.cells.length === 0) {
-    return "";
+    return [];
   }
+  const scale = document.createElement("span");
+  scale.className = "heat-scale";
+  scale.style.background = `linear-gradient(to right, ${Object.values(HEAT_GRADIENT).join(", ")})`;
   const cell = Math.round(data.cell_size_m);
-  return `Kleur: aantal verschillende workouts per vak van ongeveer ${cell} m (blauw: weinig, rood: ${data.max_workouts}).`;
+  const most = data.max_workouts === 1 ? "1 workout" : `${data.max_workouts} workouts`;
+  return [`Aantal verschillende workouts per vak van ongeveer ${cell} m: 1 `, scale, ` ${most}`];
 }
 
 async function refreshLayer() {
@@ -87,8 +76,10 @@ async function refreshLayer() {
   if (view.layer) {
     view.layer.remove();
   }
-  view.layer = (view.mode === "heatmap" ? heatLayer(data) : routeLayer(data)).addTo(view.map);
-  document.getElementById("map-legend").textContent = legendText(data);
+  const heat = view.mode === "heatmap";
+  view.layer = (heat ? heatLayer(data) : routeLayer(data, view.map.getZoom())).addTo(view.map);
+  view.map.getContainer().classList.toggle("heat-mode", heat);
+  document.getElementById("map-legend").replaceChildren(...(heat ? heatLegend(data) : linesLegend(data, view.map.getZoom())));
 }
 
 function showError(error) {
@@ -112,8 +103,13 @@ function summaryText(summary) {
   return `${routes} met GPS, zonder overlap.`;
 }
 
-function setMode(mode) {
+function applyMode(mode) {
   view.mode = mode;
+  view.map.setMaxZoom(mode === "heatmap" ? HEAT_MAX_ZOOM : MAP_MAX_ZOOM); // zooms out if needed
+}
+
+function setMode(mode) {
+  applyMode(mode);
   document.querySelector(`input[name="view-mode"][value="${mode}"]`).checked = true;
 }
 
@@ -135,7 +131,7 @@ function onFiltersChanged() {
 }
 
 function onModeChanged(event) {
-  view.mode = event.target.value;
+  applyMode(event.target.value);
   scheduleRefresh();
 }
 
