@@ -50,6 +50,7 @@ def test_the_chosen_session_gets_the_highlight_colour_and_size() -> None:
     assert bert["point_colors"] == [HIGHLIGHT_COLOR, "#ea580c"]
     assert anna["point_sizes"] == [HIGHLIGHT_RADIUS, POINT_RADIUS]
     assert anna["color"] == "#2563eb"  # the legend keeps the person colour
+    assert anna["hollow"]  # open circles: a point behind another stays visible
 
 
 def test_a_trimp_above_200_is_left_out_as_an_outlier() -> None:

@@ -1,7 +1,8 @@
 """The TRIMP chart of the spinning page: every joint session over time, a point per person.
 
-The points of the session compared above the chart are larger and get a highlight colour;
-a click on a point opens that session.
+Points are open circles, so a point behind another one stays visible. The points of the
+session compared above the chart are larger and get a highlight colour; a click on a point
+opens that session.
 """
 
 from dataclasses import dataclass
@@ -11,8 +12,8 @@ from move.web.analyses.charts import chart, dataset
 from move.web.spinning_page import Pair, pair_key
 
 HIGHLIGHT_COLOR = "#1f2933"  # dark slate: stands out from every person colour
-POINT_RADIUS = 4
-HIGHLIGHT_RADIUS = 8
+POINT_RADIUS = 3
+HIGHLIGHT_RADIUS = 6
 TRIMP_DECIMALS = 1
 MAX_PLOTTED_TRIMP = 200.0  # higher values are outliers that squash the other points
 MS_PER_S = 1000
@@ -56,7 +57,7 @@ def person_points(pairs: list[Pair], person: int | None, trimps: dict[int, float
 
 
 def person_series(data: TrimpChartInput, pairs: list[Pair], person: int | None) -> dict:
-    """Points in the person's colour; the chosen session as a large highlighted point."""
+    """Open circles in the person's colour; the chosen session large and highlighted."""
     name = data.names[person]
     chosen = [pair_key(pair) == data.chosen_key for pair in pairs]
     return dataset(
@@ -65,6 +66,7 @@ def person_series(data: TrimpChartInput, pairs: list[Pair], person: int | None) 
         data.colors[name],
         point_colors=[HIGHLIGHT_COLOR if is_chosen else data.colors[name] for is_chosen in chosen],
         point_sizes=[HIGHLIGHT_RADIUS if is_chosen else POINT_RADIUS for is_chosen in chosen],
+        hollow=True,
     )
 
 

@@ -1,6 +1,6 @@
 // Draws every <canvas data-chart="..."> on the page with Chart.js.
 // The server sends a small spec: kind (bar, line, scatter), title, labels, datasets
-// (label, data, color, optional type, dashed, stack, point_colors, point_sizes) and options
+// (label, data, color, optional type, dashed, stack, point_colors, point_sizes, hollow) and options
 // y_title, x_title, stacked, x_dates with time_zone (x in ms since 1970, shown as a date) and
 // links (one URL per data index: a click on a point or bar opens it).
 "use strict";
@@ -8,10 +8,18 @@
 const FILL_OPACITY_HEX = "cc";
 const LINE_WIDTH = 2;
 const SCATTER_POINT_RADIUS = 3;
+const HOLLOW_POINT_BORDER_WIDTH = 1.5;
 const MAX_X_TICKS = 12;
 
 function fillColor(color) {
   return Array.isArray(color) ? color : color + FILL_OPACITY_HEX;
+}
+
+// Open circles: a point behind another one stays visible (the legend box too).
+function hollowPoints(dataset) {
+  dataset.backgroundColor = "transparent";
+  dataset.pointBackgroundColor = "transparent";
+  dataset.pointBorderWidth = HOLLOW_POINT_BORDER_WIDTH;
 }
 
 function chartDataset(spec, series) {
@@ -28,12 +36,18 @@ function chartDataset(spec, series) {
   if (series.type) dataset.type = series.type;
   if (series.dashed) Object.assign(dataset, { borderDash: [6, 4], borderWidth: 1 });
   if (series.stack) dataset.stack = series.stack;
+  pointStyle(dataset, series);
+  return dataset;
+}
+
+// Colours and sizes per point, and open circles.
+function pointStyle(dataset, series) {
   if (series.point_colors) {
     dataset.pointBackgroundColor = series.point_colors;
     dataset.pointBorderColor = series.point_colors;
   }
   if (series.point_sizes) dataset.pointRadius = series.point_sizes;
-  return dataset;
+  if (series.hollow) hollowPoints(dataset);
 }
 
 function axis(title, stacked, type) {
