@@ -6,11 +6,12 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Request
 from fastapi.encoders import jsonable_encoder
 
+from move.web.analysed_person import AnalysedPerson
 from move.web.analyses.request import parse_analysis_request
 from move.web.analyses.tabs import build_tab
 from move.web.dependencies import DatabaseSession
 from move.web.routes.workouts import display_zone
-from move.web.viewer import VisibleAccounts, current_viewer
+from move.web.viewer import current_viewer
 
 router = APIRouter(
     prefix="/api/analyses", tags=["analyses"], dependencies=[Depends(current_viewer)]
@@ -20,13 +21,14 @@ TabName = Literal["volume", "intensity", "load", "guideline", "condition", "reco
 
 @router.get("/{tab}")
 def analysis_tab(
-    tab: TabName, request: Request, session: DatabaseSession, visible: VisibleAccounts
+    tab: TabName, request: Request, session: DatabaseSession, choice: AnalysedPerson
 ) -> dict:
-    """One analysis (filters: account, sport, from, to; period=week|month|year).
+    """One analysis of one person (person, sport, from, to; period=week|month|year).
 
-    Without dates the last 12 months. Charts hold values in the units of the UI.
+    Without person the viewer, without dates the last 12 months. Charts use the UI's units.
     """
     zone = display_zone()
     parameters = {**request.query_params, "tab": tab}
-    analysis = parse_analysis_request(parameters, zone, datetime.now(zone).date(), visible)
+    today = datetime.now(zone).date()
+    analysis = parse_analysis_request(parameters, zone, today, choice.account_ids)
     return jsonable_encoder(build_tab(session, analysis, zone))

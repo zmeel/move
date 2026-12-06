@@ -569,20 +569,183 @@ nav.tabs a.active {
 }
 
 /* Competition */
-.competition .chart {
-  height: 16rem;
+.competition-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1rem;
 }
 
-.competition .chart-tall {
-  height: 26rem;
+.competition-header h1,
+.competition-header .filters {
+  margin: 0;
 }
 
-.chart-grid {
+.scoreboard {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+.score-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1.25rem 1.5rem;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-top: 6px solid var(--line);
+  border-radius: 8px;
+}
+
+.score-name {
+  font-weight: 600;
+}
+
+.score-hours {
+  font-size: clamp(2.5rem, 8vw, 4rem);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.score-gap {
+  color: var(--muted);
+}
+
+.score-gap.leading {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.score-table th.number {
+  text-align: right;
+}
+
+.score-table td.best {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.race-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.race-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.3rem;
+}
+
+.race-track {
+  display: flex;
+  align-items: center;
   gap: 0.75rem;
 }
 
-.standings td:first-child {
+.race-area {
+  flex: 1;
+  min-width: 0;
+}
+
+.race-bar {
+  display: flex;
+  height: 2.75rem;
+  min-width: 2px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--line);
+  transition: width 80ms linear;
+}
+
+.race-segment {
+  height: 100%;
+}
+
+.race-hours {
+  flex: none;
+  min-width: 5.5rem;
+  text-align: right;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.race-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+.race-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+
+.race-controls button {
+  min-width: 7rem;
+  min-height: 44px;
+}
+
+.race-controls label {
+  flex: 1 1 16rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.race-controls input[type="range"] {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0.5rem 0;
+  padding: 0;
+  accent-color: var(--accent);
+}
+
+.lead {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.lead-side {
+  font-size: 0.85rem;
   font-weight: 600;
+}
+
+.lead-chart {
+  width: 100%;
+  height: 14rem;
+  color: var(--text);
+}
+
+.lead-months {
+  position: relative;
+  height: 1.2rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.lead-months span {
+  position: absolute;
+  padding-left: 0.2rem;
+  border-left: 1px solid var(--line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .race-bar {
+    transition: none;
+  }
 }

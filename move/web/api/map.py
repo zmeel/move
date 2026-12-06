@@ -1,7 +1,7 @@
 """JSON endpoints for the map page: summary, heatmap and route lines.
 
-All three take the filters of the workouts list (account, sport, from, to). The heatmap and
-the lines also take the visible area (bbox=west,south,east,north) and the zoom level.
+All three take the filters of the workouts list (sport, from, to) and the person (empty: all).
+The heatmap and the lines also take the visible area (bbox=west,south,east,north) and the zoom.
 """
 
 from dataclasses import asdict
@@ -9,6 +9,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request
 
+from move.db.queries.people import list_people
 from move.db.queries.workout_list import WorkoutFilter
 from move.geo.bounds import parse_bounding_box
 from move.geo.grid import MAX_ZOOM, MIN_ZOOM
@@ -17,6 +18,7 @@ from move.geo.overlap import map_summary
 from move.geo.route_lines import RouteLine, route_lines
 from move.web.api import map_schemas as schemas
 from move.web.dependencies import DatabaseSession
+from move.web.person_choice import map_accounts
 from move.web.routes.workouts import display_zone
 from move.web.viewer import VisibleAccounts, current_viewer
 from move.web.workout_filters import parse_workout_filter
@@ -28,9 +30,13 @@ ZOOM_HELP = "Leaflet zoom level; the heatmap cells grow as it gets smaller."
 router = APIRouter(prefix="/api/map", tags=["map"], dependencies=[Depends(current_viewer)])
 
 
-def map_filter(request: Request, visible: VisibleAccounts) -> WorkoutFilter:
-    """Dependency: the workout filter from the query string, as on /workouts."""
-    return parse_workout_filter(dict(request.query_params), display_zone(), visible)
+def map_filter(
+    request: Request, session: DatabaseSession, visible: VisibleAccounts
+) -> WorkoutFilter:
+    """Dependency: the workout filter from the query string, for everyone or one person."""
+    parameters = dict(request.query_params)
+    accounts = map_accounts(list_people(session, visible), parameters, visible)
+    return parse_workout_filter(parameters, display_zone(), accounts)
 
 
 MapFilter = Annotated[WorkoutFilter, Depends(map_filter)]

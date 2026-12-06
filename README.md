@@ -125,6 +125,8 @@ Wie ziet wat:
 
 - **Een gebruiker** ziet alleen de workouts, kaart, analyses en accounts van zichzelf. *Instellingen* ziet hij niet.
 - **Mag alles zien** (aanvinken bij *Instellingen → Gebruikers*): de gebruiker ziet ook de workouts, kaart en analyses van de anderen. Hun accounts (sessiesleutel, profiel) kan hij niet openen.
+
+Wie meer dan één gebruiker ziet, kiest bij *Kaart* en *Analyses* een **gebruiker**. Een gebruiker heet naar zijn account(s), bijvoorbeeld *Hardlopen + Werk*. De kaart toont *Alle* gebruikers of één; analyses en het dashboard gaan altijd over één gebruiker, standaard jezelf.
 - **Jij als beheerder** ziet en beheert alles, en kiest bij elk account van wie het is.
 
 Wachtwoord vergeten? Vul bij de gebruiker een nieuw tijdelijk wachtwoord in en kies *Resetten*. Een gebruiker verwijderen kan pas als er geen accounts meer van hem zijn. Jouw eigen wachtwoord blijft in `.env` staan (`MOVE_ADMIN_PASSWORD_HASH`).
@@ -139,7 +141,7 @@ Onder *Berekend door Move* staan de eigen berekeningen: waar de intensiteit vand
 
 ## Kaart
 
-*Kaart* toont de routes van alle workouts met GPS. De kaart vult het scherm onder de menubalk; filters, weergave, kleur, lijndikte en legenda staan rechts ernaast (op een smal scherm eronder). Filter op account, sport en periode; het gebied kies je door te schuiven en te zoomen. Overlappen twee of meer routes elkaar (binnen 25 m), dan opent de kaart met een **heatmap**, anders met **losse routes**. Je kunt altijd wisselen.
+*Kaart* toont de routes van alle workouts met GPS. De kaart vult het scherm onder de menubalk; filters, weergave, kleur, lijndikte en legenda staan rechts ernaast (op een smal scherm eronder). Filter op gebruiker (*Alle* of één), sport en periode; het gebied kies je door te schuiven en te zoomen. Overlappen twee of meer routes elkaar (binnen 25 m), dan opent de kaart met een **heatmap**, anders met **losse routes**. Je kunt altijd wisselen.
 
 De heatmap tekent de routes als gloeiende lijnen op een donkere kaart. De kleur is het aantal **verschillende workouts** dat over een stukje van de kaart gaat, niet het aantal meetpunten: violet voor een route die je één keer deed, via rood en oranje naar lichtgeel voor de drukste route in beeld. Een langzame wandeling maakt een plek dus niet heter dan een snelle fietsrit. De database telt per stap tussen twee aangrenzende vakken; ingezoomd is een vak 10 m, verder uitgezoomd worden de vakken groter. Onder de kaart staat hoe groot een vak is en hoeveel workouts de drukste plek heeft.
 
@@ -151,11 +153,11 @@ Dezelfde gegevens zijn als JSON op te vragen onder `/api/...`. De documentatie s
 
 ## Dashboard
 
-De startpagina toont deze week tegenover vorige week (workouts, tijd, afstand, matig-intensieve minuten en TRIMP), of je deze week de Beweegrichtlijn haalt, je belasting van vandaag (fitheid, vermoeidheid, vorm en ACWR), de laatste vijf workouts en de synchronisatiestatus per account.
+De startpagina toont jouw eigen cijfers (analyses zijn persoonlijk): deze week tegenover vorige week (workouts, tijd, afstand, matig-intensieve minuten en TRIMP), of je deze week de Beweegrichtlijn haalt, je belasting van vandaag (fitheid, vermoeidheid, vorm en ACWR), de laatste vijf workouts en de synchronisatiestatus per account.
 
 ## Analyses
 
-*Analyses* heeft zes tabbladen: **Volume** (uren per sport, actieve dagen, langste reeks, kalender), **Intensiteit** (tijd per zone, gemeten en geschat apart, en de verdeling in drie zones), **Belasting** (fitheid, vermoeidheid, vorm, ACWR en de vergelijking met Suunto TSS), **Richtlijn** (150 minuten en 2 krachtdagen per week), **Conditie** (VO2max-trend, hellingsgecorrigeerde wandelsnelheid, fietssnelheid en geschat vermogen, spinnen, rusthartslag) en **Records** per sport. Elk tabblad heeft een uitleg in gewone taal en is te filteren op account, sport en periode (standaard de laatste 12 maanden, per week, maand of jaar). Boven elk tabblad staat hoeveel workouts op gemeten hartslag rusten en hoeveel op een schatting.
+*Analyses* heeft zes tabbladen: **Volume** (uren per sport, actieve dagen, langste reeks, kalender), **Intensiteit** (tijd per zone, gemeten en geschat apart, en de verdeling in drie zones), **Belasting** (fitheid, vermoeidheid, vorm, ACWR en de vergelijking met Suunto TSS), **Richtlijn** (150 minuten en 2 krachtdagen per week), **Conditie** (VO2max-trend, hellingsgecorrigeerde wandelsnelheid, fietssnelheid en geschat vermogen, spinnen, rusthartslag) en **Records** per sport. Elk tabblad heeft een uitleg in gewone taal en gaat over één gebruiker (standaard jezelf, nooit meer samen). Je filtert op sport en periode (standaard de laatste 12 maanden, per week, maand of jaar). Boven elk tabblad staat hoeveel workouts op gemeten hartslag rusten en hoeveel op een schatting.
 
 De afgeleide waarden berekent de worker op de achtergrond, elke minuut een portie. Na de eerste installatie of een wijziging van een profiel of instelling kan dat bij duizenden workouts enkele minuten duren. Dezelfde gegevens staan als JSON onder `/api/analyses/{tabblad}`.
 
@@ -163,8 +165,9 @@ De afgeleide waarden berekent de worker op de achtergrond, elke minuut een porti
 
 *Competitie* toont wie in een kalenderjaar (1 januari t/m 31 december) de meeste uren sport. Alle sporten tellen mee, en de uren van alle accounts van een persoon worden opgeteld. Stand en grafieken noemen iemand bij de naam van zijn account; wie meer accounts heeft, krijgt de namen samen (bijvoorbeeld *Hardlopen + Werk*).
 
-- **Stand**: het totaal per persoon, de achterstand op de koploper en de uren per sport.
-- **Grafieken**: op de x-as de dagen van het jaar, op de y-as de uren sinds 1 januari. Eén grafiek voor het totaal en één per sport, met een lijn per persoon. Een punt is een dag waarop iemand sportte. In het lopende jaar lopen de lijnen tot vandaag.
+- **Scorebord**: per persoon een kaart met de uren, de voorsprong of achterstand, en in het lopende jaar hoeveel extra sport per dag nodig is om tot 31 december gelijk te komen. Daaronder een tabel met deze week, deze maand, het gemiddelde per week, het aantal dagen gesport en een prognose voor 31 december (de prognose gaat uit van hetzelfde tempo als tot nu toe). In de tabel is de hoogste waarde van elke kolom groen. Voor een afgelopen jaar staan alleen het gemiddelde per week en de dagen gesport erin.
+- **Verloop**: per persoon een balk met de uren sinds 1 januari, verdeeld in tinten van zijn kleur per sport (donker is de eerste sport in de legenda). Met *Afspelen* groeien de balken van 1 januari tot vandaag en wisselen ze van plek als iemand inhaalt. Met de schuifbalk kies je zelf een dag.
+- **Wie staat voor?** (alleen bij twee personen): het verschil in uren per dag. Boven de lijn staat de eerste voor, eronder de tweede, en je leest af hoeveel dagen ieder aan kop stond.
 - Kies bovenaan een ander jaar om eerdere jaren terug te zien. De dag van een workout is de lokale datum (Europe/Amsterdam): een workout die om 00:30 op 1 januari begint, telt voor het nieuwe jaar.
 
 Alleen jij en gebruikers met *Mag alles zien* zien *Competitie* in het menu.
