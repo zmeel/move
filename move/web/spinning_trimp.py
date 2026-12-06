@@ -14,6 +14,7 @@ HIGHLIGHT_COLOR = "#1f2933"  # dark slate: stands out from every person colour
 POINT_RADIUS = 4
 HIGHLIGHT_RADIUS = 8
 TRIMP_DECIMALS = 1
+MAX_PLOTTED_TRIMP = 200.0  # higher values are outliers that squash the other points
 MS_PER_S = 1000
 
 
@@ -33,13 +34,23 @@ def session_time_ms(pair: Pair) -> int:
     return round(min(workout.start_time for workout in pair).timestamp() * MS_PER_S)
 
 
+def is_outlier(trimp: float) -> bool:
+    """A TRIMP above 200 is left out of the chart."""
+    return trimp > MAX_PLOTTED_TRIMP
+
+
+def outlier_count(trimps: dict[int, float]) -> int:
+    """How many workouts the chart leaves out because their TRIMP is above 200."""
+    return sum(1 for trimp in trimps.values() if is_outlier(trimp))
+
+
 def person_points(pairs: list[Pair], person: int | None, trimps: dict[int, float]) -> list:
-    """The person's TRIMP per session as {x, y}; y is None when they have no TRIMP there."""
+    """The person's TRIMP per session as {x, y}; y is None without TRIMP or above 200."""
     points = []
     for pair in pairs:
         workout_id = next((each.workout_id for each in pair if each.owner == person), None)
         trimp = trimps.get(workout_id) if workout_id is not None else None
-        y_value = None if trimp is None else round(trimp, TRIMP_DECIMALS)
+        y_value = None if trimp is None or is_outlier(trimp) else round(trimp, TRIMP_DECIMALS)
         points.append({"x": session_time_ms(pair), "y": y_value})
     return points
 

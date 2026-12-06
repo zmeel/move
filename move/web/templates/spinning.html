@@ -68,7 +68,8 @@
 <p class="muted">Banister-TRIMP: hoe lang en hoe zwaar je reed, gewogen naar je hartslagreserve.
   Per sessie een punt voor ieder; de grote donkere punten zijn de sessie hierboven. Klik op een
   punt om die sessie te vergelijken. Ontbreekt een punt, dan is er geen TRIMP berekend, meestal
-  omdat het profiel geen rusthartslag heeft.</p>
+  omdat het profiel geen rusthartslag heeft. Waarden boven 200 laat de grafiek weg: dat zijn
+  uitschieters{% if trimp_outliers %} ({{ trimp_outliers }} weggelaten){% endif %}.</p>
 {% with spec = trimp_chart, tall = True %}{% include "_chart.html" %}{% endwith %}
 </section>
 {% endif %}
