@@ -161,7 +161,7 @@ De afgeleide waarden berekent de worker op de achtergrond, elke minuut een porti
 
 ## Competitie
 
-*Competitie* toont wie in een kalenderjaar (1 januari t/m 31 december) de meeste uren sport. Alle sporten tellen mee, en de uren van alle accounts van een persoon worden opgeteld.
+*Competitie* toont wie in een kalenderjaar (1 januari t/m 31 december) de meeste uren sport. Alle sporten tellen mee, en de uren van alle accounts van een persoon worden opgeteld. Stand en grafieken noemen iemand bij de naam van zijn account; wie meer accounts heeft, krijgt de namen samen (bijvoorbeeld *Hardlopen + Werk*).
 
 - **Stand**: het totaal per persoon, de achterstand op de koploper en de uren per sport.
 - **Grafieken**: op de x-as de dagen van het jaar, op de y-as de uren sinds 1 januari. Eén grafiek voor het totaal en één per sport, met een lijn per persoon. Een punt is een dag waarop iemand sportte. In het lopende jaar lopen de lijnen tot vandaag.
