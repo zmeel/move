@@ -48,19 +48,40 @@ def piet_id(session: Session) -> int:
     return piet.id
 
 
-def test_standings_count_hours_per_person_in_the_calendar_year(session: Session, piet_id) -> None:
+def section(page: str, start: str, end: str) -> str:
+    """The part of the page between two markers."""
+    return page.split(start, 1)[1].split(end, 1)[0]
+
+
+def test_scoreboard_counts_hours_per_person_in_the_calendar_year(session: Session, piet_id) -> None:
     page = admin_client(session).get("/competition?year=2026").text
-    standings = page.split("<tbody>")[1].split("</tbody>")[0]
-    assert standings.index("Mijn account") < standings.index("Piets account")
-    assert "3,5 u" in standings and "1,0 u" in standings and "2,5 u" in standings
-    assert "data-chart=" in page and "Totaal 2026" in page and "Fietsen" in page
+    cards = section(page, 'class="scoreboard"', "</section>")
+    assert cards.index("Mijn account") < cards.index("Piets account")
+    assert "3,5 u" in cards and "1,0 u" in cards and "2,5 u voor" in cards
+    assert "2,5 u achter" in section(page, 'class="race-list"', "</ol>")
 
 
-def test_an_earlier_year_has_its_own_winner(session: Session, piet_id) -> None:
+def test_bars_have_a_segment_per_sport_and_the_race_data_for_the_script(
+    session: Session, piet_id
+) -> None:
+    page = admin_client(session).get("/competition?year=2026").text
+    bars = section(page, 'class="race-list"', "</ol>")
+    assert 'title="Wandelen: 2,0 u"' in bars and 'title="Fietsen: 1,5 u"' in bars
+    assert 'id="race-data"' in page and "competition_race.js" in page
+
+
+def test_two_people_get_the_lead_chart(session: Session, piet_id) -> None:
+    page = admin_client(session).get("/competition?year=2026").text
+    lead = section(page, "Wie staat voor?", "</figure>")
+    assert "Mijn account</strong> staat 2,5 u voor" in lead
+    assert '<svg class="lead-chart"' in lead
+
+
+def test_an_earlier_year_has_its_own_winner_and_a_final_score(session: Session, piet_id) -> None:
     page = admin_client(session).get("/competition?year=2025").text
-    standings = page.split("<tbody>")[1].split("</tbody>")[0]
-    assert standings.index("Piets account") < standings.index("Mijn account")
-    assert "9,0 u" in standings
+    cards = section(page, 'class="scoreboard"', "</section>")
+    assert cards.index("Piets account") < cards.index("Mijn account")
+    assert "9,0 u" in cards and "Eindstand" in page and "Prognose" not in page
 
 
 def test_only_who_may_see_everything_opens_the_competition(session: Session, piet_id) -> None:

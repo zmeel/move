@@ -1,53 +1,99 @@
 {% extends "base.html" %}
 {% block title %}Competitie · Move{% endblock %}
 {% block head %}
-  <script src="{{ static_url('vendor/chart.umd.min.js') }}" defer></script>
-  <script src="{{ static_url('js/charts.js') }}" defer></script>
+  <script src="{{ static_url('js/competition_race.js') }}" defer></script>
 {% endblock %}
 {% block content %}
-<h1>Competitie</h1>
-<form method="get" action="/competition" class="filters">
-  <label>Jaar
-    <select name="year">
-      {% for option in years %}
-      <option value="{{ option }}" {% if option == year %}selected{% endif %}>{{ option }}</option>
-      {% endfor %}
-    </select>
-  </label>
-  <button type="submit">Tonen</button>
-</form>
+<div class="competition-header">
+  <h1>Competitie {{ year }}</h1>
+  <form method="get" action="/competition" class="filters">
+    <label>Jaar
+      <select name="year" onchange="this.form.submit()">
+        {% for option in years %}
+        <option value="{{ option }}" {% if option == year %}selected{% endif %}>{{ option }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <noscript><button type="submit">Tonen</button></noscript>
+  </form>
+</div>
 <p class="muted">Wie sport de meeste uren van 1 januari t/m 31 december? Alle sporten tellen mee.
-  De lijnen tonen per dag het aantal uren sinds 1 januari; een punt is een dag waarop iemand sportte.
-  {% if year == today.year %}Stand op {{ today.strftime('%d-%m-%Y') }}.{% endif %}</p>
+  {% if season.is_running %}Stand op {{ season.today.strftime('%d-%m-%Y') }}, nog {{ season.remaining_days }} dagen.{% else %}Eindstand.{% endif %}</p>
 
-<section class="competition">
-<h2>Stand</h2>
-{% if rows %}
-<table class="plain standings">
-  <thead>
-    <tr><th>#</th><th>Wie</th><th class="number">Totaal</th><th class="number">Achter</th>
-      {% for code, name in sports %}<th class="number">{{ name }}</th>{% endfor %}</tr>
-  </thead>
+{% if not cards %}
+<p>Nog geen accounts.</p>
+{% else %}
+<section class="scoreboard" aria-label="Stand">
+  {% for card in cards %}
+  <article class="score-card" style="border-top-color: {{ card.color }}">
+    <span class="score-name" style="color: {{ card.color }}">{{ card.place }} · {{ card.name }}</span>
+    <strong class="score-hours">{{ card.hours_text }}</strong>
+    <span class="score-gap {% if card.place == 1 %}leading{% endif %}">{{ card.gap_text }}{% if card.catch_up_text %} · {{ card.catch_up_text }}{% endif %}</span>
+  </article>
+  {% endfor %}
+</section>
+
+<div class="table-scroll">
+<table class="plain score-table">
+  <thead><tr><th></th>{% for title in column_titles %}<th class="number">{{ title }}</th>{% endfor %}</tr></thead>
   <tbody>
-  {% for row in rows %}
-    <tr><td>{{ row.place }}</td><td>{{ row.name }}</td><td class="number"><strong>{{ row.total_text }}</strong></td>
-      <td class="number">{{ row.behind_text }}</td>
-      {% for text in row.sport_texts %}<td class="number">{{ text }}</td>{% endfor %}</tr>
+  {% for row in score_rows %}
+    <tr><th scope="row" style="color: {{ row.color }}">{{ row.name }}</th>
+      {% for cell in row.cells %}<td class="number{% if cell.best %} best{% endif %}">{{ cell.text }}</td>{% endfor %}</tr>
   {% endfor %}
   </tbody>
 </table>
-{% else %}
-<p>Nog geen accounts.</p>
-{% endif %}
-
-<h2>Totaal</h2>
-{% with spec = total_chart, tall = True %}{% include "_chart.html" %}{% endwith %}
-
-{% if sport_charts %}
-<h2>Per sport</h2>
-<div class="chart-grid">
-  {% for spec in sport_charts %}{% include "_chart.html" %}{% endfor %}
 </div>
-{% endif %}
+<p class="muted">Vet en groen = de meeste in die kolom.{% if season.is_running %} Prognose: als iedereen in hetzelfde tempo doorgaat als dit jaar tot nu toe.{% endif %}</p>
+
+<h2>Verloop</h2>
+<section class="race" aria-label="Uren sinds 1 januari per persoon">
+  <p class="race-date">Stand op <strong id="race-day">{{ race_data.labels[-1] if race_data.labels else '' }}</strong></p>
+  <ol class="race-list">
+    {% for row in race_rows %}
+    <li class="race-row">
+      <div class="race-label">
+        <span><span class="race-place">{{ row.place }}</span>. <strong style="color: {{ row.color }}">{{ row.name }}</strong></span>
+        <span class="race-gap muted">{{ row.gap_text }}</span>
+      </div>
+      <div class="race-track">
+        <div class="race-area">
+          <div class="race-bar" style="width: {{ '%.2f' | format(row.width_pct) }}%">
+            {% for segment in row.segments %}<span class="race-segment" title="{{ segment.sport_name }}: {{ segment.hours_text }}" style="width: {{ '%.2f' | format(segment.width_pct) }}%; background: {{ segment.color }}"></span>{% endfor %}
+          </div>
+        </div>
+        <span class="race-hours">{{ row.hours_text }}</span>
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+  <p class="race-legend muted">{% for name, color in sport_legend %}<span class="legend-item"><span class="legend-swatch" style="background: {{ color }}"></span>{{ name }}</span>{% endfor %}</p>
+  <div class="race-controls" hidden>
+    <button type="button" id="race-play">Afspelen</button>
+    <label>Dag van het jaar
+      <input type="range" id="race-slider" min="0" max="{{ race_data.labels | length - 1 }}" value="{{ race_data.labels | length - 1 }}">
+    </label>
+  </div>
+  <script type="application/json" id="race-data">{{ race_data | tojson }}</script>
 </section>
+
+{% if lead %}
+<h2>Wie staat voor?</h2>
+<p>{% if lead.leader is none %}Ze staan gelijk.{% else %}<strong style="color: {{ lead.colors[lead.leader] }}">{{ lead.names[lead.leader] }}</strong> staat {{ lead.lead_text }} voor.{% endif %}
+  {{ lead.names[0] }} stond {{ lead.days_ahead[0] }} dagen aan kop, {{ lead.names[1] }} {{ lead.days_ahead[1] }} dagen.</p>
+<figure class="lead">
+  <span class="lead-side" style="color: {{ lead.colors[0] }}">↑ {{ lead.names[0] }} voor</span>
+  <svg class="lead-chart" viewBox="0 0 1000 200" preserveAspectRatio="none" role="img"
+       aria-label="Verschil in uren tussen {{ lead.names[0] }} en {{ lead.names[1] }} per dag">
+    <polygon points="{{ lead.above_points }}" fill="{{ lead.colors[0] }}" fill-opacity="0.85"></polygon>
+    <polygon points="{{ lead.below_points }}" fill="{{ lead.colors[1] }}" fill-opacity="0.85"></polygon>
+    <line x1="0" x2="1000" y1="100" y2="100" stroke="currentColor" vector-effect="non-scaling-stroke"></line>
+  </svg>
+  <div class="lead-months" aria-hidden="true">
+    {% for name, left_pct in lead.months %}<span style="left: {{ '%.2f' | format(left_pct) }}%">{{ name }}</span>{% endfor %}
+  </div>
+  <span class="lead-side" style="color: {{ lead.colors[1] }}">↓ {{ lead.names[1] }} voor</span>
+</figure>
+{% endif %}
+{% endif %}
 {% endblock %}

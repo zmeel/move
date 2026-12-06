@@ -165,8 +165,9 @@ De afgeleide waarden berekent de worker op de achtergrond, elke minuut een porti
 
 *Competitie* toont wie in een kalenderjaar (1 januari t/m 31 december) de meeste uren sport. Alle sporten tellen mee, en de uren van alle accounts van een persoon worden opgeteld. Stand en grafieken noemen iemand bij de naam van zijn account; wie meer accounts heeft, krijgt de namen samen (bijvoorbeeld *Hardlopen + Werk*).
 
-- **Stand**: het totaal per persoon, de achterstand op de koploper en de uren per sport.
-- **Grafieken**: op de x-as de dagen van het jaar, op de y-as de uren sinds 1 januari. Eén grafiek voor het totaal en één per sport, met een lijn per persoon. Een punt is een dag waarop iemand sportte. In het lopende jaar lopen de lijnen tot vandaag.
+- **Scorebord**: per persoon een kaart met de uren, de voorsprong of achterstand, en in het lopende jaar hoeveel extra sport per dag nodig is om tot 31 december gelijk te komen. Daaronder een tabel met deze week, deze maand, het gemiddelde per week, het aantal dagen gesport en een prognose voor 31 december (de prognose gaat uit van hetzelfde tempo als tot nu toe). In de tabel is de hoogste waarde van elke kolom groen. Voor een afgelopen jaar staan alleen het gemiddelde per week en de dagen gesport erin.
+- **Verloop**: per persoon een balk met de uren sinds 1 januari, verdeeld in tinten van zijn kleur per sport (donker is de eerste sport in de legenda). Met *Afspelen* groeien de balken van 1 januari tot vandaag en wisselen ze van plek als iemand inhaalt. Met de schuifbalk kies je zelf een dag.
+- **Wie staat voor?** (alleen bij twee personen): het verschil in uren per dag. Boven de lijn staat de eerste voor, eronder de tweede, en je leest af hoeveel dagen ieder aan kop stond.
 - Kies bovenaan een ander jaar om eerdere jaren terug te zien. De dag van een workout is de lokale datum (Europe/Amsterdam): een workout die om 00:30 op 1 januari begint, telt voor het nieuwe jaar.
 
 Alleen jij en gebruikers met *Mag alles zien* zien *Competitie* in het menu.

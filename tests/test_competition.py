@@ -9,7 +9,6 @@ from move.analysis.competition import (
     running_hours,
     standings,
 )
-from move.web.competition_page import POINT_RADIUS_PX, rising_points
 
 JAN_1, JAN_2, JAN_3 = date(2026, 1, 1), date(2026, 1, 2), date(2026, 1, 3)
 
@@ -46,8 +45,3 @@ def test_standings_put_the_most_hours_first() -> None:
     ]
     lines = competition_lines(["anna", "bob", "carla"], sport_days, [JAN_1])
     assert standings(lines) == [("bob", 2.0), ("anna", 1.0), ("carla", 0.0)]
-
-
-def test_points_mark_the_days_with_sport() -> None:
-    assert rising_points([0.0, 1.0, 1.0, 1.5]) == [0, POINT_RADIUS_PX, 0, POINT_RADIUS_PX]
-    assert rising_points([]) == []

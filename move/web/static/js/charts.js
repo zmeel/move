@@ -1,7 +1,6 @@
 // Draws every <canvas data-chart="..."> on the page with Chart.js.
 // The server sends a small spec: kind (bar, line, scatter), title, labels, datasets
-// (label, data, color, optional type, dashed, stack, point_radii: a radius per point) and
-// options y_title, x_title, stacked, y_min and legend (shown always, also for one series).
+// (label, data, color, optional type, dashed, stack) and options y_title, x_title, stacked.
 "use strict";
 
 const FILL_OPACITY_HEX = "cc";
@@ -21,7 +20,7 @@ function chartDataset(spec, series) {
     borderColor: series.color,
     backgroundColor: kind === "line" ? series.color : fillColor(series.color),
     borderWidth: kind === "bar" ? 0 : LINE_WIDTH,
-    pointRadius: series.point_radii || (kind === "scatter" ? SCATTER_POINT_RADIUS : 0),
+    pointRadius: kind === "scatter" ? SCATTER_POINT_RADIUS : 0,
     spanGaps: true,
   };
   if (series.type) dataset.type = series.type;
@@ -49,12 +48,12 @@ function chartOptions(spec) {
     locale: "nl-NL",
     maintainAspectRatio: false,
     plugins: {
-      legend: { display: spec.legend ?? !single },
+      legend: { display: !single },
       title: { display: true, text: spec.title },
     },
     scales: {
       x: spec.kind === "scatter" ? axis(spec.x_title, false, "linear") : categoryAxis(spec),
-      y: Object.assign(axis(spec.y_title, spec.stacked), spec.y_min === undefined ? {} : { min: spec.y_min }),
+      y: axis(spec.y_title, spec.stacked),
     },
     interaction: spec.kind === "scatter" ? { mode: "nearest" } : { mode: "index", intersect: false },
   };

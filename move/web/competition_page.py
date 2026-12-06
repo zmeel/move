@@ -1,65 +1,177 @@
-"""The competition screen: running hours per person in a calendar year, in total and per sport.
+"""The competition screen: scoreboard, growing bars and (for two people) who is ahead.
 
-Builds chart specs for static/js/charts.js: one line per person, a point on each day the
-person did sport, so the line rises at a point and stays flat in between.
+The scoreboard has a card per person and a table with this week, this month, the average per
+week, the days with sport and the projection for 31 December (the last three: running year).
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 
-from move.analysis.competition import CompetitorLines, days_shown, standings
-from move.web.analyses.charts import MONTH_NAMES, chart, dataset
-from move.web.formatting import dutch_decimal
+from move.analysis import competition_stats as stats
+from move.analysis.competition import CompetitorLines, standings
+from move.web.competition_charts import (
+    colors_by_person,
+    hours_text,
+    lead_chart,
+    race_data,
+    race_rows,
+    short_day_label,
+    sport_legend,
+)
 
-PERSON_COLORS = ("#2563eb", "#ea580c", "#16a34a", "#9333ea", "#db2777", "#0891b2")
-POINT_RADIUS_PX = 2
-HOURS_DECIMALS = 2  # in the chart data: enough for a tooltip, small to send
-HOURS_TEXT_DECIMALS = 1
+MIN_PER_HOUR = 60
 
 
 @dataclass(frozen=True)
-class StandingRow:
-    """One line of the standings: place, person, total and hours per sport (texts)."""
+class Season:
+    """The chosen year up to the last day shown: 31 December, or today in the running year."""
+
+    year: int
+    days: list[date]
+    today: date
+
+    @property
+    def is_running(self) -> bool:
+        """True in the current year, when the result is not final yet."""
+        return self.today.year == self.year
+
+    @property
+    def days_in_year(self) -> int:
+        """365 or 366."""
+        return (date(self.year, 12, 31) - date(self.year, 1, 1)).days + 1
+
+    @property
+    def remaining_days(self) -> int:
+        """Days after today up to and including 31 December (0 once the year is over)."""
+        return (date(self.year, 12, 31) - self.today).days if self.is_running else 0
+
+
+@dataclass(frozen=True)
+class ScoreCard:
+    """A big card per person: place, hours, the gap and what it takes to catch up."""
 
     place: int
     name: str
-    total_text: str
-    behind_text: str
-    sport_texts: list[str]
+    color: str
+    hours_text: str
+    gap_text: str
+    catch_up_text: str
 
 
-def short_day_label(day: date) -> str:
-    """'3 jun': the year is the one chosen above the chart."""
-    return f"{day.day} {MONTH_NAMES[day.month - 1]}"
+@dataclass(frozen=True)
+class ScoreCell:
+    """A figure in the table; `best` marks the highest of its column."""
+
+    text: str
+    best: bool
 
 
-def rising_points(hours: list[float]) -> list[int]:
-    """A point where the running total went up, i.e. on days with sport."""
-    previous = [0.0, *hours][:-1]
-    rising = zip(hours, previous, strict=True)
-    return [POINT_RADIUS_PX if now > before else 0 for now, before in rising]
+Measure = Callable[[CompetitorLines], float]
 
 
-def person_dataset(name: str, hours: list[float], color: str) -> dict:
-    """The line of one person in one chart."""
-    data = [round(value, HOURS_DECIMALS) for value in hours]
-    return dataset(name, data, color, point_radii=rising_points(hours))
+def per_day_text(hours: float) -> str:
+    """'35 min per dag' below an hour, '1,2 u per dag' from an hour."""
+    if hours < 1:
+        return f"{round(hours * MIN_PER_HOUR)} min per dag"
+    return f"{hours_text(hours)} per dag"
 
 
-def colors_by_person(names: list[str]) -> dict[str, str]:
-    """A fixed colour per person (alphabetical), the same in every chart."""
-    return {name: PERSON_COLORS[index % len(PERSON_COLORS)] for index, name in enumerate(names)}
+def gap_text(place: int, gap_hours: float, people: int) -> str:
+    """'12,3 u voor' for the leader (on number 2), '4,5 u achter' for the others."""
+    if people < 2:
+        return ""
+    if gap_hours == 0:
+        return "gelijk"
+    return f"{hours_text(gap_hours)} {'voor' if place == 1 else 'achter'}"
 
 
-def year_chart(title: str, labels: list[str], lines: dict[str, list[float]], colors: dict) -> dict:
-    """A line chart over the whole year with one line per person."""
-    datasets = [person_dataset(name, hours, colors[name]) for name, hours in lines.items()]
-    return chart("line", title, labels, datasets, y_title="uren", y_min=0, legend=True)
+def catch_up_text(place: int, gap_hours: float, season: Season) -> str:
+    """For the others in the running year: the extra sport per day needed to draw level."""
+    per_day = stats.catch_up_hours_per_day(gap_hours, season.remaining_days)
+    if place == 1 or gap_hours <= 0 or per_day is None:
+        return ""
+    return f"{per_day_text(per_day)} extra nodig"
 
 
-def full_year_labels(year: int) -> list[str]:
-    """A label for every day of the year, so the axis always runs to 31 December."""
-    return [short_day_label(day) for day in days_shown(year, date(year, 12, 31))]
+def score_cards(scores: list[tuple[str, float]], colors: dict, season: Season) -> list[ScoreCard]:
+    """A card per person in the order of the standings."""
+    cards = []
+    for place, (name, hours) in enumerate(scores, start=1):
+        other = scores[1][1] if place == 1 and len(scores) > 1 else scores[0][1]
+        gap = abs(hours - other)
+        cards.append(
+            ScoreCard(
+                place,
+                name,
+                colors[name],
+                hours_text(hours),
+                gap_text(place, gap, len(scores)),
+                catch_up_text(place, gap, season),
+            )
+        )
+    return cards
+
+
+@dataclass(frozen=True)
+class ScoreRow:
+    """A line of the table: the person and their figures."""
+
+    name: str
+    color: str
+    cells: list[ScoreCell]
+
+
+def whole_hours_text(hours: float) -> str:
+    """'324 u': a projection is no more precise than that."""
+    return f"{round(hours)} u"
+
+
+def days_text(days: float) -> str:
+    """'248'."""
+    return str(round(days))
+
+
+def year_columns(season: Season) -> list[tuple[str, Measure, Callable[[float], str]]]:
+    """Columns for every year: average per week and days with sport."""
+    count = len(season.days)
+    return [
+        ("Gem. per week", lambda c: stats.average_hours_per_week(c.final_hours, count), hours_text),
+        ("Dagen gesport", lambda c: float(stats.active_days(c.total_hours)), days_text),
+    ]
+
+
+def score_columns(season: Season) -> list[tuple[str, Measure, Callable[[float], str]]]:
+    """The table's columns: title, how to measure a person and how to show the value."""
+    if not season.is_running:
+        return year_columns(season)
+    week_start = season.today - timedelta(days=season.today.weekday())
+    month_start = season.today.replace(day=1)
+    days, count, length = season.days, len(season.days), season.days_in_year
+    return [
+        ("Deze week", lambda c: stats.hours_since(c.total_hours, days, week_start), hours_text),
+        ("Deze maand", lambda c: stats.hours_since(c.total_hours, days, month_start), hours_text),
+        *year_columns(season),
+        (
+            "Prognose 31 dec",
+            lambda c: stats.projected_hours(c.final_hours, count, length),
+            whole_hours_text,
+        ),
+    ]
+
+
+def score_rows(scores: list, lines: dict, colors: dict, columns: list) -> list[ScoreRow]:
+    """A row per person; with two or more people the highest value of each column is marked."""
+    values = [[measure(lines[name]) for _, measure, _ in columns] for name, _ in scores]
+    highest = [max(column) for column in zip(*values, strict=True)] if values else []
+    rows = []
+    for (name, _), row in zip(scores, values, strict=True):
+        cells = [
+            ScoreCell(show(value), len(scores) > 1 and top > 0 and value == top)
+            for (_, _, show), value, top in zip(columns, row, highest, strict=True)
+        ]
+        rows.append(ScoreRow(name, colors[name], cells))
+    return rows
 
 
 def sports_done(lines: dict[str, CompetitorLines], sports: list[tuple[str, str]]) -> list:
@@ -68,45 +180,19 @@ def sports_done(lines: dict[str, CompetitorLines], sports: list[tuple[str, str]]
     return [(code, name) for code, name in sports if code in done]
 
 
-def sport_chart(code: str, name: str, lines: dict, labels: list[str], colors: dict) -> dict:
-    """The running hours of one sport, for everyone who did it."""
-    per_person = {
-        person: competitor.hours_by_sport[code]
-        for person, competitor in lines.items()
-        if code in competitor.hours_by_sport
-    }
-    return year_chart(name, labels, per_person, colors)
-
-
-def hours_text(hours: float) -> str:
-    """'123,4 u'."""
-    return f"{dutch_decimal(hours, HOURS_TEXT_DECIMALS)} u"
-
-
-def standing_rows(lines: dict[str, CompetitorLines], sports: list) -> list[StandingRow]:
-    """The standings: total hours, how far behind the leader, and hours per sport."""
-    scores = standings(lines)
-    leader_hours = scores[0][1] if scores else 0.0
-    rows = []
-    for place, (name, hours) in enumerate(scores, start=1):
-        by_sport = lines[name].hours_by_sport
-        sport_texts = [
-            hours_text(by_sport[code][-1] if code in by_sport else 0.0) for code, _ in sports
-        ]
-        behind = "–" if place == 1 else hours_text(leader_hours - hours)
-        rows.append(StandingRow(place, name, hours_text(hours), behind, sport_texts))
-    return rows
-
-
-def competition_context(lines: dict[str, CompetitorLines], sports: list, year: int) -> dict:
-    """Standings, the chart of the total and a chart per sport."""
-    labels = full_year_labels(year)
-    colors = colors_by_person(list(lines))
-    totals = {person: competitor.total_hours for person, competitor in lines.items()}
+def competition_context(lines: dict[str, CompetitorLines], sports: list, season: Season) -> dict:
+    """Scoreboard (cards and table), growing bars, and the lead when there are two people."""
     done = sports_done(lines, sports)
+    colors = colors_by_person(list(lines))
+    scores = standings(lines)
+    columns = score_columns(season)
+    labels = [short_day_label(day) for day in season.days]
     return {
-        "rows": standing_rows(lines, done),
-        "sports": done,
-        "total_chart": year_chart(f"Totaal {year}", labels, totals, colors),
-        "sport_charts": [sport_chart(code, name, lines, labels, colors) for code, name in done],
+        "cards": score_cards(scores, colors, season),
+        "column_titles": [title for title, _, _ in columns],
+        "score_rows": score_rows(scores, lines, colors, columns),
+        "race_rows": race_rows(scores, lines, colors, done),
+        "race_data": race_data({name: lines[name] for name, _ in scores}, done, labels),
+        "sport_legend": sport_legend(done),
+        "lead": lead_chart(lines, colors, season.year),
     }
