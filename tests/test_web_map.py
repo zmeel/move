@@ -36,6 +36,12 @@ def test_map_page_has_filters_view_switch_and_glow_layer(client: TestClient) -> 
     assert client.get("/static/js/glow_layer.js").status_code == 200
 
 
+def test_map_page_has_line_width_sliders_for_both_views(client: TestClient) -> None:
+    page = client.get("/map").text
+    assert 'id="line-width-heatmap"' in page and 'id="line-width-lines"' in page
+    assert "map_line_widths.js" in page
+
+
 def test_map_page_knows_the_sport_colours(client: TestClient) -> None:
     page = client.get("/map").text
     assert "data-sport-colors=" in page and SPORT_COLORS["walking"] in page
@@ -51,11 +57,12 @@ def test_summary_reports_overlap_so_the_page_starts_with_the_heatmap(client: Tes
     }
 
 
-def test_heatmap_counts_both_walks_in_shared_cells(client: TestClient) -> None:
+def test_heatmap_counts_both_walks_on_shared_segments(client: TestClient) -> None:
     heatmap = client.get(f"/api/map/heatmap?bbox={visible_area()}&zoom=18").json()
     assert heatmap["cell_size_m"] == 10.0 and heatmap["max_workouts"] == 2
-    latitude, longitude, workouts = heatmap["cells"][0]
-    assert latitude == pytest.approx(45.0, abs=0.01) and workouts == 2
+    start_latitude, start_longitude, end_latitude, end_longitude, workouts = heatmap["segments"][0]
+    assert start_latitude == pytest.approx(45.0, abs=0.01) and workouts == 2
+    assert end_longitude != start_longitude
 
 
 def test_routes_come_as_geojson_features_newest_first(client: TestClient) -> None:

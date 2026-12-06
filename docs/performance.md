@@ -65,13 +65,14 @@ De eerste berekening na de installatie duurt bij 2800 workouts dus zo'n 3 minute
 | Analyses: tabblad Belasting, alle jaren | 28 | 30 |
 | Dashboard | 37 | 23 |
 | Kaart: samenvatting met overlapcontrole | 48 | 28 |
-| Kaart: heatmap van het hele gebied (zoom 13) | 246 | 252 |
-| Kaart: heatmap ingezoomd (zoom 16) | 248 | 181 |
+| Kaart: heatmap van het hele gebied (zoom 13) | 321 | 319 |
+| Kaart: heatmap ingezoomd (zoom 16) | 232 | 240 |
 | Kaart: losse routes, hele gebied (zoom 13) | 81 | 75 |
 
-De heatmap is gemeten met vakken van 4 pixels (sinds 2026-12-06, voor de gloeiende lijnen). Met de
-eerdere, grotere vakken kostte het hele gebied 189 ms; kleinere vakken geven langs elke route meer
-punten om te tellen.
+De heatmap is gemeten met vakken van 4 pixels en telt per stap tussen twee aangrenzende vakken
+(sinds 2026-12-06, voor dunne, doorlopende lijnen). Met de eerdere, grotere vakken en tellen per vak
+kostte het hele gebied 189 ms. Kleinere vakken geven langs elke route meer punten, en het bepalen
+van de stappen (`lag()` per routedeel) en de gemiddelde positie per vak kost extra.
 
 Het ophalen van de meetpunten van één workout gebruikt de primaire sleutel `(workout_id, ts)`.
 Dat blijft even snel, hoe groot de tabel ook wordt.
@@ -81,7 +82,7 @@ Dat blijft even snel, hoe groot de tabel ook wordt.
 | Wat | Voor | Na |
 |---|---:|---:|
 | Kaart: samenvatting met overlapcontrole | 13.938 ms | 28 ms |
-| Kaart: heatmap van het hele gebied (zoom 13) | 1278 ms | 189 ms (252 ms met vakken van 4 px) |
+| Kaart: heatmap van het hele gebied (zoom 13) | 1278 ms | 189 ms (319 ms met lijnstukken en vakken van 4 px) |
 | Kaart: heatmap ingezoomd (zoom 16) | 697 ms | 196 ms |
 | Kaart: losse routes (zoom 13) | 597 ms | 75 ms |
 | `VACUUM ANALYZE` na het vullen | foutmelding | goed |

@@ -340,6 +340,29 @@ fieldset.view-mode label.checkbox {
   align-items: center;
 }
 
+.map-toolbar label.line-width {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-weight: 600;
+}
+
+.map-toolbar label.line-width[hidden] {
+  display: none;
+}
+
+.line-width input[type="range"] {
+  width: 8rem;
+}
+
+.line-width output {
+  min-width: 3.5em;
+  font-weight: normal;
+  font-variant-numeric: tabular-nums;
+}
+
 .overview-map {
   height: 70vh;
   min-height: 24rem;

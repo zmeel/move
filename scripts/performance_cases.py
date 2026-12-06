@@ -12,7 +12,7 @@ from move.db.queries.analysis_data import analysis_workouts
 from move.db.queries.workout_detail import chart_samples
 from move.db.queries.workout_list import WorkoutFilter, list_workouts
 from move.geo.bounds import BoundingBox
-from move.geo.heatmap import heatmap_cells
+from move.geo.heatmap import heatmap_segments
 from move.geo.overlap import map_summary
 from move.geo.route_lines import route_lines
 from move.metrics.compute import compute_workout
@@ -45,11 +45,11 @@ def map_cases(session: Session, workout_filter: WorkoutFilter) -> list[tuple[str
         ("Kaart: samenvatting met overlapcontrole", lambda: map_summary(session, workout_filter)),
         (
             "Kaart: heatmap van het hele gebied (zoom 13)",
-            lambda: heatmap_cells(session, workout_filter, WHOLE_AREA, 13),
+            lambda: heatmap_segments(session, workout_filter, WHOLE_AREA, 13),
         ),
         (
             "Kaart: heatmap ingezoomd (zoom 16)",
-            lambda: heatmap_cells(session, workout_filter, ZOOMED_AREA, 16),
+            lambda: heatmap_segments(session, workout_filter, ZOOMED_AREA, 16),
         ),
         (
             "Kaart: losse routes, hele gebied (zoom 13)",
