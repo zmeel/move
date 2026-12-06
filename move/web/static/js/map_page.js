@@ -1,7 +1,7 @@
 // Map page: the selected routes as a heatmap (where routes overlap) or as separate lines.
 // PostGIS does the heavy work; this file asks for the visible area and draws the answer.
 // Needs common.js (fetchJson, addOpenStreetMapTiles), glow_layer.js, map_routes.js and
-// map_line_widths.js.
+// map_view_options.js.
 "use strict";
 
 const MAP_MAX_ZOOM = 17;
@@ -91,9 +91,9 @@ function drawLayer() {
   if (view.layer) {
     view.layer.remove();
   }
-  view.layer = (heat ? heatLayer(data) : routeLayer(data, zoom, lineWidth("lines"))).addTo(view.map);
+  view.layer = (heat ? heatLayer(data) : routeLayer(data, zoom, lineWidth("lines"), routeColorBy())).addTo(view.map);
   view.map.getContainer().classList.toggle("heat-mode", heat);
-  document.getElementById("map-legend").replaceChildren(...(heat ? heatLegend(data) : linesLegend(data, zoom)));
+  document.getElementById("map-legend").replaceChildren(...(heat ? heatLegend(data) : linesLegend(data, routeColorBy())));
 }
 
 function showError(error) {
@@ -119,7 +119,7 @@ function summaryText(summary) {
 
 function applyMode(mode) {
   view.mode = mode;
-  showLineWidthSlider(mode);
+  showModeOptions(mode);
 }
 
 function setMode(mode) {
@@ -158,7 +158,7 @@ function createMap(element) {
 
 document.addEventListener("DOMContentLoaded", () => {
   view.map = createMap(document.getElementById("overview-map"));
-  setUpLineWidths(drawLayer);
+  setUpViewOptions(drawLayer);
   document.getElementById("map-filters").addEventListener("change", onFiltersChanged);
   document.querySelectorAll('input[name="view-mode"]').forEach((input) => {
     input.addEventListener("change", onModeChanged);

@@ -1,5 +1,6 @@
-// Map page, separate routes: line style, colours, popups and the legend.
-// Zoomed out, lines are thicker and coloured by sport; zoomed in, each route has its own colour.
+// Map page, separate routes: line style, colours, highlighting, popups and the legend.
+// Zoomed out, lines are thicker. Routes are coloured per sport or each in its own colour (the
+// choice in the sidebar). Pointing at a route highlights it and dims the others.
 // Needs Leaflet; the colours per sport come from the map element (data-sport-colors).
 "use strict";
 
@@ -8,7 +9,9 @@ const ROUTE_OPACITY = 0.85;
 const ROUTE_WEIGHT_STEP_PX = 0.75; // per zoom level further out
 const ROUTE_WEIGHT_EXTRA_MAX_PX = 4;
 const DETAIL_ZOOM = 15;
-const SPORT_COLOR_ZOOM = 14; // further out every route gets the colour of its sport
+const ROUTE_DIMMED_OPACITY = 0.25; // the other routes while one is highlighted
+const ROUTE_HIGHLIGHT_EXTRA_PX = 3;
+const ROUTE_HIT_TOLERANCE_PX = 6; // pointing this close to a thin line still finds it
 const ROUTE_COLORS = ["#1f77b4", "#d62728", "#2ca02c", "#9467bd", "#ff7f0e", "#17becf", "#8c564b", "#e377c2"];
 
 function formatStart(isoTime) {
@@ -17,10 +20,14 @@ function formatStart(isoTime) {
   return format.format(new Date(isoTime));
 }
 
+function routeLabel(properties) {
+  return `${properties.sport_name} · ${formatStart(properties.start_time)}`;
+}
+
 function routePopup(properties) {
   const link = document.createElement("a");
   link.href = `/workouts/${properties.workout_id}`;
-  link.textContent = `${properties.sport_name} · ${formatStart(properties.start_time)}`;
+  link.textContent = routeLabel(properties);
   const account = document.createElement("div");
   account.textContent = properties.account_name;
   const popup = document.createElement("div");
@@ -37,20 +44,33 @@ function sportColors() {
   return JSON.parse(document.getElementById("overview-map").dataset.sportColors);
 }
 
-function routeColor(feature, zoom) {
-  if (zoom >= SPORT_COLOR_ZOOM) {
+function routeColor(feature, colorBy) {
+  if (colorBy === "route") {
     return ROUTE_COLORS[feature.id % ROUTE_COLORS.length];
   }
   const colors = sportColors();
   return colors[feature.properties.sport_code] || colors.other;
 }
 
-function routeLayer(collection, zoom, closeWidth) {
+function highlightRoute(group, layer, weight) {
+  group.eachLayer((other) => other.setStyle({ opacity: ROUTE_DIMMED_OPACITY }));
+  layer.setStyle({ opacity: 1, weight: weight + ROUTE_HIGHLIGHT_EXTRA_PX });
+  layer.bringToFront();
+}
+
+function routeLayer(collection, zoom, closeWidth, colorBy) {
   const weight = routeWeight(zoom, closeWidth);
-  return L.geoJSON(collection, {
-    style: (feature) => ({ weight, opacity: ROUTE_OPACITY, color: routeColor(feature, zoom) }),
-    onEachFeature: (feature, layer) => layer.bindPopup(() => routePopup(feature.properties)),
+  const group = L.geoJSON(collection, {
+    renderer: L.canvas({ tolerance: ROUTE_HIT_TOLERANCE_PX }),
+    style: (feature) => ({ weight, opacity: ROUTE_OPACITY, color: routeColor(feature, colorBy) }),
+    onEachFeature: (feature, layer) => {
+      layer.bindPopup(() => routePopup(feature.properties));
+      layer.bindTooltip(routeLabel(feature.properties), { sticky: true });
+      layer.on("mouseover", () => highlightRoute(group, layer, weight));
+      layer.on("mouseout", () => group.resetStyle());
+    },
   });
+  return group;
 }
 
 function legendItem(color, text) {
@@ -63,9 +83,9 @@ function legendItem(color, text) {
   return item;
 }
 
-function linesLegend(data, zoom) {
+function linesLegend(data, colorBy) {
   const parts = [];
-  if (zoom < SPORT_COLOR_ZOOM) {
+  if (colorBy === "sport") {
     const colors = sportColors();
     const sports = new Map(data.features.map((feature) => [feature.properties.sport_code, feature.properties.sport_name]));
     sports.forEach((name, code) => parts.push(legendItem(colors[code] || colors.other, name)));

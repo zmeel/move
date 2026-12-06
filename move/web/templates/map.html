@@ -6,7 +6,7 @@
   <script src="{{ static_url('js/glow_layer.js') }}" defer></script>
   <script src="{{ static_url('js/common.js') }}" defer></script>
   <script src="{{ static_url('js/map_routes.js') }}" defer></script>
-  <script src="{{ static_url('js/map_line_widths.js') }}" defer></script>
+  <script src="{{ static_url('js/map_view_options.js') }}" defer></script>
   <script src="{{ static_url('js/map_page.js') }}" defer></script>
 {% endblock %}
 {% block body_class %}full-screen{% endblock %}
@@ -25,13 +25,18 @@
       <label class="checkbox"><input type="radio" name="view-mode" value="heatmap" checked> Heatmap</label>
       <label class="checkbox"><input type="radio" name="view-mode" value="lines"> Losse routes</label>
     </fieldset>
-    <label class="line-width" data-mode="heatmap">Lijndikte
+    <label class="line-width mode-option" data-mode="heatmap">Lijndikte
       <span class="slider">
         <input type="range" id="line-width-heatmap" data-mode="heatmap" min="1" max="6" step="0.5" value="2">
         <output for="line-width-heatmap">2 px</output>
       </span>
     </label>
-    <label class="line-width" data-mode="lines" hidden>Lijndikte
+    <fieldset class="view-mode mode-option" data-mode="lines" hidden>
+      <legend>Kleur</legend>
+      <label class="checkbox"><input type="radio" name="route-color" value="sport" checked> Per sport</label>
+      <label class="checkbox"><input type="radio" name="route-color" value="route"> Per route</label>
+    </fieldset>
+    <label class="line-width mode-option" data-mode="lines" hidden>Lijndikte
       <span class="slider">
         <input type="range" id="line-width-lines" data-mode="lines" min="1" max="8" step="0.5" value="3">
         <output for="line-width-lines">3 px</output>
