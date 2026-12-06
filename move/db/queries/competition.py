@@ -1,10 +1,9 @@
 """Data for the competition: sport time per person, sport and local day in a calendar year.
 
 A person is the owner of the accounts: a user, or the admin for accounts without a user.
-The charts name a person by their account names, the way Sports Tracker knows them.
+The charts name a person by their account names (see `people.list_people`).
 """
 
-from collections import defaultdict
 from datetime import date, datetime, time
 from zoneinfo import ZoneInfo
 
@@ -15,8 +14,6 @@ from move.analysis.competition import SportDay
 from move.db.models import Account, SportType, Workout
 from move.db.queries.workout_list import base_query
 
-SEPARATOR = " + "  # between the account names of one person
-
 
 def year_bounds_utc(year: int, zone: ZoneInfo) -> tuple[datetime, datetime]:
     """Local midnight on 1 January of the year and of the next year."""
@@ -24,14 +21,6 @@ def year_bounds_utc(year: int, zone: ZoneInfo) -> tuple[datetime, datetime]:
         datetime.combine(date(year, 1, 1), time.min, tzinfo=zone),
         datetime.combine(date(year + 1, 1, 1), time.min, tzinfo=zone),
     )
-
-
-def competitor_names(session: Session) -> dict[int | None, str]:
-    """Per person (user id, None for the admin) the names of their accounts, e.g. 'Jan + Werk'."""
-    names: dict[int | None, list[str]] = defaultdict(list)
-    for row in session.execute(select(Account.user_id, Account.display_name)):
-        names[row.user_id].append(row.display_name)
-    return {owner: SEPARATOR.join(sorted(accounts)) for owner, accounts in names.items()}
 
 
 def yearly_sport_days(

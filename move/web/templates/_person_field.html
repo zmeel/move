@@ -1,0 +1,10 @@
+{% if people | length > 1 %}
+<label>Gebruiker
+  <select name="person">
+    {% if allow_everyone %}<option value="">Alle</option>{% endif %}
+    {% for person in people %}
+    <option value="{{ person.key }}" {% if person.key == chosen_person_key %}selected{% endif %}>{{ person.name }}</option>
+    {% endfor %}
+  </select>
+</label>
+{% endif %}

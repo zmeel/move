@@ -88,7 +88,7 @@ De API is **niet officieel gedocumenteerd**. Fase 0 heeft hem verkend: de detail
 - Inloggen gaat met een **handmatig ingevoerde sessiesleutel**, met in de UI een korte uitleg waar je die in de browser vindt. Inloggen met e-mail en wachtwoord is optioneel. Geeft de API een 403 op een endpoint dat eerder werkte, dan markeert de app het account als "nieuwe sleutel nodig".
 - Wachtwoorden en sessiesleutels worden versleuteld opgeslagen (Fernet). De sleutel daarvoor komt uit de omgevingsvariabele `MOVE_ENCRYPTION_KEY`. Geheimen komen nooit in logs, templates of API-responses.
 - Per account leg je een fysiologisch profiel vast dat nodig is voor de analyses: geboortejaar, geslacht, gewicht, HRmax en HRrust. Startwaarde voor HRmax is `hrdata.userMaxHR` uit de workoutlijst (de HRmax die in Suunto is ingesteld). Ontbreekt die ook, dan schat je HRmax met Tanaka (208 − 0,7 × leeftijd) en meld je in de UI dat het een schatting is. Profielwaarden hebben een ingangsdatum, zodat analyses over oude data de waarden van dat moment gebruiken.
-- Alle schermen en analyses kun je filteren op account. Accounts vergelijken is mogelijk.
+- De workoutlijst filter je op account. Op de kaart kies je *Alle* of één gebruiker (persoon). Analyses en het dashboard gaan altijd over één gebruiker, nooit over meer samen: belasting, zones en de richtlijn zijn persoonlijk. Gebruikers vergelijken gebeurt in *Competitie*.
 
 ### Toegang tot de app
 
@@ -120,7 +120,7 @@ Geef `workouts.route` en (indien gebruikt) een puntkolom een GiST-index.
 
 ## 8. Analyses
 
-Elke analyse is een **pure functie** in `move/analysis/` (dataframe of waarden erin, resultaat eruit, geen database-toegang). Zet de formule en de bron in de docstring. Elke analyse is te filteren op account, sport en periode.
+Elke analyse is een **pure functie** in `move/analysis/` (dataframe of waarden erin, resultaat eruit, geen database-toegang). Zet de formule en de bron in de docstring. Elke analyse gaat over één gebruiker (al zijn accounts samen) en is te filteren op sport en periode.
 
 ### 8.0 Intensiteitsbron per workout
 Bij **wandelen en fietsen wordt geen hartslag gemeten** (bevestigd door de gebruiker). Bij spinnen, krachttraining en pilates wel. Elke workout krijgt daarom een `intensity_source` in `workout_metrics`:
@@ -193,7 +193,7 @@ Uit VO2 volgen:
 ## 9. Kaart en heatmap
 
 - **Workoutdetail**: de route als lijn, met begin- en eindpunt. De lijn kan optioneel gekleurd worden op snelheid, hartslag of hoogte.
-- **Kaartpagina**: kies routes via filters (account, sport, periode, gebied).
+- **Kaartpagina**: kies routes via filters (alle gebruikers of één, sport, periode, gebied).
   - Als routes elkaar niet raken, toon je losse lijnen in verschillende kleuren.
   - Als **twee of meer routes elkaar overlappen**, toon je standaard een **heatmap**. Overlap betekent dat de routes elkaar raken binnen een buffer van 25 m (`ST_DWithin` op `geography`). De gebruiker kan wisselen tussen heatmap en lijnen.
   - Bereken de heatmap **in de database**: snap de punten op een raster van ongeveer 10 m (`ST_SnapToGrid` in een metrische projectie) en tel per cel het aantal **verschillende workouts**, niet het aantal punten. Zo maakt een langzame wandeling een plek niet 'heter' dan een snelle fietsrit. Stuur alleen cellen met een gewicht naar de browser.
@@ -203,7 +203,7 @@ Uit VO2 volgen:
 
 ## 10. Schermen (Nederlandstalige UI)
 
-1. **Dashboard**: deze week tegenover vorige week, CTL/ATL/TSB, de richtlijn-check, de laatste workouts en de synchronisatiestatus.
+1. **Dashboard** van de ingelogde gebruiker zelf: deze week tegenover vorige week, CTL/ATL/TSB, de richtlijn-check, de laatste workouts en de synchronisatiestatus.
 2. **Workouts**: een tabel met filters, sortering en paginering.
 3. **Workoutdetail**: kaart, grafieken (hartslag, snelheid, hoogte, cadans en vermogen tegen de tijd), tijd per zone, rondes en afgeleide metrics.
 4. **Kaart**: zie §9.

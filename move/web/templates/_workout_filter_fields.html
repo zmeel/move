@@ -1,4 +1,4 @@
-{% if accounts | length > 1 %}
+{% if accounts is defined and accounts | length > 1 %}
 <label>Account
   <select name="account">
     <option value="">Alle</option>

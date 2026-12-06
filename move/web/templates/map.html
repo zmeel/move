@@ -17,6 +17,7 @@
   <aside class="map-sidebar">
     <h1>Kaart</h1>
     <form id="map-filters" method="get" action="/map" class="map-filters">
+      {% include "_person_field.html" %}
       {% include "_workout_filter_fields.html" %}
       <noscript><button type="submit">Filteren</button></noscript>
     </form>

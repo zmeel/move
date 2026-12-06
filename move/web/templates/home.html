@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Dashboard</h1>
+<h1>Dashboard{% if person_name %} <small class="muted">{{ person_name }}</small>{% endif %}</h1>
 {% if not overviews %}
 <p>Er is nog geen Sports Tracker-account gekoppeld. <a href="/accounts/new">Voeg een account toe</a>
    om je workouts te importeren.</p>

@@ -13,6 +13,7 @@
 </nav>
 <form method="get" action="/analyses" class="filters">
   <input type="hidden" name="tab" value="{{ analysis.tab }}">
+  {% include "_person_field.html" %}
   {% include "_workout_filter_fields.html" %}
   <label>Per
     <select name="period">
