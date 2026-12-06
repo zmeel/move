@@ -8,7 +8,7 @@
   <script src="{{ url_for('static', path='vendor/htmx.min.js') }}" defer></script>
   {% block head %}{% endblock %}
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
   <header class="topbar">
     <a class="brand" href="/">Move</a>
     {% if request.session.get('user') %}

@@ -97,3 +97,12 @@ def test_health_reports_postgis_and_schema(engine: Engine) -> None:
     assert response.json()["status"] == "ok"
     assert response.json()["postgis"].startswith("3.")
     assert response.json()["schema_revision"] == latest_revision()
+
+
+@pytest.mark.usefixtures("configured")
+def test_static_files_are_revalidated_so_a_new_version_shows_at_once() -> None:
+    client = client_for()
+    response = client.get("/static/style.css")
+    assert response.status_code == 200 and response.headers["cache-control"] == "no-cache"
+    unchanged = client.get("/static/style.css", headers={"if-none-match": response.headers["etag"]})
+    assert unchanged.status_code == 304
