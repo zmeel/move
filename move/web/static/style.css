@@ -392,7 +392,7 @@ fieldset.view-mode label.checkbox {
   align-items: center;
 }
 
-label.line-width[hidden] {
+.mode-option[hidden] {
   display: none;
 }
 
