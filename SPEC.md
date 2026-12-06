@@ -148,7 +148,7 @@ Uit VO2 volgen:
 - Actieve dagen per week, langste reeks (streak), kalender-heatmap (zoals bij GitHub).
 
 ### 8.2 Intensiteit
-- Hartslagzones: 5 zones, instelbaar als % HRmax (standaard 50–60–70–80–90–100) of als % hartslagreserve (Karvonen).
+- Hartslagzones: 5 zones, instelbaar als % HRmax (standaard 50–60–70–80–90–100) of als % hartslagreserve (Karvonen). Elk account kan een eigen zonemodel hebben (`accounts.zone_model`); zonder eigen model geldt het standaard model uit *Instellingen*.
 - Tijd per zone, per workout en per periode. Alleen voor workouts met `intensity_source = heart_rate`.
 - Voor `speed_model`-workouts: dezelfde zonegrenzen toegepast op de geschatte %VO2R, apart getoond en gemarkeerd als schatting.
 - Intensiteitsverdeling volgens het 3-zonemodel (laag, drempel, hoog), om te zien of de training gepolariseerd of piramidaal is.
@@ -211,7 +211,7 @@ Uit VO2 volgen:
 6. **Competitie**: wie sport de meeste uren in een kalenderjaar (1 januari t/m 31 december). Alle sporten tellen mee; een persoon is de eigenaar van de accounts (een gebruiker of de beheerder) en heet in stand en grafieken naar de naam van zijn account(s). Bovenaan een scorebord: per persoon de uren, de voorsprong of achterstand en (lopend jaar) de extra uren per dag om gelijk te komen, met een tabel van deze week, deze maand, gemiddelde per week, dagen gesport en een prognose voor 31 december. Daarna groeiende balken per persoon (uren sinds 1 januari, per sport een tint van de kleur van de persoon) die je van 1 januari af kunt afspelen. Bij twee personen tot slot het verschil in uren per dag (wie staat voor). Alleen voor de beheerder en voor gebruikers die *Mag alles zien* hebben.
 7. **Spinnen**: een spinles die twee mensen samen reden, naast elkaar. Twee spinworkouts van verschillende personen horen bij elkaar als ze minstens de helft van de kortste workout tegelijk liepen. Twee hartslaggrafieken op de kloktijd van de sessie (in bpm en als % van ieders eigen HRmax), de samenhang van de curves (Pearson r) en een vergelijking: duur, gemiddelde en hoogste hartslag, HRmax, gemiddeld en hoogste % HRmax, zwaarste 5 minuten, hartslagdrift, TRIMP, energie en hersteltijd volgens Suunto, en de tijd per zone (ieder met eigen zones). Alleen voor wie *Mag alles zien* heeft.
 8. **Accounts**: beheer, profiel en synchronisatiegeschiedenis.
-9. **Instellingen**: gebruikers, zonemodel, synchronisatie-interval, sporttypekoppeling en of pilates als spierversterkend telt.
+9. **Instellingen**: gebruikers, standaard zonemodel, synchronisatie-interval, sporttypekoppeling en of pilates als spierversterkend telt.
 
 De UI haalt data op via JSON-endpoints onder `/api/...`. Die endpoints zijn ook los te gebruiken en staan in de automatische OpenAPI-documentatie.
 

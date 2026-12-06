@@ -1,7 +1,8 @@
 """The analysis settings from the settings screen, with the SPEC defaults when never changed."""
 
-from dataclasses import asdict
+from dataclasses import asdict, replace
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from move.analysis.speed_model import CyclingModel
@@ -12,6 +13,7 @@ from move.analysis.workout_intensity import (
     ZoneModel,
 )
 from move.config import get_settings
+from move.db.models import Account
 from move.db.queries.app_settings import read_setting, write_setting
 
 ZONES_KEY = "zone_model"
@@ -38,16 +40,49 @@ def cycling_model_from(value: dict | None) -> CyclingModel:
     return CyclingModel(**{**defaults, **stored})
 
 
+def zone_model_json(zones: ZoneModel) -> dict:
+    """A zone model as stored: method and the six limits in percent."""
+    return {"method": zones.method, "limits_pct": list(zones.limits_pct)}
+
+
+def own_zone_model(account: Account | None) -> ZoneModel | None:
+    """The account's own zone model, or None when it uses the default one."""
+    return zone_model_from(account.zone_model) if account and account.zone_model else None
+
+
+def zone_model_for_account(session: Session, account_id: int) -> ZoneModel:
+    """The zones of an account: its own, else the default from the settings screen."""
+    own = own_zone_model(session.get(Account, account_id))
+    return own or load_analysis_settings(session).zones
+
+
+def zone_models_of_accounts(
+    session: Session, account_ids: frozenset[int] | None
+) -> list[ZoneModel]:
+    """The distinct zone models of these accounts (None: all accounts), in account order."""
+    if account_ids is None:
+        account_ids = frozenset(session.scalars(select(Account.id)))
+    models = [zone_model_for_account(session, account_id) for account_id in sorted(account_ids)]
+    return list(dict.fromkeys(models))
+
+
+def settings_for_account(
+    session: Session, settings: AnalysisSettings, account_id: int
+) -> AnalysisSettings:
+    """The analysis settings with the zones of one account (the cycling model is shared)."""
+    own = own_zone_model(session.get(Account, account_id))
+    return replace(settings, zones=own) if own else settings
+
+
 def load_analysis_settings(session: Session) -> AnalysisSettings:
-    """Zone model and cycling model as currently set."""
+    """The default zone model and the cycling model as currently set."""
     zones = zone_model_from(read_setting(session, ZONES_KEY))
     return AnalysisSettings(zones, cycling_model_from(read_setting(session, CYCLING_KEY)))
 
 
 def save_analysis_settings(session: Session, settings: AnalysisSettings) -> None:
     """Store the zone model and the cycling model."""
-    zones = {"method": settings.zones.method, "limits_pct": list(settings.zones.limits_pct)}
-    write_setting(session, ZONES_KEY, zones)
+    write_setting(session, ZONES_KEY, zone_model_json(settings.zones))
     write_setting(session, CYCLING_KEY, asdict(settings.cycling))
 
 

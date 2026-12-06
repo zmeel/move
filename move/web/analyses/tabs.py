@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy.orm import Session
 
 from move.db.queries.analysis_data import analysis_workouts, resting_heart_rates
-from move.metrics.settings import load_analysis_settings
+from move.metrics.settings import load_analysis_settings, zone_models_of_accounts
 from move.web.analyses import (
     condition_tab,
     guideline_tab,
@@ -33,7 +33,9 @@ def load_inputs(session: Session, request: AnalysisRequest, zone: ZoneInfo) -> T
     """Workouts up to the end of the period, the settings and the resting heart rates."""
     workouts = analysis_workouts(session, request.until_filter, zone)
     resting = resting_heart_rates(session, request.until_filter)
-    return TabInputs(workouts, request, load_analysis_settings(session), resting)
+    zone_models = zone_models_of_accounts(session, request.until_filter.visible_account_ids)
+    settings = load_analysis_settings(session)
+    return TabInputs(workouts, request, settings, resting, zone_models)
 
 
 def build_tab(session: Session, request: AnalysisRequest, zone: ZoneInfo) -> dict:

@@ -23,7 +23,7 @@ from move.config import get_settings
 from move.db.models import AthleteProfile, Workout
 from move.db.queries import metrics as queries
 from move.db.session import get_session_factory
-from move.metrics.settings import load_analysis_settings
+from move.metrics.settings import load_analysis_settings, settings_for_account
 
 ALGORITHM_VERSION = 1
 BATCH_SIZE = 50
@@ -86,12 +86,13 @@ def compute_workout(
     athlete = athlete_for(workout, profile, local_date.year) if profile else None
     if athlete is None:
         return False
+    account_settings = settings_for_account(session, settings, workout.account_id)
     sport = queries.sport_of(session, workout)
     facts = WorkoutFacts(
         sport.code, workout.duration_s, workout.hr_coverage or 0.0, sport.default_met
     )
     series = series_from(queries.metric_samples(session, workout.id))
-    result = calculate_workout_metrics(series, facts, athlete, settings)
+    result = calculate_workout_metrics(series, facts, athlete, account_settings)
     queries.save_metrics(session, metrics_values(workout.id, profile.id, result))
     return True
 

@@ -1,0 +1,23 @@
+{% set zone_values = zone_form.values %}
+<p class="muted">Zonder eigen zones gebruikt dit account de standaard uit <em>Instellingen</em>
+  ({{ default_zone_text }}). Kies eigen zones als deze persoon andere grenzen gebruikt, bijvoorbeeld
+  die van zijn horloge. De grenzen tellen alleen bij eigen zones. Opslaan laat de worker de workouts
+  van dit account opnieuw berekenen.</p>
+<form method="post" action="/accounts/{{ account.id }}/zones" class="filters">
+  {% include "_csrf.html" %}
+  <label>Zones
+    <select name="method">
+      <option value="default" {% if zone_values.method == 'default' %}selected{% endif %}>Standaard ({{ default_zone_text }})</option>
+      <option value="hr_max" {% if zone_values.method == 'hr_max' %}selected{% endif %}>Eigen: % van HRmax</option>
+      <option value="karvonen" {% if zone_values.method == 'karvonen' %}selected{% endif %}>Eigen: % van hartslagreserve (Karvonen)</option>
+    </select></label>
+  {% for index in range(6) %}
+  {% set name = 'limit_' ~ index %}
+  <label>Grens {{ index + 1 }} (%)
+    <input name="{{ name }}" inputmode="decimal" size="4" value="{{ '%g' | format(zone_values[name]) if zone_values[name] is number else (zone_values[name] or '') }}">
+    {% with field = name, result = zone_form %}{% include "_field_error.html" %}{% endwith %}</label>
+  {% endfor %}
+  <button type="submit">Zones opslaan</button>
+</form>
+{% with field = 'limits', result = zone_form %}{% include "_field_error.html" %}{% endwith %}
+{% with field = 'method', result = zone_form %}{% include "_field_error.html" %}{% endwith %}

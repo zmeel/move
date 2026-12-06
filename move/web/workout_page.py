@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from move.config import get_settings
 from move.db.models import Workout
 from move.db.queries.workout_detail import WorkoutDetail, laps_of, metrics_of
-from move.metrics.settings import load_analysis_settings
+from move.metrics.settings import zone_model_for_account
 from move.web.formatting import (
     distance_km_text,
     duration_text,
@@ -89,7 +89,7 @@ def render_workout_page(request: Request, session: Session, detail: WorkoutDetai
     workout = detail.workout
     zone = ZoneInfo(get_settings().display_timezone)
     metrics = metrics_of(session, workout.id)
-    zone_model = load_analysis_settings(session).zones
+    zone_model = zone_model_for_account(session, workout.account_id)
     context = {
         "detail": detail,
         "workout": workout,

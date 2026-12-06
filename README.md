@@ -113,6 +113,8 @@ Weigert Sports Tracker de sleutel (die verloopt na verloop van tijd), dan staat 
 
 Vul op de accountpagina ook een **profiel** in (geslacht, geboortejaar, gewicht, HRmax, rusthartslag). De hartslagzones rekenen met de HRmax uit het profiel dat gold op de dag van de workout; de analyses gebruiken de rest. HRmax en VO2max zijn vooraf ingevuld met wat Suunto weet. **Zonder profiel berekent Move geen TRIMP, zones op snelheid of richtlijnminuten.** Na het opslaan of wijzigen van een profiel rekent de worker de workouts van dat account binnen enkele minuten opnieuw uit.
 
+Onder **Hartslagzones** op de accountpagina kies je per account *Standaard* (het zonemodel van *Instellingen*) of een eigen model: % van HRmax of Karvonen, met zes eigen grenzen. Na het opslaan rekent de worker de workouts van dat account opnieuw uit.
+
 ## Gebruikers (een vriend laten meedoen)
 
 Naast jou als beheerder kunnen anderen een eigen login krijgen, bijvoorbeeld een vriend die ook een Suunto heeft.
@@ -135,7 +137,7 @@ Wachtwoord vergeten? Vul bij de gebruiker een nieuw tijdelijk wachtwoord in en k
 
 *Workouts* toont alle workouts van alle accounts, 50 per pagina. Filter op account, sport en periode, en sorteer door op een kolomkop te klikken. Klik op de datum voor de details: kerngetallen, de route op de kaart, grafieken van hartslag, snelheid, hoogte, cadans en vermogen, de tijd per hartslagzone en de ronden. Tijden staan in Nederlandse tijd.
 
-De tijd per zone uit hartslag verschijnt als bij minstens 80 % van de meetpunten hartslag is gemeten. De zones stel je in bij *Instellingen* (standaard 50–60–70–80–90–100 % van HRmax). Welke HRmax is gebruikt, staat boven de tabel: uit je profiel, anders de waarde op het horloge, anders een schatting met de formule van Tanaka (208 − 0,7 × leeftijd). Bij wandelen en fietsen zonder hartslag toont Move de zones die het uit snelheid en helling schatte, als percentage van de zuurstofreserve (%VO2R), met het label *schatting*.
+De tijd per zone uit hartslag verschijnt als bij minstens 80 % van de meetpunten hartslag is gemeten. De zones stel je per account in op de accountpagina; zonder eigen zones gelden die van *Instellingen* (standaard 50–60–70–80–90–100 % van HRmax). Welke HRmax is gebruikt, staat boven de tabel: uit je profiel, anders de waarde op het horloge, anders een schatting met de formule van Tanaka (208 − 0,7 × leeftijd). Bij wandelen en fietsen zonder hartslag toont Move de zones die het uit snelheid en helling schatte, als percentage van de zuurstofreserve (%VO2R), met het label *schatting*.
 
 Onder *Berekend door Move* staan de eigen berekeningen: waar de intensiteit vandaan komt (gemeten hartslag, geschat uit snelheid en helling, of geschat uit de MET-tabel), TRIMP, MET-minuten, matig- en zwaar-intensieve minuten, en bij wandelen de hellingsgecorrigeerde snelheid of bij fietsen het geschatte vermogen.
 
@@ -186,7 +188,7 @@ Ook *Spinnen* zie je alleen als beheerder of met *Mag alles zien*.
 
 ## Instellingen
 
-Bij *Instellingen* kies je het zonemodel (% van HRmax of Karvonen, en de zes grenzen), de waarden van het fietsmodel (gewicht fiets, rolweerstand, luchtweerstand, rendement), het synchronisatie-interval, welke sporten als spierversterkend tellen (bijvoorbeeld pilates) en welke Move-sport bij een Sports Tracker-activiteit hoort. Na een wijziging van zones, fietsmodel of sportkoppeling rekent de worker de betrokken workouts opnieuw uit.
+Bij *Instellingen* kies je het standaard zonemodel (% van HRmax of Karvonen, en de zes grenzen; een account kan een eigen model hebben), de waarden van het fietsmodel (gewicht fiets, rolweerstand, luchtweerstand, rendement), het synchronisatie-interval, welke sporten als spierversterkend tellen (bijvoorbeeld pilates) en welke Move-sport bij een Sports Tracker-activiteit hoort. Na een wijziging van zones, fietsmodel of sportkoppeling rekent de worker de betrokken workouts opnieuw uit.
 
 ## Dagelijks gebruik
 

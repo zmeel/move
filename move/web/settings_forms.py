@@ -41,6 +41,18 @@ def parse_zone_form(form: Mapping[str, str]) -> FormResult:
     return result
 
 
+DEFAULT_ZONES = "default"  # an account's choice to use the zones of the settings screen
+
+
+def parse_account_zone_form(form: Mapping[str, str]) -> FormResult:
+    """An account's zones: the default (value 'zones' None) or its own model."""
+    if form.get("method") == DEFAULT_ZONES:
+        return FormResult(values={"zones": None, "method": DEFAULT_ZONES})
+    result = parse_zone_form(form)
+    result.values["method"] = form.get("method", "")
+    return result
+
+
 def parse_cycling_form(form: Mapping[str, str]) -> FormResult:
     """The four values of the cycling power model; result value 'cycling'."""
     result = FormResult()
