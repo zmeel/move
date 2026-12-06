@@ -7,13 +7,14 @@
 {% if overviews %}
 <table class="plain">
   <thead>
-    <tr><th>Naam</th><th>Status</th><th>Workouts</th><th>Laatst gesynchroniseerd</th><th>Laatste run</th></tr>
+    <tr><th>Naam</th>{% if owner_names is not none %}<th>Van</th>{% endif %}<th>Status</th><th>Workouts</th><th>Laatst gesynchroniseerd</th><th>Laatste run</th></tr>
   </thead>
   <tbody>
   {% for overview in overviews %}
     {% set account = overview.account %}
     <tr>
       <td><a href="/accounts/{{ account.id }}">{{ account.display_name }}</a></td>
+      {% if owner_names is not none %}<td>{{ owner_names.get(account.user_id, "Beheerder") }}</td>{% endif %}
       <td>{% include "_account_status.html" %}</td>
       <td>{{ overview.workout_count }}</td>
       <td>{{ account.last_synced_at | local_time }}</td>

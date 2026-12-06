@@ -7,7 +7,9 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Form, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from move.web.auth import credentials_valid, missing_settings, safe_next_path, verify_csrf
+from move.web.auth import missing_settings, safe_next_path, verify_csrf
+from move.web.dependencies import DatabaseSession
+from move.web.login import authenticate, start_session
 from move.web.templating import templates
 
 FAILED_LOGIN_DELAY_S = 1.0  # slows down guessing
@@ -34,17 +36,18 @@ def show_login(
 @router.post("/login", dependencies=[Depends(verify_csrf)], response_model=None)
 def log_in(
     request: Request,
+    session: DatabaseSession,
     username: Annotated[str, Form()],
     password: Annotated[str, Form()],
     next_path: Annotated[str, Form()] = "/",
 ) -> HTMLResponse | RedirectResponse:
     """Check the credentials; on success start a fresh session."""
-    if not credentials_valid(username, password):
+    identity = authenticate(session, username, password)
+    if identity is None:
         logger.warning("Failed login attempt")
         time.sleep(FAILED_LOGIN_DELAY_S)
         return login_page(request, safe_next_path(next_path), "Onjuiste naam of wachtwoord.")
-    request.session.clear()
-    request.session["user"] = username
+    start_session(request.session, identity)
     return RedirectResponse(safe_next_path(next_path), status_code=HTTP_SEE_OTHER)
 
 

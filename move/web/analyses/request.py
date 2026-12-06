@@ -33,8 +33,17 @@ class AnalysisRequest:
     parameters: dict[str, str]
 
 
+def until_end_of(workout_filter: WorkoutFilter, last_day: date, zone: ZoneInfo) -> WorkoutFilter:
+    """The same filter, but for all workouts up to and including the last day of the period."""
+    end = local_midnight_utc(last_day + timedelta(days=1), zone)
+    return replace(workout_filter, start_from=None, start_before=end)
+
+
 def parse_analysis_request(
-    parameters: Mapping[str, str], zone: ZoneInfo, today: date
+    parameters: Mapping[str, str],
+    zone: ZoneInfo,
+    today: date,
+    visible_account_ids: frozenset[int] | None,
 ) -> AnalysisRequest:
     """Read tab, grouping (week, month, year) and period; without dates, the last 12 months."""
     last_day = date_or_none(parameters.get("to")) or today
@@ -43,12 +52,8 @@ def parse_analysis_request(
     )
     tab = parameters.get("tab") if parameters.get("tab") in TAB_CODES else TAB_CODES[0]
     grouping = parameters.get("period") if parameters.get("period") in PERIODS else MONTH
-    workout_filter = parse_workout_filter(parameters, zone)
-    until = replace(
-        workout_filter,
-        start_from=None,
-        start_before=local_midnight_utc(last_day + timedelta(days=1), zone),
-    )
+    workout_filter = parse_workout_filter(parameters, zone, visible_account_ids)
+    until = until_end_of(workout_filter, last_day, zone)
     return AnalysisRequest(
         tab, grouping, min(first_day, last_day), last_day, until, dict(parameters)
     )

@@ -12,6 +12,7 @@ from move.analysis.hr_max import tanaka_hr_max
 from move.db.models import Account, AthleteProfile, Workout
 from move.db.queries.profiles import ProfileSuggestions, list_profiles, profile_suggestions
 from move.db.queries.sync_runs import recent_runs
+from move.db.queries.users import user_choices
 from move.web.forms import SEXES, FormResult
 from move.web.templating import templates
 
@@ -40,7 +41,17 @@ def profile_row(profile: AthleteProfile) -> ProfileRow:
 
 def default_account_form(account: Account) -> FormResult:
     """The account form filled with the current values (never the session key)."""
-    return FormResult(values={"display_name": account.display_name, "is_active": account.is_active})
+    values = {"display_name": account.display_name, "is_active": account.is_active}
+    return FormResult(values={**values, "user_id": account.user_id})
+
+
+def owner_choices(request: Request, session: Session) -> list[tuple[int, str]] | None:
+    """The users the admin can give an account to; None hides the choice from other users.
+
+    Only decides what the form shows: saving an owner checks the viewer again.
+    """
+    is_admin = request.session.get("user_id") is None  # as in move.web.viewer
+    return user_choices(session) if is_admin else None
 
 
 def default_profile_form(suggestions: ProfileSuggestions) -> FormResult:
@@ -60,6 +71,7 @@ def workout_count(session: Session, account_id: int) -> int:
 
 
 def account_page_context(
+    request: Request,
     session: Session,
     account: Account,
     account_form: FormResult | None,
@@ -75,6 +87,7 @@ def account_page_context(
         "suggestions": suggestions,
         "runs": recent_runs(session, account.id),
         "workout_count": workout_count(session, account.id),
+        "owners": owner_choices(request, session),
     }
 
 
@@ -86,7 +99,7 @@ def render_account_page(
     profile_form: FormResult | None = None,
 ) -> HTMLResponse:
     """Render the account page; a form with errors gives status 422."""
-    context = account_page_context(session, account, account_form, profile_form)
+    context = account_page_context(request, session, account, account_form, profile_form)
     forms = (account_form, profile_form)
     has_errors = any(form is not None and form.errors for form in forms)
     status_code = HTTP_UNPROCESSABLE if has_errors else HTTP_OK

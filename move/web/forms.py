@@ -96,6 +96,16 @@ def clean_session_key(raw: str) -> str:
     return key
 
 
+def parse_owner(form: Mapping[str, str], owner_ids: set[int]) -> tuple[int | None, str | None]:
+    """The chosen owner of an account: a user id, or None for the admin; with an error."""
+    owner = form.get("owner", "")
+    if not owner:
+        return None, None
+    if owner.isdigit() and int(owner) in owner_ids:
+        return int(owner), None
+    return None, "Kies een bestaande gebruiker."
+
+
 def parse_account_form(form: Mapping[str, str], is_new: bool) -> FormResult:
     """Check an account form; a new account needs a session key, an edit may keep the old one."""
     result = FormResult()

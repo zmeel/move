@@ -22,8 +22,13 @@ DEFAULT_SORT = "date"
 
 @dataclass(frozen=True)
 class WorkoutFilter:
-    """What the list shows; times are UTC, the end is exclusive."""
+    """What the list shows; times are UTC, the end is exclusive.
 
+    `visible_account_ids` are the accounts the viewer may see (None: all). The web app always
+    fills it in from the logged-in viewer; `account_id` is the account chosen in the filter.
+    """
+
+    visible_account_ids: frozenset[int] | None = None
     account_id: int | None = None
     sport_code: str | None = None
     start_from: datetime | None = None
@@ -63,6 +68,8 @@ class WorkoutPage:
 
 def apply_filter(query: Select, workout_filter: WorkoutFilter) -> Select:
     """Restrict a query on workouts (joined with sport_types) to the filter."""
+    if workout_filter.visible_account_ids is not None:
+        query = query.where(Workout.account_id.in_(workout_filter.visible_account_ids))
     if workout_filter.account_id is not None:
         query = query.where(Workout.account_id == workout_filter.account_id)
     if workout_filter.sport_code is not None:

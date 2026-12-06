@@ -5,6 +5,7 @@ the lines also take the visible area (bbox=west,south,east,north) and the zoom l
 """
 
 from dataclasses import asdict
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request
 
@@ -15,27 +16,30 @@ from move.geo.heatmap import HeatSegment, heatmap_segments
 from move.geo.overlap import map_summary
 from move.geo.route_lines import RouteLine, route_lines
 from move.web.api import map_schemas as schemas
-from move.web.auth import require_admin
 from move.web.dependencies import DatabaseSession
 from move.web.routes.workouts import display_zone
+from move.web.viewer import VisibleAccounts, current_viewer
 from move.web.workout_filters import parse_workout_filter
 
 DEFAULT_ZOOM = 12
 BBOX_HELP = "Visible area as west,south,east,north in degrees; without it, the whole world."
 ZOOM_HELP = "Leaflet zoom level; the heatmap cells grow as it gets smaller."
 
-router = APIRouter(prefix="/api/map", tags=["map"], dependencies=[Depends(require_admin)])
+router = APIRouter(prefix="/api/map", tags=["map"], dependencies=[Depends(current_viewer)])
 
 
-def map_filter(request: Request) -> WorkoutFilter:
-    """The workout filter from the query string, as on /workouts."""
-    return parse_workout_filter(dict(request.query_params), display_zone())
+def map_filter(request: Request, visible: VisibleAccounts) -> WorkoutFilter:
+    """Dependency: the workout filter from the query string, as on /workouts."""
+    return parse_workout_filter(dict(request.query_params), display_zone(), visible)
+
+
+MapFilter = Annotated[WorkoutFilter, Depends(map_filter)]
 
 
 @router.get("/summary")
-def summary(request: Request, session: DatabaseSession) -> schemas.MapSummaryResponse:
+def summary(workout_filter: MapFilter, session: DatabaseSession) -> schemas.MapSummaryResponse:
     """Number of routes, their bounds, and whether two or more come within 25 m."""
-    result = map_summary(session, map_filter(request))
+    result = map_summary(session, workout_filter)
     bounds = schemas.MapBounds(**asdict(result.bounds)) if result.bounds else None
     return schemas.MapSummaryResponse(
         route_count=result.route_count, overlapping=result.overlapping, bounds=bounds
@@ -51,13 +55,13 @@ def segment_row(segment: HeatSegment) -> schemas.SegmentRow:
 
 @router.get("/heatmap")
 def heatmap(
-    request: Request,
+    workout_filter: MapFilter,
     session: DatabaseSession,
     bbox: str | None = Query(None, description=BBOX_HELP),
     zoom: int = Query(DEFAULT_ZOOM, ge=MIN_ZOOM, le=MAX_ZOOM, description=ZOOM_HELP),
 ) -> schemas.HeatmapResponse:
     """Per step between neighbouring grid cells the number of different workouts (PostGIS)."""
-    result = heatmap_segments(session, map_filter(request), parse_bounding_box(bbox), zoom)
+    result = heatmap_segments(session, workout_filter, parse_bounding_box(bbox), zoom)
     segments = [segment_row(segment) for segment in result.segments]
     return schemas.HeatmapResponse(
         cell_size_m=result.cell_size_m, max_workouts=result.max_workouts, segments=segments
@@ -80,12 +84,12 @@ def feature_from(line: RouteLine) -> schemas.RouteLineFeature:
 
 @router.get("/routes")
 def routes(
-    request: Request,
+    workout_filter: MapFilter,
     session: DatabaseSession,
     bbox: str | None = Query(None, description=BBOX_HELP),
     zoom: int = Query(DEFAULT_ZOOM, ge=MIN_ZOOM, le=MAX_ZOOM, description=ZOOM_HELP),
 ) -> schemas.RouteLineCollection:
     """The newest routes in the area as separate lines (at most 500), simplified for the zoom."""
-    result = route_lines(session, map_filter(request), parse_bounding_box(bbox), zoom)
+    result = route_lines(session, workout_filter, parse_bounding_box(bbox), zoom)
     features = [feature_from(line) for line in result.lines]
     return schemas.RouteLineCollection(features=features, truncated=result.truncated)

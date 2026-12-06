@@ -37,10 +37,13 @@ def day_after(day: date | None) -> date | None:
     return None if day is None else day + timedelta(days=1)
 
 
-def parse_workout_filter(parameters: Mapping[str, str], zone: ZoneInfo) -> WorkoutFilter:
-    """Build the list filter; 'to' includes the whole local day."""
+def parse_workout_filter(
+    parameters: Mapping[str, str], zone: ZoneInfo, visible_account_ids: frozenset[int] | None
+) -> WorkoutFilter:
+    """Build the list filter within the viewer's accounts; 'to' includes the whole local day."""
     sort = parameters.get("sort", DEFAULT_SORT)
     return WorkoutFilter(
+        visible_account_ids=visible_account_ids,
         account_id=positive_int_or_none(parameters.get("account")),
         sport_code=parameters.get("sport") or None,
         start_from=local_midnight_utc(date_or_none(parameters.get("from")), zone),

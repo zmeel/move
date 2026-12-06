@@ -13,13 +13,13 @@ MARCH = {"from": "2026-03-02", "to": "2026-03-08"}  # Monday to Sunday
 
 
 def test_request_defaults_to_volume_per_month_over_the_last_365_days() -> None:
-    request = parse_analysis_request({"tab": "nonsense"}, ZONE, date(2026, 12, 5))
+    request = parse_analysis_request({"tab": "nonsense"}, ZONE, date(2026, 12, 5), None)
     assert (request.tab, request.grouping) == ("volume", "month")
     assert request.first_day == date(2025, 12, 6) and request.last_day == date(2026, 12, 5)
 
 
 def test_request_selects_everything_up_to_local_midnight_after_the_period() -> None:
-    request = parse_analysis_request({**MARCH, "period": "week"}, ZONE, date(2026, 12, 5))
+    request = parse_analysis_request({**MARCH, "period": "week"}, ZONE, date(2026, 12, 5), None)
     assert request.until_filter.start_from is None
     # 9 March 00:00 in Amsterdam (CET, UTC+1) is 8 March 23:00 UTC.
     assert request.until_filter.start_before == datetime(2026, 3, 8, 23, tzinfo=UTC)

@@ -93,11 +93,13 @@ def analysis_workouts(
     return [workout_from(row, zone) for row in session.execute(query)]
 
 
-def resting_heart_rates(session: Session, account_id: int | None) -> list[tuple[date, int]]:
-    """Resting heart rate per profile start date, for the trend in SPEC 8.5."""
+def resting_heart_rates(session: Session, workout_filter: WorkoutFilter) -> list[tuple[date, int]]:
+    """Resting heart rate per profile start date of the filter's accounts (SPEC 8.5 trend)."""
     query = select(AthleteProfile.valid_from, AthleteProfile.hr_rest).where(
         AthleteProfile.hr_rest.is_not(None)
     )
-    if account_id is not None:
-        query = query.where(AthleteProfile.account_id == account_id)
+    if workout_filter.visible_account_ids is not None:
+        query = query.where(AthleteProfile.account_id.in_(workout_filter.visible_account_ids))
+    if workout_filter.account_id is not None:
+        query = query.where(AthleteProfile.account_id == workout_filter.account_id)
     return [(row.valid_from, row.hr_rest) for row in session.execute(query.order_by("valid_from"))]

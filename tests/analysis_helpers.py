@@ -47,5 +47,5 @@ def tab_inputs(
     workouts: list[AnalysisWorkout], parameters: dict[str, str], resting=()
 ) -> TabInputs:
     """Inputs for a tab builder; `parameters` as in the URL (from, to, period, tab)."""
-    request = parse_analysis_request(parameters, ZONE, date(2026, 12, 5))
+    request = parse_analysis_request(parameters, ZONE, date(2026, 12, 5), None)
     return TabInputs(workouts, request, AnalysisSettings(), list(resting))

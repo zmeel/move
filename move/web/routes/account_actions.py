@@ -12,14 +12,15 @@ from move.importer.runner import build_client
 from move.security.encryption import EncryptionKeyError, SecretUnreadableError
 from move.sportstracker.errors import AuthenticationError, SportsTrackerError
 from move.web.account_page import render_account_page
-from move.web.auth import flash, require_admin, verify_csrf
+from move.web.auth import flash, verify_csrf
 from move.web.dependencies import DatabaseSession, ExistingAccount, FormFields
 from move.web.forms import parse_profile_form
+from move.web.viewer import current_viewer
 
 HTTP_SEE_OTHER = 303
 
 router = APIRouter(
-    prefix="/accounts/{account_id}", dependencies=[Depends(require_admin), Depends(verify_csrf)]
+    prefix="/accounts/{account_id}", dependencies=[Depends(current_viewer), Depends(verify_csrf)]
 )
 
 

@@ -5,6 +5,9 @@
 {% set result = {"errors": errors} %}
 {% if errors %}<p class="flash flash-error">Niet opgeslagen: controleer de velden hieronder.</p>{% endif %}
 
+{% include "_users.html" %}
+{% set result = {"errors": errors} %}
+
 <h2>Hartslagzones</h2>
 <p class="muted">Vijf zones tussen zes grenzen. Standaard 50–60–70–80–90–100 % van je HRmax.
   Met Karvonen zijn de grenzen een percentage van je hartslagreserve (HRmax − rusthartslag);

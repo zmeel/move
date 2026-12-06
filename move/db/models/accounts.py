@@ -14,13 +14,19 @@ SEXES = ("male", "female")
 
 
 class Account(Base):
-    """A Sports Tracker account whose workouts Move imports. Secrets are stored encrypted."""
+    """A Sports Tracker account whose workouts Move imports. Secrets are stored encrypted.
+
+    `user_id` is the user the account belongs to; NULL means it belongs to the admin.
+    """
 
     __tablename__ = "accounts"
     __table_args__ = (allowed_values("auth_method", AUTH_METHODS),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     display_name: Mapped[str] = mapped_column(String(100), unique=True)
+    user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"), index=True
+    )
     auth_method: Mapped[str] = mapped_column(String(20), server_default="session_key")
     username: Mapped[str | None] = mapped_column(String(255))
     encrypted_session_key: Mapped[bytes | None] = mapped_column(LargeBinary)

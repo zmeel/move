@@ -89,3 +89,8 @@ def birth_year_of(session: Session, account_id: int) -> int | None:
 def metrics_of(session: Session, workout_id: int) -> WorkoutMetrics | None:
     """The derived values Move calculated for the workout, if the worker has done so."""
     return session.get(WorkoutMetrics, workout_id)
+
+
+def workout_account_id(session: Session, workout_id: int) -> int | None:
+    """The account a workout belongs to, or None when the workout does not exist."""
+    return session.scalar(select(Workout.account_id).where(Workout.id == workout_id))

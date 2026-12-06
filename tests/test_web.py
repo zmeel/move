@@ -52,9 +52,10 @@ def test_wrong_password_is_refused() -> None:
     assert "Onjuiste naam of wachtwoord" in response.text
 
 
+@pytest.mark.integration
 @pytest.mark.usefixtures("configured")
-def test_correct_login_opens_the_requested_page() -> None:
-    client = client_for()
+def test_correct_login_opens_the_requested_page(session: Session) -> None:
+    client = client_for(session)
     response = log_in(client, next_path="/accounts/new")
     assert response.status_code == 303
     assert response.headers["location"] == "/accounts/new"
@@ -73,7 +74,7 @@ def test_form_without_csrf_token_is_refused() -> None:
 def test_logout_ends_the_session() -> None:
     client = client_for()
     log_in(client)
-    client.post("/logout", data={"csrf_token": csrf_from(client, "/accounts/new")})
+    client.post("/logout", data={"csrf_token": csrf_from(client, "/login")})
     assert client.get("/accounts", follow_redirects=False).status_code == 303
 
 

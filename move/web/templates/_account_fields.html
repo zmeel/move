@@ -8,6 +8,17 @@
   {% with field = 'session_key' %}{% include "_field_error.html" %}{% endwith %}
 </label>
 {% include "_session_key_help.html" %}
+{% if owners is not none %}
+<label>Van wie
+  <select name="owner">
+    <option value="">Beheerder (jij)</option>
+    {% for user_id, username in owners %}
+    <option value="{{ user_id }}" {% if result.values.get('user_id') == user_id %}selected{% endif %}>{{ username }}</option>
+    {% endfor %}
+  </select>
+  {% with field = 'owner' %}{% include "_field_error.html" %}{% endwith %}
+</label>
+{% endif %}
 <label class="checkbox">
   <input type="checkbox" name="is_active" {% if result.values.get('is_active') %}checked{% endif %}>
   Actief: automatisch synchroniseren

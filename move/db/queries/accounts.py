@@ -31,9 +31,11 @@ def display_name_taken(session: Session, display_name: str, except_id: int | Non
     return session.scalar(query) is not None
 
 
-def create_account(session: Session, display_name: str, session_key: str) -> Account:
-    """Add an account; the session key is stored encrypted."""
-    account = Account(display_name=display_name, auth_method="session_key")
+def create_account(
+    session: Session, display_name: str, session_key: str, user_id: int | None = None
+) -> Account:
+    """Add an account of a user (None: the admin); the session key is stored encrypted."""
+    account = Account(display_name=display_name, auth_method="session_key", user_id=user_id)
     account.encrypted_session_key = encrypt_secret(session_key)
     session.add(account)
     session.flush()
@@ -49,6 +51,12 @@ def update_account(
     if session_key:
         account.encrypted_session_key = encrypt_secret(session_key)
         account.needs_new_key = False
+    session.flush()
+
+
+def set_account_owner(session: Session, account: Account, user_id: int | None) -> None:
+    """Give the account to a user (None: the admin)."""
+    account.user_id = user_id
     session.flush()
 
 
@@ -83,14 +91,19 @@ def last_run_of(session: Session, account_id: int) -> SyncRun | None:
     return session.scalar(query.order_by(SyncRun.started_at.desc(), SyncRun.id.desc()).limit(1))
 
 
-def account_overviews(session: Session) -> list[AccountOverview]:
-    """Return every account with its number of workouts and its last run, by name."""
+def account_overviews(
+    session: Session, account_ids: frozenset[int] | None
+) -> list[AccountOverview]:
+    """The accounts (None: all) with their number of workouts and last run, by name."""
     count_query = select(Workout.account_id, func.count().label("workouts"))
     counts = {
         row.account_id: row.workouts
         for row in session.execute(count_query.group_by(Workout.account_id))
     }
-    accounts = session.scalars(select(Account).order_by(Account.display_name))
+    query = select(Account).order_by(Account.display_name)
+    if account_ids is not None:
+        query = query.where(Account.id.in_(account_ids))
+    accounts = session.scalars(query)
     return [
         AccountOverview(account, counts.get(account.id, 0), last_run_of(session, account.id))
         for account in accounts

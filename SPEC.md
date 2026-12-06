@@ -92,13 +92,18 @@ De API is **niet officieel gedocumenteerd**. Fase 0 heeft hem verkend: de detail
 
 ### Toegang tot de app
 
-De app zelf is beveiligd met één beheerdersaccount: gebruikersnaam en wachtwoord-hash uit `.env`, sessie-cookie, CSRF-bescherming op formulieren.
+De app zelf is beveiligd met inloggen, een sessie-cookie en CSRF-bescherming op formulieren.
+
+- **Beheerder**: gebruikersnaam en wachtwoord-hash uit `.env`. De beheerder ziet en beheert alles: alle accounts, de instellingen en de gebruikers.
+- **Gebruikers** (tabel `users`): de beheerder maakt ze aan met een tijdelijk wachtwoord; bij de eerste keer inloggen kiest de gebruiker een eigen wachtwoord. Een gebruiker beheert alleen de eigen Sports Tracker-accounts (`accounts.user_id`) en ziet alleen de workouts, kaart en analyses daarvan. De beheerder kan per gebruiker *Mag alles zien* aanvinken: dan ziet de gebruiker ook de workouts van anderen, maar niet hun accounts.
+- Wat een gebruiker niet mag zien, bestaat voor hem niet: de app antwoordt 404.
 
 ## 7. Datamodel (richtlijn)
 
 Ontwerp het definitieve schema zelf, maar dek minimaal het volgende af. Gebruik `timestamptz` (UTC) voor alle tijden en SI-eenheden (m, s, m/s, J of kcal, bpm) voor alle meetwaarden, en zet de eenheid in de kolomnaam (bijvoorbeeld `distance_m`, `duration_s`).
 
-- **`accounts`**: naam, inlogmethode, versleutelde geheimen, `last_synced_at`, actief (ja/nee).
+- **`users`**: gebruikersnaam (kleine letters, uniek), wachtwoord-hash (scrypt), `can_see_all`, `must_change_password`.
+- **`accounts`**: naam, eigenaar (`user_id`; leeg is de beheerder), inlogmethode, versleutelde geheimen, `last_synced_at`, actief (ja/nee).
 - **`athlete_profiles`**: `account_id`, `valid_from`, geslacht, geboortejaar, gewicht, `hr_max`, `hr_rest`, `ftp_w` (optioneel).
 - **`sport_types`**: code, Nederlandse naam, `has_gps`, `counts_as_strength` (krachttraining standaard ja, pilates standaard ja, instelbaar), `default_met`.
 - **`activity_types`**: `activity_id` (Sports Tracker), naam, verwachte `fit_sport` en `fit_sub_sport` (ter controle), `sport_type_id`. Meerdere activiteiten kunnen naar één sport wijzen (alles buiten de vijf sporten naar `other`).
