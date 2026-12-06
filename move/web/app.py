@@ -27,6 +27,7 @@ from move.web.routes import (
     map,
     password,
     settings,
+    spinning,
     users,
     workouts,
 )
@@ -52,6 +53,7 @@ ROUTERS = (
     analyses.router,
     analyses_api.router,
     competition.router,
+    spinning.router,
     settings.router,
     settings.form_router,
     users.router,

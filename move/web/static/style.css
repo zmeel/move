@@ -749,3 +749,20 @@ nav.tabs a.active {
     transition: none;
   }
 }
+
+/* Spinning */
+.spinning .chart-tall {
+  height: 22rem;
+}
+
+.comparison th[scope="row"] {
+  text-align: left;
+  font-weight: 600;
+}
+
+.comparison .explanation {
+  display: block;
+  max-width: 28rem;
+  font-size: 0.8rem;
+  font-weight: 400;
+}
