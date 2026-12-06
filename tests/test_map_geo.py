@@ -1,16 +1,20 @@
 """Heatmap, overlap detection and route lines in PostGIS, on synthetic straight routes."""
 
+from math import cos, hypot, radians
+
 import pytest
 from sqlalchemy.orm import Session
 
 from move.db.queries.workout_list import WorkoutFilter
 from move.geo import route_lines as route_lines_module
 from move.geo.bounds import WHOLE_WORLD, BoundingBox
-from move.geo.heatmap import heatmap_cells
+from move.geo.heatmap import HeatSegment, heatmap_segments
 from move.geo.overlap import map_summary, routes_overlap
 from move.geo.route_lines import route_lines
 from tests.geo_helpers import (
     CYCLING_ACTIVITY_ID,
+    METRES_PER_DEGREE_LATITUDE,
+    ORIGIN_LATITUDE,
     add_route_workout,
     east_line,
     new_account,
@@ -30,17 +34,58 @@ def box_around_origin(size_m: float = 2000) -> BoundingBox:
     return BoundingBox(west, south, east, north)
 
 
-def test_heatmap_counts_each_workout_once_per_cell(session: Session) -> None:
-    """A dense walk (201 points) and a sparse one (2 points) on the same 200 m: 2 per cell."""
+def test_heatmap_counts_each_workout_once_per_segment(session: Session) -> None:
+    """A dense walk (201 points) and a sparse one (2 points) on the same 200 m: 2 per segment."""
     account_id = new_account(session)
     add_route_workout(session, account_id, east_line(200, steps=200), day=1)
     add_route_workout(session, account_id, east_line(200, steps=1), day=2)
-    heatmap = heatmap_cells(session, ALL, box_around_origin(), CLOSEST_ZOOM)
+    heatmap = heatmap_segments(session, ALL, box_around_origin(), CLOSEST_ZOOM)
     assert heatmap.cell_size_m == 10.0
-    # 200 m / 10 m = 20 cell lengths, so 21 cells, give or take one for rounding at the ends
-    assert 20 <= len(heatmap.cells) <= 22
-    assert {cell.workout_count for cell in heatmap.cells} == {2}
+    # 200 m / 10 m = 20 cell lengths, so 20 steps, give or take one for rounding at the ends
+    assert 19 <= len(heatmap.segments) <= 21
+    assert {segment.workout_count for segment in heatmap.segments} == {2}
     assert heatmap.max_workouts == 2
+
+
+def test_a_walk_there_and_back_counts_once(session: Session) -> None:
+    there, back = position(0, 0), position(200, 0)
+    route = (
+        f"SRID=4326;LINESTRING({there[0]} {there[1]}, {back[0]} {back[1]}, {there[0]} {there[1]})"
+    )
+    add_route_workout(session, new_account(session), route, day=1)
+    heatmap = heatmap_segments(session, ALL, box_around_origin(), CLOSEST_ZOOM)
+    assert heatmap.segments and heatmap.max_workouts == 1
+
+
+def test_segments_follow_the_route_instead_of_the_grid(session: Session) -> None:
+    """Cells are drawn at the average position of the route in them: the line stays straight."""
+    add_route_workout(session, new_account(session), east_line(200, north_m=3), day=1)
+    heatmap = heatmap_segments(session, ALL, box_around_origin(), CLOSEST_ZOOM)
+    route_latitude = position(0, 3)[1]
+    for segment in heatmap.segments:
+        assert segment.start_latitude == pytest.approx(route_latitude, abs=1e-7)  # about 1 cm
+        assert segment.end_latitude == pytest.approx(route_latitude, abs=1e-7)
+
+
+def segment_length_m(segment: HeatSegment) -> float:
+    """Approximate length on the ground; fine for segments of a few metres near the origin."""
+    north_m = (segment.end_latitude - segment.start_latitude) * METRES_PER_DEGREE_LATITUDE
+    east_degrees = segment.end_longitude - segment.start_longitude
+    east_m = east_degrees * METRES_PER_DEGREE_LATITUDE * cos(radians(ORIGIN_LATITUDE))
+    return hypot(north_m, east_m)
+
+
+def test_parts_of_a_clipped_route_are_not_joined(session: Session) -> None:
+    """A route that leaves the area and comes back is two parts; no line jumps between them."""
+    out_and_back = [position(0, 0), position(0, 500), position(100, 500), position(100, 0)]
+    points = ", ".join(f"{lon} {lat}" for lon, lat in out_and_back)
+    add_route_workout(session, new_account(session), f"SRID=4326;LINESTRING({points})", day=1)
+    west, south = position(-50, -50)
+    east, north = position(150, 200)
+    area = BoundingBox(west, south, east, north)
+    heatmap = heatmap_segments(session, ALL, area, CLOSEST_ZOOM)
+    assert heatmap.segments
+    assert max(segment_length_m(segment) for segment in heatmap.segments) < 20  # 2 cells
 
 
 def test_heatmap_area_and_filter_select_the_routes(session: Session) -> None:
@@ -51,13 +96,14 @@ def test_heatmap_area_and_filter_select_the_routes(session: Session) -> None:
     )
     west, south = position(-50, 900)
     east, north = position(250, 1100)
-    around_ride = heatmap_cells(session, ALL, BoundingBox(west, south, east, north), CLOSEST_ZOOM)
-    assert around_ride.cells and all(
-        cell.latitude > position(0, 900)[1] for cell in around_ride.cells
-    )
+    area = BoundingBox(west, south, east, north)
+    around_ride = heatmap_segments(session, ALL, area, CLOSEST_ZOOM)
+    ride_latitude = position(0, 900)[1]
+    assert around_ride.segments
+    assert all(segment.start_latitude > ride_latitude for segment in around_ride.segments)
     walks = WorkoutFilter(sport_code="walking")
-    walks_only = heatmap_cells(session, walks, box_around_origin(), CLOSEST_ZOOM)
-    assert all(cell.latitude < position(0, 500)[1] for cell in walks_only.cells)
+    walks_only = heatmap_segments(session, walks, box_around_origin(), CLOSEST_ZOOM)
+    assert all(segment.start_latitude < position(0, 500)[1] for segment in walks_only.segments)
 
 
 def test_routes_within_25_m_overlap_and_routes_further_apart_do_not(session: Session) -> None:

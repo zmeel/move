@@ -11,8 +11,8 @@ from math import cos, radians
 WEB_MERCATOR_SRID = 3857
 EQUATOR_PIXEL_SIZE_M = 156_543.033_92  # Earth circumference (40 075 016.686 m) / 256 pixels
 MIN_CELL_SIZE_M = 10.0  # SPEC section 9: a grid of about 10 m
-# Cells of 4 pixels: the map page draws a dot per cell, and touching dots form a thin glowing
-# line (see glow_layer.js).
+# Cells of 4 pixels: the heatmap counts steps between neighbouring cells, and small cells let
+# the drawn lines follow bends closely (see move/geo/heatmap.py).
 HEAT_CELL_PIXELS = 4
 MIN_ZOOM = 0
 MAX_ZOOM = 18

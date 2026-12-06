@@ -22,12 +22,16 @@ class MapSummaryResponse(BaseModel):
     bounds: MapBounds | None
 
 
+# start latitude, start longitude, end latitude, end longitude, number of different workouts
+SegmentRow = tuple[float, float, float, float, int]
+
+
 class HeatmapResponse(BaseModel):
-    """Cells as [latitude, longitude, number of different workouts]; only cells with workouts."""
+    """Lines between neighbouring grid cells, with the number of different workouts on each."""
 
     cell_size_m: float
     max_workouts: int
-    cells: list[tuple[float, float, int]]
+    segments: list[SegmentRow]
 
 
 class RouteLineProperties(BaseModel):

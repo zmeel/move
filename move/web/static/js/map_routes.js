@@ -4,13 +4,12 @@
 "use strict";
 
 const ROUTE_OPACITY = 0.85;
-const ROUTE_WEIGHT_CLOSE_PX = 3; // at DETAIL_ZOOM and closer
-const ROUTE_WEIGHT_STEP_PX = 0.75; // thicker per zoom level further out
-const ROUTE_WEIGHT_MAX_PX = 7;
+// The line width at DETAIL_ZOOM and closer comes from the slider; further out lines get thicker.
+const ROUTE_WEIGHT_STEP_PX = 0.75; // per zoom level further out
+const ROUTE_WEIGHT_EXTRA_MAX_PX = 4;
 const DETAIL_ZOOM = 15;
 const SPORT_COLOR_ZOOM = 14; // further out every route gets the colour of its sport
 const ROUTE_COLORS = ["#1f77b4", "#d62728", "#2ca02c", "#9467bd", "#ff7f0e", "#17becf", "#8c564b", "#e377c2"];
-
 
 function formatStart(isoTime) {
   const timeZone = document.getElementById("overview-map").dataset.timezone;
@@ -29,9 +28,9 @@ function routePopup(properties) {
   return popup;
 }
 
-function routeWeight(zoom) {
+function routeWeight(zoom, closeWidth) {
   const extra = Math.max(0, DETAIL_ZOOM - zoom) * ROUTE_WEIGHT_STEP_PX;
-  return Math.min(ROUTE_WEIGHT_CLOSE_PX + extra, ROUTE_WEIGHT_MAX_PX);
+  return closeWidth + Math.min(extra, ROUTE_WEIGHT_EXTRA_MAX_PX);
 }
 
 function sportColors() {
@@ -46,9 +45,10 @@ function routeColor(feature, zoom) {
   return colors[feature.properties.sport_code] || colors.other;
 }
 
-function routeLayer(collection, zoom) {
+function routeLayer(collection, zoom, closeWidth) {
+  const weight = routeWeight(zoom, closeWidth);
   return L.geoJSON(collection, {
-    style: (feature) => ({ weight: routeWeight(zoom), opacity: ROUTE_OPACITY, color: routeColor(feature, zoom) }),
+    style: (feature) => ({ weight, opacity: ROUTE_OPACITY, color: routeColor(feature, zoom) }),
     onEachFeature: (feature, layer) => layer.bindPopup(() => routePopup(feature.properties)),
   });
 }

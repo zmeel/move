@@ -125,7 +125,9 @@ Onder *Berekend door Move* staan de eigen berekeningen: waar de intensiteit vand
 
 *Kaart* toont de routes van alle workouts met GPS. Filter op account, sport en periode; het gebied kies je door te schuiven en te zoomen. Overlappen twee of meer routes elkaar (binnen 25 m), dan opent de kaart met een **heatmap**, anders met **losse routes**. Je kunt altijd wisselen.
 
-De heatmap tekent de routes als gloeiende lijnen op een donkere kaart. De kleur is het aantal **verschillende workouts** dat door een vak van de kaart gaat, niet het aantal meetpunten: donkerrood voor een route die je één keer deed, via rood naar fel oranje voor de drukste route in beeld. Een langzame wandeling maakt een plek dus niet heter dan een snelle fietsrit. Ingezoomd is een vak 10 m; verder uitgezoomd worden de vakken groter. Onder de kaart staat hoe groot een vak is en hoeveel workouts het drukste vak heeft. De heatmap zoomt tot niveau 16, losse routes tot 17.
+De heatmap tekent de routes als gloeiende lijnen op een donkere kaart. De kleur is het aantal **verschillende workouts** dat over een stukje van de kaart gaat, niet het aantal meetpunten: donkerrood voor een route die je één keer deed, via rood naar fel oranje voor de drukste route in beeld. Een langzame wandeling maakt een plek dus niet heter dan een snelle fietsrit. De database telt per stap tussen twee aangrenzende vakken; ingezoomd is een vak 10 m, verder uitgezoomd worden de vakken groter. Onder de kaart staat hoe groot een vak is en hoeveel workouts de drukste plek heeft.
+
+Met het schuifje **Lijndikte** naast de weergave kies je hoe dik de lijnen zijn, apart voor de heatmap (1–6 px, standaard 2) en voor losse routes (1–8 px, standaard 3). Je browser onthoudt de keuze.
 
 In de weergave *Losse routes* worden de lijnen dikker naarmate je verder uitzoomt. Onder zoomniveau 14 krijgt elke route de kleur van zijn sport (dezelfde kleuren als in de analyses), met een legenda onder de kaart; ingezoomd heeft elke route een eigen kleur. Klik op een route om naar de workout te gaan. Staan er meer dan 500 routes in beeld, dan toont Move alleen de nieuwste 500 als lijn.
 

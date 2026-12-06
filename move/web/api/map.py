@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from move.db.queries.workout_list import WorkoutFilter
 from move.geo.bounds import parse_bounding_box
 from move.geo.grid import MAX_ZOOM, MIN_ZOOM
-from move.geo.heatmap import heatmap_cells
+from move.geo.heatmap import HeatSegment, heatmap_segments
 from move.geo.overlap import map_summary
 from move.geo.route_lines import RouteLine, route_lines
 from move.web.api import map_schemas as schemas
@@ -42,6 +42,13 @@ def summary(request: Request, session: DatabaseSession) -> schemas.MapSummaryRes
     )
 
 
+def segment_row(segment: HeatSegment) -> schemas.SegmentRow:
+    """A heatmap segment as a compact list: start, end and number of workouts."""
+    start = (segment.start_latitude, segment.start_longitude)
+    end = (segment.end_latitude, segment.end_longitude)
+    return (*start, *end, segment.workout_count)
+
+
 @router.get("/heatmap")
 def heatmap(
     request: Request,
@@ -49,11 +56,11 @@ def heatmap(
     bbox: str | None = Query(None, description=BBOX_HELP),
     zoom: int = Query(DEFAULT_ZOOM, ge=MIN_ZOOM, le=MAX_ZOOM, description=ZOOM_HELP),
 ) -> schemas.HeatmapResponse:
-    """Per grid cell the number of different workouts, computed in PostGIS."""
-    result = heatmap_cells(session, map_filter(request), parse_bounding_box(bbox), zoom)
-    cells = [(cell.latitude, cell.longitude, cell.workout_count) for cell in result.cells]
+    """Per step between neighbouring grid cells the number of different workouts (PostGIS)."""
+    result = heatmap_segments(session, map_filter(request), parse_bounding_box(bbox), zoom)
+    segments = [segment_row(segment) for segment in result.segments]
     return schemas.HeatmapResponse(
-        cell_size_m=result.cell_size_m, max_workouts=result.max_workouts, cells=cells
+        cell_size_m=result.cell_size_m, max_workouts=result.max_workouts, segments=segments
     )
 
 
