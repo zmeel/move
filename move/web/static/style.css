@@ -567,3 +567,22 @@ nav.tabs a.active {
   height: 0.35rem;
   border-radius: 2px;
 }
+
+/* Competition */
+.competition .chart {
+  height: 16rem;
+}
+
+.competition .chart-tall {
+  height: 26rem;
+}
+
+.chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
+  gap: 0.75rem;
+}
+
+.standings td:first-child {
+  font-weight: 600;
+}

@@ -19,6 +19,10 @@
       <a href="/workouts">Workouts</a>
       <a href="/map">Kaart</a>
       <a href="/analyses">Analyses</a>
+      {% set viewer = viewer_of(request) %}
+      {% if viewer and viewer.can_see_all %}
+      <a href="/competition">Competitie</a>
+      {% endif %}
       <a href="/accounts">Accounts</a>
       {% if request.session.get('user_id') is none %}
       <a href="/settings">Instellingen</a>
