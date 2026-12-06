@@ -1,6 +1,7 @@
 """The web app: login, CSRF protection and the health check."""
 
 from collections.abc import Iterator
+from hashlib import sha256
 
 import pytest
 from fastapi.testclient import TestClient
@@ -10,6 +11,7 @@ from sqlalchemy.orm import Session
 from move.db.session import get_session
 from move.web.app import create_app
 from move.web.auth import safe_next_path
+from move.web.templating import STATIC_DIR, STATIC_FINGERPRINT_LENGTH
 from tests.conftest import latest_revision
 from tests.web_helpers import client_for, csrf_from, log_in
 
@@ -106,3 +108,12 @@ def test_static_files_are_revalidated_so_a_new_version_shows_at_once() -> None:
     assert response.status_code == 200 and response.headers["cache-control"] == "no-cache"
     unchanged = client.get("/static/style.css", headers={"if-none-match": response.headers["etag"]})
     assert unchanged.status_code == 304
+
+
+@pytest.mark.usefixtures("configured")
+def test_pages_link_static_files_with_a_fingerprint_of_their_content() -> None:
+    """A changed style.css gets a new URL, so browsers cannot keep using an old copy."""
+    content = (STATIC_DIR / "style.css").read_bytes()
+    fingerprint = sha256(content).hexdigest()[:STATIC_FINGERPRINT_LENGTH]
+    page = client_for().get("/login").text
+    assert f"/static/style.css?v={fingerprint}" in page
