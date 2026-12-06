@@ -38,6 +38,7 @@ def test_map_page_has_filters_view_switch_and_glow_layer(client: TestClient) -> 
 
 def test_map_page_has_line_width_sliders_for_both_views(client: TestClient) -> None:
     page = client.get("/map").text
+    assert 'class="full-screen"' in page and 'class="map-sidebar"' in page
     assert 'id="line-width-heatmap"' in page and 'id="line-width-lines"' in page
     assert "map_line_widths.js" in page
 

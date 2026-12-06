@@ -9,30 +9,37 @@
   <script src="{{ url_for('static', path='js/map_line_widths.js') }}" defer></script>
   <script src="{{ url_for('static', path='js/map_page.js') }}" defer></script>
 {% endblock %}
+{% block body_class %}full-screen{% endblock %}
 {% block content %}
-<h1>Kaart</h1>
-<form id="map-filters" method="get" action="/map" class="filters">
-  {% include "_workout_filter_fields.html" %}
-  <noscript><button type="submit">Filteren</button></noscript>
-</form>
-<div class="map-toolbar">
-  <fieldset class="view-mode">
-    <legend>Weergave</legend>
-    <label class="checkbox"><input type="radio" name="view-mode" value="heatmap" checked> Heatmap</label>
-    <label class="checkbox"><input type="radio" name="view-mode" value="lines"> Losse routes</label>
-  </fieldset>
-  <label class="line-width" data-mode="heatmap">Lijndikte
-    <input type="range" id="line-width-heatmap" data-mode="heatmap" min="1" max="6" step="0.5" value="2">
-    <output for="line-width-heatmap">2 px</output>
-  </label>
-  <label class="line-width" data-mode="lines" hidden>Lijndikte
-    <input type="range" id="line-width-lines" data-mode="lines" min="1" max="8" step="0.5" value="3">
-    <output for="line-width-lines">3 px</output>
-  </label>
-  <p id="map-info" class="muted" aria-live="polite">Kaart laden…</p>
+<div class="map-layout">
+  <div id="overview-map" class="overview-map" data-timezone="{{ display_timezone }}"
+       data-sport-colors='{{ sport_colors | tojson }}'></div>
+  <aside class="map-sidebar">
+    <h1>Kaart</h1>
+    <form id="map-filters" method="get" action="/map" class="map-filters">
+      {% include "_workout_filter_fields.html" %}
+      <noscript><button type="submit">Filteren</button></noscript>
+    </form>
+    <fieldset class="view-mode">
+      <legend>Weergave</legend>
+      <label class="checkbox"><input type="radio" name="view-mode" value="heatmap" checked> Heatmap</label>
+      <label class="checkbox"><input type="radio" name="view-mode" value="lines"> Losse routes</label>
+    </fieldset>
+    <label class="line-width" data-mode="heatmap">Lijndikte
+      <span class="slider">
+        <input type="range" id="line-width-heatmap" data-mode="heatmap" min="1" max="6" step="0.5" value="2">
+        <output for="line-width-heatmap">2 px</output>
+      </span>
+    </label>
+    <label class="line-width" data-mode="lines" hidden>Lijndikte
+      <span class="slider">
+        <input type="range" id="line-width-lines" data-mode="lines" min="1" max="8" step="0.5" value="3">
+        <output for="line-width-lines">3 px</output>
+      </span>
+    </label>
+    <p id="map-info" class="muted" aria-live="polite">Kaart laden…</p>
+    <p id="map-legend" class="map-legend muted"></p>
+    <noscript><p>De kaart heeft JavaScript nodig.</p></noscript>
+  </aside>
 </div>
-<div id="overview-map" class="overview-map" data-timezone="{{ display_timezone }}"
-     data-sport-colors='{{ sport_colors | tojson }}'></div>
-<p id="map-legend" class="map-legend muted"></p>
-<noscript><p>De kaart heeft JavaScript nodig.</p></noscript>
 {% endblock %}

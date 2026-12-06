@@ -53,7 +53,9 @@ function heatLegend(data) {
   }
   const scale = document.createElement("span");
   scale.className = "heat-scale";
-  scale.style.background = `linear-gradient(to right, ${Object.values(HEAT_GRADIENT).join(", ")})`;
+  // Explicit stops: JavaScript lists the keys 0 and 1 before 0.3, so the order cannot be trusted.
+  const stops = Object.entries(HEAT_GRADIENT).map(([stop, color]) => `${color} ${Number(stop) * 100}%`);
+  scale.style.background = `linear-gradient(to right, ${stops.join(", ")})`;
   const cell = Math.round(data.cell_size_m);
   const most = data.max_workouts === 1 ? "1 workout" : `${data.max_workouts} workouts`;
   return [`Aantal verschillende workouts per vak van ongeveer ${cell} m: 1 `, scale, ` ${most}`];

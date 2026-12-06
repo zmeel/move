@@ -8,7 +8,6 @@ from urllib.parse import quote
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
-from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
 from move import __version__
@@ -28,6 +27,7 @@ from move.web.routes import (
     settings,
     workouts,
 )
+from move.web.static_files import RevalidatedStaticFiles
 from move.web.templating import STATIC_DIR
 
 HTTP_SEE_OTHER = 303
@@ -71,7 +71,7 @@ def create_app() -> FastAPI:
         same_site="lax",
     )
     app.add_exception_handler(LoginRequiredError, redirect_to_login)
-    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+    app.mount("/static", RevalidatedStaticFiles(directory=STATIC_DIR), name="static")
     for router in ROUTERS:
         app.include_router(router)
     return app
