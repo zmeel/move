@@ -208,8 +208,9 @@ Uit VO2 volgen:
 3. **Workoutdetail**: kaart, grafieken (hartslag, snelheid, hoogte, cadans en vermogen tegen de tijd), tijd per zone, rondes en afgeleide metrics.
 4. **Kaart**: zie §9.
 5. **Analyses**: tabbladen voor 8.1 t/m 8.6, met grafieken en een korte toelichting in gewone taal bij elke grafiek.
-6. **Accounts**: beheer, profiel en synchronisatiegeschiedenis.
-7. **Instellingen**: zonemodel, synchronisatie-interval, sporttypekoppeling en of pilates als spierversterkend telt.
+6. **Competitie**: wie sport de meeste uren in een kalenderjaar (1 januari t/m 31 december). Alle sporten tellen mee; een persoon is de eigenaar van de accounts (een gebruiker of de beheerder). Een stand (totaal, achterstand op de koploper, uren per sport) en lijngrafieken met op de x-as de dagen van het jaar en op de y-as de uren sinds 1 januari: één voor het totaal en één per sport, met een lijn per persoon en een punt op elke dag met sport. Alleen voor de beheerder en voor gebruikers die *Mag alles zien* hebben.
+7. **Accounts**: beheer, profiel en synchronisatiegeschiedenis.
+8. **Instellingen**: gebruikers, zonemodel, synchronisatie-interval, sporttypekoppeling en of pilates als spierversterkend telt.
 
 De UI haalt data op via JSON-endpoints onder `/api/...`. Die endpoints zijn ook los te gebruiken en staan in de automatische OpenAPI-documentatie.
 

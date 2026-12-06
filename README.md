@@ -159,6 +159,16 @@ De startpagina toont deze week tegenover vorige week (workouts, tijd, afstand, m
 
 De afgeleide waarden berekent de worker op de achtergrond, elke minuut een portie. Na de eerste installatie of een wijziging van een profiel of instelling kan dat bij duizenden workouts enkele minuten duren. Dezelfde gegevens staan als JSON onder `/api/analyses/{tabblad}`.
 
+## Competitie
+
+*Competitie* toont wie in een kalenderjaar (1 januari t/m 31 december) de meeste uren sport. Alle sporten tellen mee, en de uren van alle accounts van een persoon worden opgeteld.
+
+- **Stand**: het totaal per persoon, de achterstand op de koploper en de uren per sport.
+- **Grafieken**: op de x-as de dagen van het jaar, op de y-as de uren sinds 1 januari. Eén grafiek voor het totaal en één per sport, met een lijn per persoon. Een punt is een dag waarop iemand sportte. In het lopende jaar lopen de lijnen tot vandaag.
+- Kies bovenaan een ander jaar om eerdere jaren terug te zien. De dag van een workout is de lokale datum (Europe/Amsterdam): een workout die om 00:30 op 1 januari begint, telt voor het nieuwe jaar.
+
+Alleen jij en gebruikers met *Mag alles zien* zien *Competitie* in het menu.
+
 ## Instellingen
 
 Bij *Instellingen* kies je het zonemodel (% van HRmax of Karvonen, en de zes grenzen), de waarden van het fietsmodel (gewicht fiets, rolweerstand, luchtweerstand, rendement), het synchronisatie-interval, welke sporten als spierversterkend tellen (bijvoorbeeld pilates) en welke Move-sport bij een Sports Tracker-activiteit hoort. Na een wijziging van zones, fietsmodel of sportkoppeling rekent de worker de betrokken workouts opnieuw uit.
