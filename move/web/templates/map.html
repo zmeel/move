@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% block title %}Kaart · Move{% endblock %}
 {% block head %}
-  <link rel="stylesheet" href="{{ url_for('static', path='vendor/leaflet/leaflet.css') }}">
-  <script src="{{ url_for('static', path='vendor/leaflet/leaflet.js') }}" defer></script>
-  <script src="{{ url_for('static', path='js/glow_layer.js') }}" defer></script>
-  <script src="{{ url_for('static', path='js/common.js') }}" defer></script>
-  <script src="{{ url_for('static', path='js/map_routes.js') }}" defer></script>
-  <script src="{{ url_for('static', path='js/map_line_widths.js') }}" defer></script>
-  <script src="{{ url_for('static', path='js/map_page.js') }}" defer></script>
+  <link rel="stylesheet" href="{{ static_url('vendor/leaflet/leaflet.css') }}">
+  <script src="{{ static_url('vendor/leaflet/leaflet.js') }}" defer></script>
+  <script src="{{ static_url('js/glow_layer.js') }}" defer></script>
+  <script src="{{ static_url('js/common.js') }}" defer></script>
+  <script src="{{ static_url('js/map_routes.js') }}" defer></script>
+  <script src="{{ static_url('js/map_line_widths.js') }}" defer></script>
+  <script src="{{ static_url('js/map_page.js') }}" defer></script>
 {% endblock %}
 {% block body_class %}full-screen{% endblock %}
 {% block content %}

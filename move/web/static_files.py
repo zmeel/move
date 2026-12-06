@@ -1,4 +1,7 @@
-"""Static files (CSS, JavaScript) that the browser checks again before every use."""
+"""Static files (CSS, JavaScript) that the browser checks again before every use.
+
+Templates link them with a fingerprint (static_url in templating.py), so a changed file also
+gets a new URL; the header covers files that are opened without one."""
 
 from os import PathLike, stat_result
 
