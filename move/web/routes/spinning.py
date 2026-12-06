@@ -5,7 +5,7 @@ from fastapi.responses import HTMLResponse
 
 from move.analysis.joint_sessions import joint_sessions
 from move.db.queries.people import list_people
-from move.db.queries.spinning import spinning_workouts
+from move.db.queries.spinning import spinning_workouts, trimp_by_workout
 from move.web.competition_charts import colors_by_person
 from move.web.dependencies import DatabaseSession
 from move.web.routes.workouts import display_zone
@@ -20,6 +20,7 @@ from move.web.spinning_page import (
     time_grid,
 )
 from move.web.spinning_riders import Rider, RiderIdentity, load_rider
+from move.web.spinning_trimp import TrimpChartInput, trimp_chart
 from move.web.templating import templates
 from move.web.viewer import require_see_all
 
@@ -38,6 +39,16 @@ def load_riders(
     return riders
 
 
+def session_trimp_chart(
+    session: DatabaseSession, pairs: list[Pair], names: dict[int | None, str], chosen: str
+) -> dict:
+    """The TRIMP of both riders in every joint session; the chosen session highlighted."""
+    workout_ids = [workout.workout_id for pair in pairs for workout in pair]
+    colors = colors_by_person(sorted(names.values()))
+    data = TrimpChartInput(pairs, names, colors, trimp_by_workout(session, workout_ids), chosen)
+    return trimp_chart(data, display_zone())
+
+
 @router.get("/spinning", response_class=HTMLResponse)
 def spinning(request: Request, session: DatabaseSession) -> HTMLResponse:
     """Choose a joint session (default: the newest) and compare both workouts."""
@@ -52,4 +63,5 @@ def spinning(request: Request, session: DatabaseSession) -> HTMLResponse:
     if pair:
         grid = time_grid(*pair)
         context.update(spinning_context(load_riders(session, pair, names, grid), grid, zone))
+        context["trimp_chart"] = session_trimp_chart(session, pairs, names, pair_key(pair))
     return templates.TemplateResponse(request, "spinning.html", context)

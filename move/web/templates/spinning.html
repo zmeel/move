@@ -63,6 +63,13 @@
   <li>{{ rider.name }}: {% if rider.zones.rows %}zones op {{ rider.zones.model_text }}{% if rider.hr_max %}, HRmax {{ rider.hr_max.bpm }} bpm {{ rider.zones.hr_max_source }}{% endif %}.{% else %}{{ rider.zones.reason or 'geen zones.' }}{% endif %}</li>
   {% endfor %}
 </ul>
+
+<h2>TRIMP van alle gezamenlijke sessies</h2>
+<p class="muted">Banister-TRIMP: hoe lang en hoe zwaar je reed, gewogen naar je hartslagreserve.
+  Per sessie een punt voor ieder; de grote donkere punten zijn de sessie hierboven. Klik op een
+  punt om die sessie te vergelijken. Ontbreekt een punt, dan is er geen TRIMP berekend, meestal
+  omdat het profiel geen rusthartslag heeft.</p>
+{% with spec = trimp_chart, tall = True %}{% include "_chart.html" %}{% endwith %}
 </section>
 {% endif %}
 {% endblock %}

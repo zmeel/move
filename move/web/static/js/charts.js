@@ -1,6 +1,8 @@
 // Draws every <canvas data-chart="..."> on the page with Chart.js.
 // The server sends a small spec: kind (bar, line, scatter), title, labels, datasets
-// (label, data, color, optional type, dashed, stack) and options y_title, x_title, stacked.
+// (label, data, color, optional type, dashed, stack, point_colors, point_sizes) and options
+// y_title, x_title, stacked, x_dates with time_zone (x in ms since 1970, shown as a date) and
+// links (one URL per data index: a click on a point or bar opens it).
 "use strict";
 
 const FILL_OPACITY_HEX = "cc";
@@ -26,6 +28,11 @@ function chartDataset(spec, series) {
   if (series.type) dataset.type = series.type;
   if (series.dashed) Object.assign(dataset, { borderDash: [6, 4], borderWidth: 1 });
   if (series.stack) dataset.stack = series.stack;
+  if (series.point_colors) {
+    dataset.pointBackgroundColor = series.point_colors;
+    dataset.pointBorderColor = series.point_colors;
+  }
+  if (series.point_sizes) dataset.pointRadius = series.point_sizes;
   return dataset;
 }
 
@@ -59,11 +66,33 @@ function chartOptions(spec) {
   };
 }
 
+function dateAxis(spec, options) {
+  const format = new Intl.DateTimeFormat("nl-NL", {
+    day: "numeric", month: "short", year: "numeric", timeZone: spec.time_zone,
+  });
+  options.scales.x.ticks = { callback: (value) => format.format(new Date(value)) };
+  options.plugins.tooltip = {
+    callbacks: {
+      title: (items) => format.format(new Date(items[0].parsed.x)),
+      label: (item) => `${item.dataset.label}: ${item.formattedValue}`,
+    },
+  };
+}
+
+function openLink(spec) {
+  return (event, elements) => {
+    if (elements.length) window.location.href = spec.links[elements[0].index];
+  };
+}
+
 function drawChart(canvas) {
   const spec = JSON.parse(canvas.dataset.chart);
   const datasets = spec.datasets.map((series) => chartDataset(spec, series));
   const data = spec.labels ? { labels: spec.labels, datasets } : { datasets };
-  new Chart(canvas, { type: spec.kind, data, options: chartOptions(spec) });
+  const options = chartOptions(spec);
+  if (spec.x_dates) dateAxis(spec, options);
+  if (spec.links) options.onClick = openLink(spec);
+  new Chart(canvas, { type: spec.kind, data, options });
 }
 
 document.addEventListener("DOMContentLoaded", () => {
