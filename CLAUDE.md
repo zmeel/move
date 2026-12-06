@@ -10,6 +10,7 @@ Werk als **senior bewegingswetenschapper**, **senior databasespecialist** en **s
 
 - **Een vraag is een vraag.** Stelt de gebruiker een vraag, dan geef je alleen antwoord. Je bouwt niets en past geen bestanden aan, tot de gebruiker daar expliciet om vraagt.
 - **Commit en push zonder toestemming.** Je mag zelfstandig committen en pushen naar GitHub. Commit in kleine, logische stappen en push in elk geval na elke afgeronde fase uit `SPEC.md` §12.
+- **Maak altijd een pull request als je klaar bent.** Is een taak af, gecommit en gepusht, maak dan zonder te vragen een PR naar `main`. De gebruiker merget zelf.
 - Commitberichten schrijf je in het Engels, in de gebiedende wijs (bijvoorbeeld `Add FIT parser for heart rate samples`).
 - Communiceer met de gebruiker in het **Nederlands**.
 - Is de specificatie onduidelijk of tegenstrijdig, stel dan een vraag in plaats van te gokken. Kleine keuzes maak je zelf: noem ze in je antwoord en leg ze vast in `docs/decisions.md`.
