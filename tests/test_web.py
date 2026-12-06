@@ -118,7 +118,14 @@ def test_pages_link_static_files_with_a_fingerprint_of_their_content() -> None:
     content = (STATIC_DIR / "style.css").read_bytes()
     fingerprint = sha256(content).hexdigest()[:STATIC_FINGERPRINT_LENGTH]
     page = client_for().get("/login").text
-    assert f"/static/style.css?v={fingerprint}" in page
+    assert f'href="/static/style.css?v={fingerprint}"' in page
+
+
+@pytest.mark.usefixtures("configured")
+def test_behind_an_https_proxy_static_files_keep_the_scheme_of_the_page() -> None:
+    """The app sees http behind the proxy; a path without scheme loads over https as well."""
+    page = client_for().get("/login").text
+    assert "http://" not in page and 'src="/static/vendor/htmx.min.js?v=' in page
 
 
 @pytest.mark.usefixtures("configured")
