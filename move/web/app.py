@@ -24,14 +24,18 @@ from move.web.routes import (
     health,
     home,
     map,
+    password,
     settings,
+    users,
     workouts,
 )
 from move.web.static_files import RevalidatedStaticFiles
 from move.web.templating import STATIC_DIR
+from move.web.viewer import PasswordChangeRequiredError
 
 HTTP_SEE_OTHER = 303
 HTTP_UNAUTHORIZED = 401
+HTTP_FORBIDDEN = 403
 API_PREFIX = "/api/"
 ROUTERS = (
     health.router,
@@ -48,6 +52,8 @@ ROUTERS = (
     analyses_api.router,
     settings.router,
     settings.form_router,
+    users.router,
+    password.router,
 )
 
 
@@ -57,6 +63,15 @@ def redirect_to_login(request: Request, _error: Exception) -> Response:
         return JSONResponse({"detail": "Niet ingelogd"}, status_code=HTTP_UNAUTHORIZED)
     target = request.url.path + (f"?{request.url.query}" if request.url.query else "")
     return RedirectResponse(f"/login?next={quote(target)}", status_code=HTTP_SEE_OTHER)
+
+
+def redirect_to_password(request: Request, _error: Exception) -> Response:
+    """A user with a temporary password must choose a new one before anything else."""
+    if request.url.path.startswith(API_PREFIX):
+        return JSONResponse(
+            {"detail": "Kies eerst een nieuw wachtwoord"}, status_code=HTTP_FORBIDDEN
+        )
+    return RedirectResponse("/password", status_code=HTTP_SEE_OTHER)
 
 
 def create_app() -> FastAPI:
@@ -71,6 +86,7 @@ def create_app() -> FastAPI:
         same_site="lax",
     )
     app.add_exception_handler(LoginRequiredError, redirect_to_login)
+    app.add_exception_handler(PasswordChangeRequiredError, redirect_to_password)
     app.mount("/static", RevalidatedStaticFiles(directory=STATIC_DIR), name="static")
     for router in ROUTERS:
         app.include_router(router)

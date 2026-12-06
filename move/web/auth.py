@@ -1,7 +1,8 @@
-"""Access to the web app: one admin account from .env, a signed session cookie and CSRF tokens.
+"""Access to the web app: the admin login from .env, a signed session cookie and CSRF tokens.
 
 The cookie is signed with a key derived from MOVE_ENCRYPTION_KEY, so no extra setting is
-needed. It holds only the user name, the CSRF token and pending messages.
+needed. It holds only the user name and id, the CSRF token and pending messages. Users
+besides the admin are in the database (move/web/viewer.py and move/web/login.py).
 """
 
 import hashlib
@@ -22,7 +23,7 @@ HTTP_FORBIDDEN = 403
 
 
 class LoginRequiredError(Exception):
-    """The page needs a logged-in admin; the app redirects to the login page."""
+    """The page needs someone logged in; the app redirects to the login page."""
 
 
 def session_secret() -> str:
@@ -48,7 +49,7 @@ def missing_settings() -> list[str]:
     return missing
 
 
-def credentials_valid(username: str, password: str) -> bool:
+def admin_credentials_valid(username: str, password: str) -> bool:
     """Check a login against MOVE_ADMIN_USERNAME and MOVE_ADMIN_PASSWORD_HASH."""
     settings = get_settings()
     if settings.admin_password_hash is None:
@@ -56,14 +57,6 @@ def credentials_valid(username: str, password: str) -> bool:
     name_matches = hmac.compare_digest(username.encode(), settings.admin_username.encode())
     password_matches = verify_password(password, settings.admin_password_hash.get_secret_value())
     return name_matches and password_matches
-
-
-def require_admin(request: Request) -> str:
-    """Dependency for protected pages: return the admin name or redirect to the login page."""
-    username = request.session.get("user")
-    if not username:
-        raise LoginRequiredError
-    return username
 
 
 def csrf_token(request: Request) -> str:

@@ -32,7 +32,7 @@ BUILDERS: dict[str, Callable[[TabInputs], dict]] = {
 def load_inputs(session: Session, request: AnalysisRequest, zone: ZoneInfo) -> TabInputs:
     """Workouts up to the end of the period, the settings and the resting heart rates."""
     workouts = analysis_workouts(session, request.until_filter, zone)
-    resting = resting_heart_rates(session, request.until_filter.account_id)
+    resting = resting_heart_rates(session, request.until_filter)
     return TabInputs(workouts, request, load_analysis_settings(session), resting)
 
 

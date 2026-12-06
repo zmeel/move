@@ -6,9 +6,13 @@ from sqlalchemy.orm import Session
 from move.db.models import Account, SportType
 
 
-def account_choices(session: Session) -> list[tuple[int, str]]:
-    """Return (id, name) of every account, by name."""
+def account_choices(
+    session: Session, visible_account_ids: frozenset[int] | None
+) -> list[tuple[int, str]]:
+    """Return (id, name) of the accounts the viewer may see (None: all), by name."""
     query = select(Account.id, Account.display_name).order_by(Account.display_name)
+    if visible_account_ids is not None:
+        query = query.where(Account.id.in_(visible_account_ids))
     return [(row.id, row.display_name) for row in session.execute(query)]
 
 

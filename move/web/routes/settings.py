@@ -1,4 +1,4 @@
-"""Settings screen: zone model, cycling model, sync interval, strength sports, activity mapping.
+"""Settings screen (admin only): users, zones, cycling model, sync interval, sports, activities.
 
 Changing the zone or cycling model deletes all derived values; the worker recalculates them.
 """
@@ -16,6 +16,7 @@ from move.db.queries.sport_settings import (
     set_strength_sports,
     sport_settings,
 )
+from move.db.queries.users import list_users
 from move.metrics.settings import (
     load_analysis_settings,
     save_analysis_settings,
@@ -23,9 +24,11 @@ from move.metrics.settings import (
     sync_interval_minutes,
 )
 from move.web import settings_forms
-from move.web.auth import flash, require_admin, verify_csrf
+from move.web.auth import flash, verify_csrf
 from move.web.dependencies import DatabaseSession, FormFields
+from move.web.forms import FormResult
 from move.web.templating import templates
+from move.web.viewer import require_admin
 
 HTTP_SEE_OTHER = 303
 HTTP_BAD_REQUEST = 400
@@ -38,10 +41,16 @@ form_router = APIRouter(
 
 
 def render_settings(
-    request: Request, session: DatabaseSession, errors: dict | None = None
+    request: Request,
+    session: DatabaseSession,
+    errors: dict | None = None,
+    user_form: FormResult | None = None,
 ) -> HTMLResponse:
     """The settings page with the current values; errors belong to the last submitted form."""
+    errors = errors or (user_form.errors if user_form else None)
     context = {
+        "users": list_users(session),
+        "user_form": user_form or FormResult(),
         "analysis": load_analysis_settings(session),
         "interval_minutes": sync_interval_minutes(session),
         "sports": sport_settings(session),

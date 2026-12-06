@@ -20,7 +20,11 @@
       <a href="/map">Kaart</a>
       <a href="/analyses">Analyses</a>
       <a href="/accounts">Accounts</a>
+      {% if request.session.get('user_id') is none %}
       <a href="/settings">Instellingen</a>
+      {% else %}
+      <a href="/password">Wachtwoord</a>
+      {% endif %}
       <form method="post" action="/logout" class="inline">
         <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
         <button type="submit" class="link">Uitloggen</button>

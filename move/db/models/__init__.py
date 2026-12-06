@@ -3,6 +3,7 @@
 from move.db.models.accounts import Account, AthleteProfile
 from move.db.models.sports import ActivityType, SportType
 from move.db.models.sync import AppSetting, SyncRun
+from move.db.models.users import User
 from move.db.models.workout_details import (
     RawFile,
     WorkoutHrv,
@@ -20,6 +21,7 @@ __all__ = [
     "RawFile",
     "SportType",
     "SyncRun",
+    "User",
     "Workout",
     "WorkoutHrv",
     "WorkoutLap",

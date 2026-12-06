@@ -38,9 +38,14 @@ def csrf_from(client: TestClient, path: str) -> str:
     return match.group(1)
 
 
-def log_in(client: TestClient, password: str = ADMIN_PASSWORD, next_path: str = "/"):
-    """Submit the login form and return the response (redirects are not followed)."""
-    form = {"username": ADMIN_USERNAME, "password": password, "next_path": next_path}
+def log_in(
+    client: TestClient,
+    password: str = ADMIN_PASSWORD,
+    next_path: str = "/",
+    username: str = ADMIN_USERNAME,
+):
+    """Submit the login form (as the admin by default); redirects are not followed."""
+    form = {"username": username, "password": password, "next_path": next_path}
     form["csrf_token"] = csrf_from(client, "/login")
     return client.post("/login", data=form, follow_redirects=False)
 

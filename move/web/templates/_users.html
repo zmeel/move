@@ -1,0 +1,56 @@
+<h2 id="users">Gebruikers</h2>
+<p class="muted">Naast jou als beheerder kunnen anderen inloggen en hun eigen Sports Tracker-account
+  toevoegen. Iedere gebruiker ziet alleen de eigen workouts, kaart en analyses, tenzij je
+  <em>Mag alles zien</em> aanvinkt. Instellingen en gebruikers beheer jij alleen.</p>
+{% if users %}
+<form method="post" action="/settings/users/access" id="user-access">
+  {% include "_csrf.html" %}
+</form>
+<table class="plain">
+  <thead><tr><th>Gebruiker</th><th>Accounts</th><th>Mag alles zien</th><th>Wachtwoord</th><th></th></tr></thead>
+  <tbody>
+  {% for overview in users %}
+    {% set user = overview.user %}
+    <tr>
+      <td>{{ user.username }}</td>
+      <td class="number">{{ overview.account_count }}</td>
+      <td><input type="checkbox" form="user-access" name="see_all_{{ user.id }}" aria-label="{{ user.username }} mag alles zien" {% if user.can_see_all %}checked{% endif %}></td>
+      <td>
+        <form method="post" action="/settings/users/{{ user.id }}/password" class="inline">
+          {% include "_csrf.html" %}
+          {% if user.must_change_password %}<span class="muted">tijdelijk</span>{% endif %}
+          <input name="password" type="password" autocomplete="new-password" minlength="10" required size="14"
+                 placeholder="nieuw tijdelijk" aria-label="Nieuw tijdelijk wachtwoord voor {{ user.username }}">
+          <button type="submit">Resetten</button>
+        </form>
+      </td>
+      <td>
+        <form method="post" action="/settings/users/{{ user.id }}/delete" class="inline"
+              onsubmit="return confirm('Gebruiker {{ user.username }} verwijderen?')">
+          {% include "_csrf.html" %}
+          <button type="submit" class="danger" {% if overview.account_count %}disabled title="Heeft nog accounts"{% endif %}>Verwijderen</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p><button type="submit" form="user-access">Opslaan wie alles mag zien</button></p>
+{% else %}
+<p>Nog geen andere gebruikers.</p>
+{% endif %}
+
+<h3>Gebruiker toevoegen</h3>
+{% set result = user_form %}
+<form method="post" action="/settings/users" class="filters">
+  {% include "_csrf.html" %}
+  <label>Gebruikersnaam
+    <input name="username" value="{{ user_form.values.get('username', '') }}" autocomplete="off" required size="16">
+    {% with field = 'username' %}{% include "_field_error.html" %}{% endwith %}</label>
+  <label>Tijdelijk wachtwoord (minstens 10 tekens)
+    <input name="password" type="password" autocomplete="new-password" minlength="10" required size="16">
+    {% with field = 'password' %}{% include "_field_error.html" %}{% endwith %}</label>
+  <button type="submit">Toevoegen</button>
+</form>
+<p class="muted">Geef de gebruikersnaam en het tijdelijke wachtwoord door. Bij de eerste keer inloggen
+  kiest de gebruiker een eigen wachtwoord en kan daarna een Sports Tracker-account toevoegen.</p>
