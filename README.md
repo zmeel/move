@@ -183,7 +183,7 @@ Alleen jij en gebruikers met *Mag alles zien* zien *Competitie* in het menu.
 - **Samenhang**: hoe gelijk jullie hartslagen op en neer gingen (Pearson r).
 - **Vergelijking**: duur, gemiddelde en hoogste hartslag, HRmax, gemiddeld en hoogste % HRmax, de zwaarste 5 minuten, hartslagdrift (2e helft t.o.v. 1e), TRIMP, energie en hersteltijd volgens Suunto, met het verschil. Verschillen tussen percentages staan in procentpunten.
 - **Tijd per hartslagzone**: ieder met de eigen zones en HRmax.
-- **TRIMP van alle gezamenlijke sessies**: onderaan een punt per persoon per sessie, over de tijd. De sessie die je bovenaan vergelijkt, staat er als grote donkere punten in. Klik op een punt om die sessie te openen.
+- **TRIMP van alle gezamenlijke sessies**: onderaan een punt per persoon per sessie, over de tijd. De sessie die je bovenaan vergelijkt, staat er als grote donkere punten in. Klik op een punt om die sessie te openen. Een TRIMP boven 200 laat de grafiek weg als uitschieter; onder de grafiek staat hoeveel.
 
 Ook *Spinnen* zie je alleen als beheerder of met *Mag alles zien*.
 
