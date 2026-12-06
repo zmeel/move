@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Spinnen · Move{% endblock %}
+{% block head %}
+  <script src="{{ static_url('vendor/chart.umd.min.js') }}" defer></script>
+  <script src="{{ static_url('js/charts.js') }}" defer></script>
+{% endblock %}
+{% block content %}
+<h1>Spinnen</h1>
+{% if not choices %}
+<p>Nog geen samen gespinde sessies gevonden. Twee spinworkouts van verschillende mensen tellen als
+  samen gereden als ze minstens de helft van de kortste workout tegelijk liepen.</p>
+{% else %}
+<form method="get" action="/spinning" class="filters">
+  <label>Sessie
+    <select name="session" onchange="this.form.submit()">
+      {% for key, label in choices %}
+      <option value="{{ key }}" {% if key == chosen_key %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <noscript><button type="submit">Tonen</button></noscript>
+</form>
+<p class="muted">De tijd is de kloktijd van de sessie, zodat de twee horloges gelijk lopen.
+  Relatieve hartslag is de hartslag als percentage van ieders eigen HRmax: zo vergelijk je eerlijk
+  hoe zwaar het voor ieder was.</p>
+
+<section class="spinning">
+{% with spec = absolute_chart, tall = True %}{% include "_chart.html" %}{% endwith %}
+{% with spec = relative_chart, tall = True %}{% include "_chart.html" %}{% endwith %}
+{% if correlation %}<p><strong>Samenhang van de hartslagen:</strong> {{ correlation }}</p>{% endif %}
+
+<h2>Vergelijking</h2>
+<div class="table-scroll">
+<table class="plain comparison">
+  <thead>
+    <tr><th></th>{% for rider in riders %}<th class="number" style="color: {{ rider.color }}">{{ rider.name }}</th>{% endfor %}
+      <th class="number">{{ riders[1].name }} t.o.v. {{ riders[0].name }}</th></tr>
+  </thead>
+  <tbody>
+    <tr><th scope="row">Start</th>{% for rider in riders %}<td class="number"><a href="/workouts/{{ rider.workout.id }}">{{ rider.workout.start_time | local_time }}</a></td>{% endfor %}<td></td></tr>
+    {% for row in comparison %}
+    <tr><th scope="row">{{ row.label }}{% if row.explanation %}<br><span class="muted explanation">{{ row.explanation }}</span>{% endif %}</th>
+      {% for text in row.texts %}<td class="number">{{ text }}</td>{% endfor %}
+      <td class="number">{{ row.difference }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<h2>Tijd per hartslagzone</h2>
+{% if zone_rows %}
+<table class="plain comparison">
+  <thead><tr><th></th>{% for rider in riders %}<th class="number" style="color: {{ rider.color }}">{{ rider.name }}</th>{% endfor %}</tr></thead>
+  <tbody>
+    {% for row in zone_rows %}
+    <tr><th scope="row">{{ row.label }}</th>{% for text in row.texts %}<td class="number">{{ text }}</td>{% endfor %}</tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+<ul class="muted">
+  {% for rider in riders %}
+  <li>{{ rider.name }}: {% if rider.zones.rows %}zones op {{ rider.zones.model_text }}{% if rider.hr_max %}, HRmax {{ rider.hr_max.bpm }} bpm {{ rider.zones.hr_max_source }}{% endif %}.{% else %}{{ rider.zones.reason or 'geen zones.' }}{% endif %}</li>
+  {% endfor %}
+</ul>
+</section>
+{% endif %}
+{% endblock %}

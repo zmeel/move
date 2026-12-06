@@ -1,0 +1,55 @@
+"""The spinning page: a session two people rode together, compared side by side."""
+
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import HTMLResponse
+
+from move.analysis.joint_sessions import joint_sessions
+from move.db.queries.people import list_people
+from move.db.queries.spinning import spinning_workouts
+from move.web.competition_charts import colors_by_person
+from move.web.dependencies import DatabaseSession
+from move.web.routes.workouts import display_zone
+from move.web.spinning_page import (
+    Pair,
+    TimeGrid,
+    chosen_pair,
+    ordered_pair,
+    pair_key,
+    session_label,
+    spinning_context,
+    time_grid,
+)
+from move.web.spinning_riders import Rider, RiderIdentity, load_rider
+from move.web.templating import templates
+from move.web.viewer import require_see_all
+
+router = APIRouter(dependencies=[Depends(require_see_all)])
+
+
+def load_riders(
+    session: DatabaseSession, pair: Pair, names: dict[int | None, str], grid: TimeGrid
+) -> list[Rider]:
+    """Both riders of the session, each in their own colour (as on the competition page)."""
+    colors = colors_by_person(sorted(names.values()))
+    riders = []
+    for workout in pair:
+        who = RiderIdentity(names[workout.owner], colors[names[workout.owner]])
+        riders.append(load_rider(session, workout, who, grid.start, display_zone()))
+    return riders
+
+
+@router.get("/spinning", response_class=HTMLResponse)
+def spinning(request: Request, session: DatabaseSession) -> HTMLResponse:
+    """Choose a joint session (default: the newest) and compare both workouts."""
+    zone = display_zone()
+    names = {person.user_id: person.name for person in list_people(session, None)}
+    pairs = [ordered_pair(pair, names) for pair in joint_sessions(spinning_workouts(session))]
+    pair = chosen_pair(pairs, request.query_params.get("session"))
+    context = {
+        "choices": [(pair_key(each), session_label(each, names, zone)) for each in pairs],
+        "chosen_key": pair_key(pair) if pair else None,
+    }
+    if pair:
+        grid = time_grid(*pair)
+        context.update(spinning_context(load_riders(session, pair, names, grid), grid, zone))
+    return templates.TemplateResponse(request, "spinning.html", context)

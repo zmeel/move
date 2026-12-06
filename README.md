@@ -172,6 +172,18 @@ De afgeleide waarden berekent de worker op de achtergrond, elke minuut een porti
 
 Alleen jij en gebruikers met *Mag alles zien* zien *Competitie* in het menu.
 
+## Spinnen
+
+*Spinnen* zet een spinles die jullie samen reden naast elkaar. Move vindt die sessies zelf: twee spinworkouts van verschillende personen horen bij elkaar als ze minstens de helft van de kortste workout tegelijk liepen. Kies bovenaan een sessie (standaard de nieuwste).
+
+- **Hartslag**: beide curves op de kloktijd van de les, zodat de horloges gelijk lopen.
+- **Hartslag als % van de eigen HRmax**: zo zie je eerlijk hoe zwaar het voor ieder was, ook als jullie HRmax verschilt.
+- **Samenhang**: hoe gelijk jullie hartslagen op en neer gingen (Pearson r).
+- **Vergelijking**: duur, gemiddelde en hoogste hartslag, HRmax, gemiddeld en hoogste % HRmax, de zwaarste 5 minuten, hartslagdrift (2e helft t.o.v. 1e), TRIMP, energie en hersteltijd volgens Suunto, met het verschil. Verschillen tussen percentages staan in procentpunten.
+- **Tijd per hartslagzone**: ieder met de eigen zones en HRmax.
+
+Ook *Spinnen* zie je alleen als beheerder of met *Mag alles zien*.
+
 ## Instellingen
 
 Bij *Instellingen* kies je het zonemodel (% van HRmax of Karvonen, en de zes grenzen), de waarden van het fietsmodel (gewicht fiets, rolweerstand, luchtweerstand, rendement), het synchronisatie-interval, welke sporten als spierversterkend tellen (bijvoorbeeld pilates) en welke Move-sport bij een Sports Tracker-activiteit hoort. Na een wijziging van zones, fietsmodel of sportkoppeling rekent de worker de betrokken workouts opnieuw uit.
