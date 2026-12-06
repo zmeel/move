@@ -82,7 +82,7 @@ Ontbreekt na het bijwerken een verplichte instelling in `.env`, dan toont de inl
 | Instelling | Waarvoor | Let op |
 |---|---|---|
 | `MOVE_ENCRYPTION_KEY` | Versleutelt de sessiesleutels van Sports Tracker en ondertekent het inlogcookie | Bewaar hem goed en **verander hem nooit**: opgeslagen sessiesleutels zijn alleen met deze sleutel te lezen. Is hij toch kwijt, maak dan een nieuwe en vul bij elk account de sessiesleutel opnieuw in. |
-| `MOVE_ADMIN_USERNAME` | Gebruikersnaam om in te loggen (standaard `admin`) | |
+| `MOVE_ADMIN_USERNAME` | Gebruikersnaam van de beheerder (standaard `admin`) | Andere gebruikers maak je aan bij *Instellingen → Gebruikers*. |
 | `MOVE_ADMIN_PASSWORD_HASH` | Je wachtwoord, als scrypt-hash | Het wachtwoord zelf staat nergens. Nieuw wachtwoord: maak een nieuwe hash en start opnieuw. |
 
 ### Synology-firewall
@@ -112,6 +112,22 @@ De worker begint binnen een minuut. De eerste synchronisatie haalt alle FIT-best
 Weigert Sports Tracker de sleutel (die verloopt na verloop van tijd), dan staat het account op *Nieuwe sleutel nodig*. Plak dan een nieuwe sleutel bij *Account wijzigen*.
 
 Vul op de accountpagina ook een **profiel** in (geslacht, geboortejaar, gewicht, HRmax, rusthartslag). De hartslagzones rekenen met de HRmax uit het profiel dat gold op de dag van de workout; de analyses gebruiken de rest. HRmax en VO2max zijn vooraf ingevuld met wat Suunto weet. **Zonder profiel berekent Move geen TRIMP, zones op snelheid of richtlijnminuten.** Na het opslaan of wijzigen van een profiel rekent de worker de workouts van dat account binnen enkele minuten opnieuw uit.
+
+## Gebruikers (een vriend laten meedoen)
+
+Naast jou als beheerder kunnen anderen een eigen login krijgen, bijvoorbeeld een vriend die ook een Suunto heeft.
+
+1. Ga naar *Instellingen → Gebruikers*, vul een gebruikersnaam en een **tijdelijk wachtwoord** (minstens 10 tekens) in en kies *Toevoegen*.
+2. Geef de gebruikersnaam en het tijdelijke wachtwoord door.
+3. Bij de eerste keer inloggen kiest de gebruiker een eigen wachtwoord. Daarna voegt hij bij *Accounts* zijn eigen Sports Tracker-account toe met zijn sessiesleutel, zoals hierboven. Je kunt het account ook zelf voor hem aanmaken: kies dan bij *Van wie* zijn naam.
+
+Wie ziet wat:
+
+- **Een gebruiker** ziet alleen de workouts, kaart, analyses en accounts van zichzelf. *Instellingen* ziet hij niet.
+- **Mag alles zien** (aanvinken bij *Instellingen → Gebruikers*): de gebruiker ziet ook de workouts, kaart en analyses van de anderen. Hun accounts (sessiesleutel, profiel) kan hij niet openen.
+- **Jij als beheerder** ziet en beheert alles, en kiest bij elk account van wie het is.
+
+Wachtwoord vergeten? Vul bij de gebruiker een nieuw tijdelijk wachtwoord in en kies *Resetten*. Een gebruiker verwijderen kan pas als er geen accounts meer van hem zijn. Jouw eigen wachtwoord blijft in `.env` staan (`MOVE_ADMIN_PASSWORD_HASH`).
 
 ## Workouts bekijken
 
