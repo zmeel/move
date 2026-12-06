@@ -20,6 +20,7 @@ from move.web.formatting import (
     speed_kmh_text,
     whole_text,
 )
+from move.web.viewer import viewer_of
 
 WEB_DIR = Path(__file__).resolve().parent
 STATIC_DIR = WEB_DIR / "static"
@@ -67,6 +68,7 @@ def static_url(context: Context, path: str) -> str:
 templates = Jinja2Templates(directory=WEB_DIR / "templates")
 templates.env.globals.update(csrf_token=csrf_token, pop_flashes=pop_flashes, version=__version__)
 templates.env.globals["static_url"] = static_url
+templates.env.globals["viewer_of"] = viewer_of
 templates.env.filters["local_time"] = local_time
 templates.env.filters["run_status"] = run_status_label
 templates.env.filters.update(

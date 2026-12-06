@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Competitie · Move{% endblock %}
+{% block head %}
+  <script src="{{ static_url('vendor/chart.umd.min.js') }}" defer></script>
+  <script src="{{ static_url('js/charts.js') }}" defer></script>
+{% endblock %}
+{% block content %}
+<h1>Competitie</h1>
+<form method="get" action="/competition" class="filters">
+  <label>Jaar
+    <select name="year">
+      {% for option in years %}
+      <option value="{{ option }}" {% if option == year %}selected{% endif %}>{{ option }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button type="submit">Tonen</button>
+</form>
+<p class="muted">Wie sport de meeste uren van 1 januari t/m 31 december? Alle sporten tellen mee.
+  De lijnen tonen per dag het aantal uren sinds 1 januari; een punt is een dag waarop iemand sportte.
+  {% if year == today.year %}Stand op {{ today.strftime('%d-%m-%Y') }}.{% endif %}</p>
+
+<section class="competition">
+<h2>Stand</h2>
+{% if rows %}
+<table class="plain standings">
+  <thead>
+    <tr><th>#</th><th>Wie</th><th class="number">Totaal</th><th class="number">Achter</th>
+      {% for code, name in sports %}<th class="number">{{ name }}</th>{% endfor %}</tr>
+  </thead>
+  <tbody>
+  {% for row in rows %}
+    <tr><td>{{ row.place }}</td><td>{{ row.name }}</td><td class="number"><strong>{{ row.total_text }}</strong></td>
+      <td class="number">{{ row.behind_text }}</td>
+      {% for text in row.sport_texts %}<td class="number">{{ text }}</td>{% endfor %}</tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>Nog geen accounts.</p>
+{% endif %}
+
+<h2>Totaal</h2>
+{% with spec = total_chart, tall = True %}{% include "_chart.html" %}{% endwith %}
+
+{% if sport_charts %}
+<h2>Per sport</h2>
+<div class="chart-grid">
+  {% for spec in sport_charts %}{% include "_chart.html" %}{% endfor %}
+</div>
+{% endif %}
+</section>
+{% endblock %}

@@ -64,7 +64,9 @@ def logged_in_viewer(request: Request, session: Annotated[Session, Depends(get_s
     if not username:
         raise LoginRequiredError
     user_id = request.session.get("user_id")
-    return admin_viewer(username) if user_id is None else user_viewer(request, session, user_id)
+    viewer = admin_viewer(username) if user_id is None else user_viewer(request, session, user_id)
+    request.state.viewer = viewer  # for the menu in base.html
+    return viewer
 
 
 def current_viewer(viewer: Annotated[Viewer, Depends(logged_in_viewer)]) -> Viewer:
@@ -82,6 +84,18 @@ def require_admin(viewer: CurrentViewer) -> Viewer:
     if not viewer.is_admin:
         raise HTTPException(HTTP_FORBIDDEN, "Alleen de beheerder kan dit.")
     return viewer
+
+
+def require_see_all(viewer: CurrentViewer) -> Viewer:
+    """Dependency for pages that compare everyone (the competition): others get 403."""
+    if not viewer.can_see_all:
+        raise HTTPException(HTTP_FORBIDDEN, "Alleen voor wie alles mag zien.")
+    return viewer
+
+
+def viewer_of(request: Request) -> Viewer | None:
+    """The viewer of this request for templates, or None when nobody is logged in."""
+    return getattr(request.state, "viewer", None)
 
 
 def visible_account_ids(
