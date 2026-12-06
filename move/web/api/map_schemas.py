@@ -35,6 +35,7 @@ class RouteLineProperties(BaseModel):
 
     workout_id: int
     start_time: datetime
+    sport_code: str
     sport_name: str
     account_name: str
 

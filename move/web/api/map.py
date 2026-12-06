@@ -62,6 +62,7 @@ def feature_from(line: RouteLine) -> schemas.RouteLineFeature:
     properties = schemas.RouteLineProperties(
         workout_id=line.workout_id,
         start_time=line.start_time,
+        sport_code=line.sport_code,
         sport_name=line.sport_name,
         account_name=line.account_name,
     )

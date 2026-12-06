@@ -6,8 +6,9 @@ from datetime import date, timedelta
 from move.analysis import volume
 from move.analysis.guideline import weeks_between
 from move.db.queries.analysis_data import AnalysisWorkout
-from move.web.analyses.charts import SPORT_COLORS, chart, dataset, day_label, period_label
+from move.web.analyses.charts import chart, dataset, day_label, period_label
 from move.web.analyses.inputs import TabInputs
+from move.web.sport_colors import DEFAULT_SPORT_COLOR, SPORT_COLORS
 
 SECONDS_PER_HOUR = 3600
 METRES_PER_KM = 1000
@@ -34,7 +35,7 @@ def hours_chart(totals: list[volume.VolumeTotal], grouping: str, names: dict[str
         dataset(
             names[sport],
             [round(by_period.get(p, 0), 2) for p in periods],
-            SPORT_COLORS.get(sport, "#757575"),
+            SPORT_COLORS.get(sport, DEFAULT_SPORT_COLOR),
         )
         for sport, by_period in hours.items()
     ]

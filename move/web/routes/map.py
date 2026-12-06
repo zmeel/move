@@ -7,6 +7,7 @@ from move.config import get_settings
 from move.db.queries.filter_options import account_choices, sport_choices
 from move.web.auth import require_admin
 from move.web.dependencies import DatabaseSession
+from move.web.sport_colors import SPORT_COLORS
 from move.web.templating import templates
 
 router = APIRouter(dependencies=[Depends(require_admin)])
@@ -20,5 +21,6 @@ def map_page(request: Request, session: DatabaseSession) -> HTMLResponse:
         "accounts": account_choices(session),
         "sports": sport_choices(session),
         "display_timezone": get_settings().display_timezone,
+        "sport_colors": SPORT_COLORS,
     }
     return templates.TemplateResponse(request, "map.html", context)

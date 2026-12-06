@@ -11,9 +11,9 @@ from math import cos, radians
 WEB_MERCATOR_SRID = 3857
 EQUATOR_PIXEL_SIZE_M = 156_543.033_92  # Earth circumference (40 075 016.686 m) / 256 pixels
 MIN_CELL_SIZE_M = 10.0  # SPEC section 9: a grid of about 10 m
-# Leaflet.heat merges points per (radius + blur) / 2 = 9 pixels; cells of 10 pixels keep one
-# point per merge cell, so the colour shows exactly the number of workouts in that cell.
-HEAT_CELL_PIXELS = 10
+# Cells of 4 pixels: the map page draws a dot per cell, and touching dots form a thin glowing
+# line (see glow_layer.js).
+HEAT_CELL_PIXELS = 4
 MIN_ZOOM = 0
 MAX_ZOOM = 18
 
@@ -34,7 +34,7 @@ def ground_pixel_size_m(zoom: int, latitude_deg: float) -> float:
 
 
 def heat_cell_size_m(zoom: int, latitude_deg: float) -> float:
-    """Heatmap cell on the ground: 10 pixels, but never smaller than 10 m."""
+    """Heatmap cell on the ground: 4 pixels, but never smaller than 10 m."""
     return max(MIN_CELL_SIZE_M, HEAT_CELL_PIXELS * ground_pixel_size_m(zoom, latitude_deg))
 
 
