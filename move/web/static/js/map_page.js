@@ -11,12 +11,12 @@ const AREA_PADDING = 0.25; // ask for a bit more than is visible, so panning sho
 const REFRESH_DELAY_MS = 150; // one request for a burst of map moves
 const COORDINATE_DECIMALS = 5;
 const FIT_PADDING_PX = [20, 20];
-// Deep purple for the least used routes, through crimson, red and orange to a glowing pale yellow
-// for the most used: the colours of a "touring arteries" map on a near-black background.
+// Violet for the least used routes, through crimson, red and orange to a glowing pale yellow
+// for the most used: the colours of a "touring arteries" map, on a dark background.
 const HEAT_GRADIENT = {
-  0.0: "#2d0f4f",
-  0.15: "#5a176b",
-  0.3: "#a01f52",
+  0.0: "#6a35b0",
+  0.15: "#9a3aa8",
+  0.3: "#c8306a",
   0.45: "#dd3a22",
   0.65: "#ff7a1a",
   0.85: "#ffb347",

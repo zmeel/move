@@ -519,12 +519,12 @@ nav.tabs a.active {
 
 /* Map: in heatmap mode the map turns dark, so the routes glow */
 .overview-map.heat-mode {
-  background: #07070f;
+  background: #12141f;
 }
 
-/* A near-black map with a hint of blue: grey, very dark, then tinted */
+/* A dark map with a hint of blue, light enough to read roads and place names */
 .overview-map.heat-mode .leaflet-tile-pane {
-  filter: grayscale(1) brightness(0.16) contrast(1.3) sepia(0.4) hue-rotate(190deg);
+  filter: grayscale(1) brightness(0.3) contrast(1.15) sepia(0.35) hue-rotate(190deg);
 }
 
 .overview-map .glow-layer {
