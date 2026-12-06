@@ -56,10 +56,12 @@ def static_fingerprint(path: str) -> str:
 def static_url(context: Context, path: str) -> str:
     """The URL of a static file with its fingerprint (?v=...), so a changed file has a new URL.
 
-    Browsers then never use an old copy after an update, whatever they cached before.
+    Browsers then never use an old copy after an update, whatever they cached before. It is
+    a path without scheme and host: behind an HTTPS reverse proxy the app sees plain HTTP, and
+    browsers block "http://" scripts and stylesheets on an HTTPS page (mixed content).
     """
-    url = context["request"].url_for("static", path=path)
-    return f"{url}?v={static_fingerprint(path)}"
+    url_path = context["request"].app.url_path_for("static", path=path)
+    return f"{url_path}?v={static_fingerprint(path)}"
 
 
 templates = Jinja2Templates(directory=WEB_DIR / "templates")

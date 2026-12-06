@@ -103,3 +103,10 @@ def test_admin_password_is_not_changed_in_the_app(session: Session) -> None:
     response = client.get("/password", follow_redirects=False)
     assert response.status_code == 303 and response.headers["location"] == "/"
     assert "staat in .env" in client.get("/").text
+
+
+def test_name_with_space_accent_and_quote_logs_in_and_is_escaped(session: Session) -> None:
+    new_user(session, "rené o'brien")
+    assert client_as(session, "René O'Brien").get("/workouts").status_code == 200
+    page = admin_client(session).get("/settings").text
+    assert 'data-confirm="Gebruiker rené o&#39;brien verwijderen?"' in page

@@ -1,15 +1,13 @@
 """Read and check the user forms. Pure: form fields in, values and errors out (Dutch messages)."""
 
-import re
 from collections.abc import Mapping
 
 from move.web.forms import FormResult
 
 MIN_PASSWORD_LENGTH = 10
 MAX_USERNAME_LENGTH = 50
-USERNAME_PATTERN = re.compile(r"[a-z0-9._-]+")
 SEE_ALL_PREFIX = "see_all_"  # checkbox see_all_<user id> on the settings page
-USERNAME_RULE = "Gebruik alleen letters, cijfers, punt, streepje of liggend streepje."
+USERNAME_RULE = "Een gebruikersnaam mag geen onzichtbare tekens bevatten, zoals een tab."
 
 
 def password_error(password: str) -> str | None:
@@ -20,12 +18,16 @@ def password_error(password: str) -> str | None:
 
 
 def username_error(username: str, admin_username: str) -> str | None:
-    """What is wrong with a new username (already lower case), or None."""
+    """What is wrong with a new username (already lower case), or None.
+
+    Any visible character is allowed (spaces, accents, an e-mail address), only not tabs or
+    other invisible characters. Templates escape the name, so it is safe on every page.
+    """
     if not username:
         return "Vul een gebruikersnaam in."
     if len(username) > MAX_USERNAME_LENGTH:
         return f"Een gebruikersnaam heeft hoogstens {MAX_USERNAME_LENGTH} tekens."
-    if not USERNAME_PATTERN.fullmatch(username):
+    if not username.isprintable():
         return USERNAME_RULE
     if username == admin_username.lower():
         return "Dit is de naam van de beheerder."
