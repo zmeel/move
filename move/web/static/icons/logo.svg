@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Move">
+  <!-- Move logo "Overlap": three routes in heatmap colours that glow where they cross. -->
+  <defs>
+    <radialGradient id="core">
+      <stop offset="0" stop-color="#fff2cc"/>
+      <stop offset="0.5" stop-color="#ffb347" stop-opacity="0.7"/>
+      <stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="120" height="120" rx="26" fill="#12141f"/>
+  <g fill="none" stroke-linecap="round" stroke-width="10">
+    <path d="M18 88 C34 30 50 30 60 60 S86 90 102 32" stroke="#9a3aa8"/>
+    <path d="M16 66 C36 44 48 52 60 60 S84 72 104 52" stroke="#dd3a22"/>
+    <path d="M26 102 C40 74 52 66 60 60 S80 40 94 18" stroke="#ff7a1a"/>
+  </g>
+  <circle cx="60" cy="60" r="20" fill="url(#core)"/>
+</svg>

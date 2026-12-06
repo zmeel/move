@@ -206,3 +206,5 @@ MOVE_DATABASE_URL=postgresql+psycopg://move:<wachtwoord>@localhost:5432/move pyt
 ```
 
 De integratietests maken zelf een aparte database `<naam>_test` aan. Je eigen data wordt nooit aangeraakt.
+
+**Logo.** Het logo staat in `move/web/static/icons/logo.svg`. Pas je het aan, maak dan de PNG-iconen opnieuw met `node scripts/render_icons.js` (vereist Playwright met Chromium).

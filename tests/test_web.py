@@ -1,5 +1,6 @@
 """The web app: login, CSRF protection and the health check."""
 
+import re
 from collections.abc import Iterator
 from hashlib import sha256
 
@@ -117,3 +118,27 @@ def test_pages_link_static_files_with_a_fingerprint_of_their_content() -> None:
     fingerprint = sha256(content).hexdigest()[:STATIC_FINGERPRINT_LENGTH]
     page = client_for().get("/login").text
     assert f"/static/style.css?v={fingerprint}" in page
+
+
+@pytest.mark.usefixtures("configured")
+def test_pages_show_the_logo_and_link_the_favicons() -> None:
+    """The logo stands in the top bar; browsers get it as SVG and as PNG icons."""
+    page = client_for().get("/login").text
+    assert re.search(r'class="brand-logo" src="[^"]*/static/icons/logo\.svg\?v=', page)
+    assert re.search(r'rel="icon" type="image/svg\+xml" href="[^"]*/static/icons/logo\.svg', page)
+    assert re.search(r'rel="icon" type="image/png" sizes="32x32" href="[^"]*/favicon-32\.png', page)
+    assert re.search(r'rel="apple-touch-icon" href="[^"]*/apple-touch-icon\.png', page)
+
+
+@pytest.mark.usefixtures("configured")
+@pytest.mark.parametrize(
+    ("path", "media_type"),
+    [
+        ("icons/logo.svg", "image/svg+xml"),
+        ("icons/favicon-32.png", "image/png"),
+        ("icons/apple-touch-icon.png", "image/png"),
+    ],
+)
+def test_logo_files_are_served_as_images(path: str, media_type: str) -> None:
+    response = client_for().get(f"/static/{path}")
+    assert response.status_code == 200 and response.headers["content-type"] == media_type
