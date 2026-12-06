@@ -18,13 +18,19 @@ def test_new_user_is_stored_in_lower_case() -> None:
     [
         ("", "Vul een gebruikersnaam in."),
         ("Admin", "Dit is de naam van de beheerder."),
-        ("piet jansen", "Gebruik alleen letters"),
+        ("piet\tjansen", "onzichtbare tekens"),
         ("p" * 51, "hoogstens 50 tekens"),
     ],
 )
 def test_new_user_needs_a_valid_username(username: str, message: str) -> None:
     result = parse_new_user({"username": username, "password": GOOD_PASSWORD}, ADMIN)
     assert message in result.errors["username"]
+
+
+@pytest.mark.parametrize("username", ["jan willem", "rené", "jan@voorbeeld.nl", "o'brien"])
+def test_spaces_accents_and_email_addresses_are_allowed(username: str) -> None:
+    result = parse_new_user({"username": username, "password": GOOD_PASSWORD}, ADMIN)
+    assert result.errors == {} and result.values["username"] == username
 
 
 def test_new_user_needs_a_password_of_ten_characters() -> None:
