@@ -1,0 +1,67 @@
+"""The TRIMP chart of the spinning page: every joint session over time, a point per person.
+
+The points of the session compared above the chart are larger and get a highlight colour;
+a click on a point opens that session.
+"""
+
+from dataclasses import dataclass
+from zoneinfo import ZoneInfo
+
+from move.web.analyses.charts import chart, dataset
+from move.web.spinning_page import Pair, pair_key
+
+HIGHLIGHT_COLOR = "#1f2933"  # dark slate: stands out from every person colour
+POINT_RADIUS = 4
+HIGHLIGHT_RADIUS = 8
+TRIMP_DECIMALS = 1
+MS_PER_S = 1000
+
+
+@dataclass(frozen=True)
+class TrimpChartInput:
+    """The joint sessions (newest first), who rode them and the TRIMP of each workout."""
+
+    pairs: list[Pair]
+    names: dict[int | None, str]
+    colors: dict[str, str]
+    trimps: dict[int, float]
+    chosen_key: str | None
+
+
+def session_time_ms(pair: Pair) -> int:
+    """The start of the session as a JavaScript timestamp (ms since 1970, UTC)."""
+    return round(min(workout.start_time for workout in pair).timestamp() * MS_PER_S)
+
+
+def person_points(pairs: list[Pair], person: int | None, trimps: dict[int, float]) -> list:
+    """The person's TRIMP per session as {x, y}; y is None when they have no TRIMP there."""
+    points = []
+    for pair in pairs:
+        workout_id = next((each.workout_id for each in pair if each.owner == person), None)
+        trimp = trimps.get(workout_id) if workout_id is not None else None
+        y_value = None if trimp is None else round(trimp, TRIMP_DECIMALS)
+        points.append({"x": session_time_ms(pair), "y": y_value})
+    return points
+
+
+def person_series(data: TrimpChartInput, pairs: list[Pair], person: int | None) -> dict:
+    """Points in the person's colour; the chosen session as a large highlighted point."""
+    name = data.names[person]
+    chosen = [pair_key(pair) == data.chosen_key for pair in pairs]
+    return dataset(
+        name,
+        person_points(pairs, person, data.trimps),
+        data.colors[name],
+        point_colors=[HIGHLIGHT_COLOR if is_chosen else data.colors[name] for is_chosen in chosen],
+        point_sizes=[HIGHLIGHT_RADIUS if is_chosen else POINT_RADIUS for is_chosen in chosen],
+    )
+
+
+def trimp_chart(data: TrimpChartInput, zone: ZoneInfo) -> dict:
+    """Banister TRIMP of each person per joint session against the date of the session."""
+    pairs = list(reversed(data.pairs))
+    people = sorted({workout.owner for pair in pairs for workout in pair}, key=data.names.get)
+    datasets = [person_series(data, pairs, person) for person in people]
+    spec = chart("scatter", "TRIMP per gezamenlijke sessie", None, datasets, y_title="TRIMP")
+    links = [f"/spinning?session={pair_key(pair)}" for pair in pairs]
+    return {**spec, "x_dates": True, "time_zone": zone.key, "links": links}

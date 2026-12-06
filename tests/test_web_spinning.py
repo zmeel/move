@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy.orm import Session
 
-from move.db.models import Workout, WorkoutSample
+from move.db.models import Workout, WorkoutMetrics, WorkoutSample
 from move.db.queries.accounts import create_account
 from tests.user_helpers import admin_client, client_as, new_user
 
@@ -73,3 +73,19 @@ def test_the_joint_session_shows_both_riders_side_by_side(session: Session, piet
 def test_only_who_may_see_everything_opens_spinning(session: Session, piet_id) -> None:
     assert client_as(session, "piet").get("/spinning").status_code == 403
     assert 'href="/spinning"' in admin_client(session).get("/workouts").text
+
+
+def test_the_trimp_chart_shows_every_joint_session(session: Session, piet_id) -> None:
+    for workout in session.query(Workout).all():
+        session.add(
+            WorkoutMetrics(
+                workout_id=workout.id,
+                intensity_source="heart_rate",
+                trimp=61.26,
+                algorithm_version=1,
+            )
+        )
+    session.flush()
+    page = admin_client(session).get("/spinning").text
+    assert "TRIMP per gezamenlijke sessie" in page and "61.3" in page
+    assert "/spinning?session=" in page and "#1f2933" in page

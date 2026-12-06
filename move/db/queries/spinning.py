@@ -1,9 +1,10 @@
 """The spinning workouts of everyone, to find the sessions people did together."""
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from move.analysis.joint_sessions import TimedWorkout
-from move.db.models import Account, SportType, Workout
+from move.db.models import Account, SportType, Workout, WorkoutMetrics
 from move.db.queries.workout_list import base_query
 
 SPINNING_SPORT = "indoor_cycling"
@@ -14,3 +15,11 @@ def spinning_workouts(session: Session) -> list[TimedWorkout]:
     query = base_query(Workout.id, Account.user_id, Workout.start_time, Workout.duration_s)
     rows = session.execute(query.where(SportType.code == SPINNING_SPORT))
     return [TimedWorkout(row.id, row.user_id, row.start_time, row.duration_s) for row in rows]
+
+
+def trimp_by_workout(session: Session, workout_ids: list[int]) -> dict[int, float]:
+    """The Banister TRIMP of each of these workouts that has one."""
+    query = select(WorkoutMetrics.workout_id, WorkoutMetrics.trimp).where(
+        WorkoutMetrics.workout_id.in_(workout_ids), WorkoutMetrics.trimp.is_not(None)
+    )
+    return {row.workout_id: row.trimp for row in session.execute(query)}
