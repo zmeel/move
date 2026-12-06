@@ -51,7 +51,7 @@ def piet_id(session: Session) -> int:
 def test_standings_count_hours_per_person_in_the_calendar_year(session: Session, piet_id) -> None:
     page = admin_client(session).get("/competition?year=2026").text
     standings = page.split("<tbody>")[1].split("</tbody>")[0]
-    assert standings.index("admin") < standings.index("piet")
+    assert standings.index("Mijn account") < standings.index("Piets account")
     assert "3,5 u" in standings and "1,0 u" in standings and "2,5 u" in standings
     assert "data-chart=" in page and "Totaal 2026" in page and "Fietsen" in page
 
@@ -59,7 +59,8 @@ def test_standings_count_hours_per_person_in_the_calendar_year(session: Session,
 def test_an_earlier_year_has_its_own_winner(session: Session, piet_id) -> None:
     page = admin_client(session).get("/competition?year=2025").text
     standings = page.split("<tbody>")[1].split("</tbody>")[0]
-    assert standings.index("piet") < standings.index("admin") and "9,0 u" in standings
+    assert standings.index("Piets account") < standings.index("Mijn account")
+    assert "9,0 u" in standings
 
 
 def test_only_who_may_see_everything_opens_the_competition(session: Session, piet_id) -> None:

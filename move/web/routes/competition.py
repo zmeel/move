@@ -6,8 +6,11 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse
 
 from move.analysis.competition import competition_lines, days_shown
-from move.config import get_settings
-from move.db.queries.competition import competitors, yearly_sport_days, years_with_workouts
+from move.db.queries.competition import (
+    competitor_names,
+    yearly_sport_days,
+    years_with_workouts,
+)
 from move.db.queries.filter_options import sport_choices
 from move.web.competition_page import competition_context
 from move.web.dependencies import DatabaseSession
@@ -32,10 +35,9 @@ def competition(
     today = datetime.now(zone).date()
     years = year_choices(session, today.year)
     chosen = year if year in years else today.year
-    admin_name = get_settings().admin_username
-    sport_days = yearly_sport_days(session, chosen, zone, admin_name)
-    people = competitors(session, admin_name)
-    lines = competition_lines(people, sport_days, days_shown(chosen, today))
+    names = competitor_names(session)
+    sport_days = yearly_sport_days(session, chosen, zone, names)
+    lines = competition_lines(names.values(), sport_days, days_shown(chosen, today))
     context = {"year": chosen, "years": years, "today": today}
     context.update(competition_context(lines, sport_choices(session), chosen))
     return templates.TemplateResponse(request, "competition.html", context)
