@@ -568,6 +568,40 @@ nav.tabs a.active {
   border-radius: 2px;
 }
 
+/* SQL field on the settings page */
+.sql-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9rem;
+}
+
+.sql-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  margin-top: 0.5rem;
+}
+
+.sql-actions label {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.sql-error {
+  white-space: pre-wrap;
+  font-size: 0.9rem;
+}
+
+.sql-result td {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  white-space: pre;
+}
+
 /* Competition */
 .competition-header {
   display: flex;

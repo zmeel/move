@@ -192,6 +192,8 @@ Ook *Spinnen* zie je alleen als beheerder of met *Mag alles zien*.
 
 Bij *Instellingen* kies je het standaard zonemodel (% van HRmax of Karvonen, en de zes grenzen; een account kan een eigen model hebben), de waarden van het fietsmodel (gewicht fiets, rolweerstand, luchtweerstand, rendement), het synchronisatie-interval, welke sporten als spierversterkend tellen (bijvoorbeeld pilates) en welke Move-sport bij een Sports Tracker-activiteit hoort. Na een wijziging van zones, fietsmodel of sportkoppeling rekent de worker de betrokken workouts opnieuw uit.
 
+Onderaan *Instellingen* staat een **SQL-veld** (alleen voor de beheerder). Je voert er één SQL-commando tegelijk uit; het resultaat staat eronder (hoogstens 500 rijen, 30 seconden). Standaard is het alleen lezen: Move maakt alles daarna ongedaan en een INSERT, UPDATE of DELETE geeft een foutmelding. Vink *Wijzigingen toestaan* aan om gegevens echt te wijzigen; dat is direct definitief. `BEGIN`, `COMMIT`, `ROLLBACK`, `SET` en een tweede commando na een puntkomma weigert Move, omdat Move de transactie zelf regelt. Wijzig je workouts of sporten, verwijder dan ook hun rijen uit `workout_metrics`, zodat de worker ze opnieuw uitrekent.
+
 ## Dagelijks gebruik
 
 | Wat | Commando |

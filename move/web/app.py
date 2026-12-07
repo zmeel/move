@@ -28,6 +28,7 @@ from move.web.routes import (
     password,
     settings,
     spinning,
+    sql_console,
     users,
     workouts,
 )
@@ -55,6 +56,7 @@ ROUTERS = (
     competition.router,
     spinning.router,
     settings.router,
+    sql_console.router,
     settings.form_router,
     users.router,
     password.router,

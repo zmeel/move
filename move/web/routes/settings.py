@@ -40,24 +40,29 @@ form_router = APIRouter(
 )
 
 
-def render_settings(
-    request: Request,
-    session: DatabaseSession,
-    errors: dict | None = None,
-    user_form: FormResult | None = None,
-) -> HTMLResponse:
-    """The settings page with the current values; errors belong to the last submitted form."""
-    errors = errors or (user_form.errors if user_form else None)
-    context = {
+def settings_context(session: DatabaseSession) -> dict:
+    """The current values of every setting."""
+    return {
         "users": list_users(session),
-        "user_form": user_form or FormResult(),
         "analysis": load_analysis_settings(session),
         "interval_minutes": sync_interval_minutes(session),
         "sports": sport_settings(session),
         "activities": activity_settings(session),
         "sport_choices": sport_choices(session),
-        "errors": errors or {},
     }
+
+
+def render_settings(
+    request: Request,
+    session: DatabaseSession,
+    errors: dict | None = None,
+    user_form: FormResult | None = None,
+    sql: dict | None = None,
+) -> HTMLResponse:
+    """The settings page; errors belong to the last submitted form, sql to the SQL field."""
+    errors = errors or (user_form.errors if user_form else None)
+    context = settings_context(session) | {"sql": sql or {}, "errors": errors or {}}
+    context["user_form"] = user_form or FormResult()
     status = HTTP_BAD_REQUEST if errors else 200
     return templates.TemplateResponse(request, "settings.html", context, status_code=status)
 

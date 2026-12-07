@@ -1,0 +1,35 @@
+<h2 id="sql">SQL</h2>
+<p class="muted">Voer één SQL-commando uit op de database. Standaard alleen lezen: Move draait het
+  commando en maakt het daarna ongedaan. Vink <em>Wijzigingen toestaan</em> aan voor INSERT, UPDATE
+  of DELETE; die zijn direct definitief, zonder terugdraaien. Hoogstens 500 rijen en 30 seconden.
+  Na een wijziging van workouts of sporten berekent de worker de afgeleide waarden niet vanzelf
+  opnieuw: verwijder dan ook de bijbehorende rijen uit <code>workout_metrics</code>.</p>
+<form method="post" action="/settings/sql#sql" class="sql-form">
+  {% include "_csrf.html" %}
+  <textarea name="sql" aria-label="SQL-commando" rows="6" spellcheck="false" autocapitalize="off"
+            placeholder="SELECT display_name FROM accounts">{{ sql.statement or '' }}</textarea>
+  <div class="sql-actions">
+    <label><input type="checkbox" name="allow_writes" {% if sql.allow_writes %}checked{% endif %}> Wijzigingen toestaan</label>
+    <button type="submit">Uitvoeren</button>
+  </div>
+</form>
+{% if sql.error %}<p class="flash flash-error">{{ sql.error }}</p>{% endif %}
+{% if sql.result %}
+  {% set sql_result = sql.result %}
+  {% if sql_result.error %}
+  <pre class="flash flash-error sql-error">{{ sql_result.error }}</pre>
+  {% if 'read-only transaction' in sql_result.error %}<p>Dit commando wijzigt gegevens: vink <em>Wijzigingen toestaan</em> aan als dat de bedoeling is.</p>{% endif %}
+  {% elif sql_result.columns %}
+  <p class="muted">{{ sql.rows | length }} rij{% if sql.rows | length != 1 %}en{% endif %}{% if sql_result.truncated %} (alleen de eerste {{ sql.rows | length }} getoond){% endif %}{% if not sql.allow_writes %}, alleen gelezen{% endif %}.</p>
+  <div class="table-scroll">
+  <table class="plain sql-result">
+    <thead><tr>{% for column in sql_result.columns %}<th>{{ column }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for row in sql.rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="flash flash-success">{{ sql_result.command }}: {{ sql_result.row_count }} rij{% if sql_result.row_count != 1 %}en{% endif %}{% if sql.allow_writes %}, opgeslagen{% else %}, niet opgeslagen (alleen lezen){% endif %}.</p>
+  {% endif %}
+{% endif %}
