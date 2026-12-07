@@ -80,6 +80,59 @@ table.plain td {
   color: white;
 }
 
+/* On narrow screens the menu folds behind a button (static/js/menu.js). */
+.menu-toggle {
+  display: none;
+}
+
+@media (max-width: 56rem) {
+  .topbar {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .menu {
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    width: 100%;
+  }
+
+  .js .menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    padding: 0 0.8rem;
+    background: transparent;
+    border: 1px solid rgb(255 255 255 / 60%);
+    border-radius: 6px;
+  }
+
+  .js .menu {
+    display: none;
+  }
+
+  .js .menu.open {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .js .menu.open a,
+  .js .menu.open button.link {
+    display: block;
+    width: 100%;
+    padding: 0.7rem 0;
+    border-top: 1px solid rgb(255 255 255 / 25%);
+    text-align: left;
+    text-decoration: none;
+  }
+
+  .js .menu.open form.inline {
+    display: block;
+  }
+}
+
 /* Messages and labels */
 .flash {
   padding: 0.6rem 1rem;
