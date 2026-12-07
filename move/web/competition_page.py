@@ -1,4 +1,4 @@
-"""The competition screen: scoreboard, growing bars and (for two people) who is ahead.
+"""The competition screen: scoreboard, sport summaries, bars and (for two people) who is ahead.
 
 The scoreboard has a card per person and a table with this week, this month, the average per
 week, the days with sport and the projection for 31 December (the last three: running year).
@@ -10,15 +10,15 @@ from datetime import date, timedelta
 
 from move.analysis import competition_stats as stats
 from move.analysis.competition import CompetitorLines, standings
+from move.analysis.sport_summary import SportTotals
 from move.web.competition_charts import (
     colors_by_person,
     hours_text,
     lead_chart,
-    race_data,
     race_rows,
-    short_day_label,
     sport_legend,
 )
+from move.web.competition_sports import sport_summaries
 
 MIN_PER_HOUR = 60
 
@@ -180,19 +180,21 @@ def sports_done(lines: dict[str, CompetitorLines], sports: list[tuple[str, str]]
     return [(code, name) for code, name in sports if code in done]
 
 
-def competition_context(lines: dict[str, CompetitorLines], sports: list, season: Season) -> dict:
-    """Scoreboard (cards and table), growing bars, and the lead when there are two people."""
+def competition_context(
+    lines: dict[str, CompetitorLines], sports: list, season: Season, totals: list[SportTotals]
+) -> dict:
+    """Scoreboard, summaries per sport, bars at the last day, and the lead for two people."""
     done = sports_done(lines, sports)
     colors = colors_by_person(list(lines))
     scores = standings(lines)
     columns = score_columns(season)
-    labels = [short_day_label(day) for day in season.days]
     return {
         "cards": score_cards(scores, colors, season),
         "column_titles": [title for title, _, _ in columns],
         "score_rows": score_rows(scores, lines, colors, columns),
         "race_rows": race_rows(scores, lines, colors, done),
-        "race_data": race_data({name: lines[name] for name, _ in scores}, done, labels),
+        "people": [(name, colors[name]) for name, _ in scores],
+        "sport_summaries": sport_summaries(totals, [name for name, _ in scores], dict(sports)),
         "sport_legend": sport_legend(done),
         "lead": lead_chart(lines, colors, season.year),
     }

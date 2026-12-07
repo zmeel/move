@@ -6,10 +6,15 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse
 
 from move.analysis.competition import competition_lines, days_shown
-from move.db.queries.competition import yearly_sport_days, years_with_workouts
+from move.db.queries.competition import (
+    yearly_sport_days,
+    yearly_sport_totals,
+    years_with_workouts,
+)
 from move.db.queries.filter_options import sport_choices
 from move.db.queries.people import list_people
 from move.web.competition_page import Season, competition_context
+from move.web.competition_sports import SUMMARY_SPORTS
 from move.web.dependencies import DatabaseSession
 from move.web.routes.workouts import display_zone
 from move.web.templating import templates
@@ -37,5 +42,6 @@ def competition(
     season = Season(chosen, days_shown(chosen, today), today)
     lines = competition_lines(names.values(), sport_days, season.days)
     context = {"year": chosen, "years": years, "season": season}
-    context.update(competition_context(lines, sport_choices(session), season))
+    totals = yearly_sport_totals(session, chosen, zone, names, list(SUMMARY_SPORTS))
+    context.update(competition_context(lines, sport_choices(session), season, totals))
     return templates.TemplateResponse(request, "competition.html", context)

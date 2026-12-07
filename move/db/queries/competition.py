@@ -5,13 +5,15 @@ The charts name a person by their account names (see `people.list_people`).
 """
 
 from datetime import date, datetime, time
+from typing import Any
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import Date, cast, func, select
 from sqlalchemy.orm import Session
 
 from move.analysis.competition import SportDay
-from move.db.models import Account, SportType, Workout
+from move.analysis.sport_summary import TRIMP_OUTLIER_ABOVE, SportTotals
+from move.db.models import Account, SportType, Workout, WorkoutMetrics
 from move.db.queries.workout_list import base_query
 
 
@@ -41,3 +43,45 @@ def years_with_workouts(session: Session, zone: ZoneInfo) -> list[int]:
     local_year = func.extract("year", func.timezone(zone.key, Workout.start_time))
     query = select(local_year.label("year")).distinct().order_by(local_year.desc())
     return [int(year) for year in session.scalars(query)]
+
+
+def sport_total_columns() -> list:
+    """Counts and sums per person and sport; distance sums only over workouts with a distance."""
+    has_distance = Workout.distance_m > 0
+    usable_trimp = WorkoutMetrics.trimp <= TRIMP_OUTLIER_ABOVE
+    return [
+        func.count(Workout.id).label("workout_count"),
+        func.sum(Workout.duration_s).label("duration_s"),
+        func.coalesce(func.sum(Workout.distance_m).filter(has_distance), 0).label("distance_m"),
+        func.count(Workout.id).filter(has_distance).label("distance_workout_count"),
+        func.coalesce(func.sum(Workout.duration_s).filter(has_distance), 0).label("distance_s"),
+        func.coalesce(func.sum(WorkoutMetrics.trimp).filter(usable_trimp), 0).label("trimp_sum"),
+        func.count(WorkoutMetrics.trimp).filter(usable_trimp).label("trimp_count"),
+    ]
+
+
+def yearly_sport_totals(
+    session: Session, year: int, zone: ZoneInfo, names: dict[int | None, str], codes: list[str]
+) -> list[SportTotals]:
+    """Season totals per person for these sports (TRIMP above 200 left out as an outlier)."""
+    start, end = year_bounds_utc(year, zone)
+    query = base_query(Account.user_id, SportType.code, *sport_total_columns())
+    query = query.outerjoin(WorkoutMetrics, WorkoutMetrics.workout_id == Workout.id)
+    query = query.where(Workout.start_time >= start, Workout.start_time < end)
+    query = query.where(SportType.code.in_(codes)).group_by(Account.user_id, SportType.code)
+    return [sport_totals(row, names[row.user_id]) for row in session.execute(query)]
+
+
+def sport_totals(row: Any, person: str) -> SportTotals:
+    """One result row as SportTotals."""
+    return SportTotals(
+        person=person,
+        sport=row.code,
+        workout_count=row.workout_count,
+        duration_s=float(row.duration_s),
+        distance_m=float(row.distance_m),
+        distance_workout_count=row.distance_workout_count,
+        distance_duration_s=float(row.distance_s),
+        trimp_sum=float(row.trimp_sum),
+        trimp_count=row.trimp_count,
+    )

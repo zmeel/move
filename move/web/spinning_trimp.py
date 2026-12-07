@@ -8,6 +8,7 @@ opens that session.
 from dataclasses import dataclass
 from zoneinfo import ZoneInfo
 
+from move.analysis.sport_summary import TRIMP_OUTLIER_ABOVE
 from move.web.analyses.charts import chart, dataset
 from move.web.spinning_page import Pair, pair_key
 
@@ -15,7 +16,7 @@ HIGHLIGHT_COLOR = "#1f2933"  # dark slate: stands out from every person colour
 POINT_RADIUS = 3
 HIGHLIGHT_RADIUS = 6
 TRIMP_DECIMALS = 1
-MAX_PLOTTED_TRIMP = 200.0  # higher values are outliers that squash the other points
+MAX_PLOTTED_TRIMP = TRIMP_OUTLIER_ABOVE  # higher values squash the other points
 MS_PER_S = 1000
 
 

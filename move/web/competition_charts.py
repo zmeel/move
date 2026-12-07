@@ -14,7 +14,6 @@ from move.web.analyses.charts import MONTH_NAMES
 from move.web.formatting import dutch_decimal
 
 PERSON_COLORS = ("#2563eb", "#ea580c", "#16a34a", "#9333ea", "#db2777", "#0891b2")
-HOURS_DECIMALS = 2  # in the race data: enough for smooth bars, small to send
 LEAD_VIEW_WIDTH = 1000  # SVG user units; the SVG stretches to the page width
 LEAD_ZERO_Y = 100
 LEAD_AMPLITUDE = 90  # the largest lead reaches 10 units from the edge
@@ -104,27 +103,6 @@ def segments(competitor: CompetitorLines, sports: list, color: str) -> list[Segm
     return result
 
 
-def sport_series(competitor: CompetitorLines, code: str, day_count: int) -> list[float]:
-    """The running hours of one sport, zeros when the person did not do it."""
-    series = competitor.hours_by_sport.get(code, [0.0] * day_count)
-    return [round(hours, HOURS_DECIMALS) for hours in series]
-
-
-def race_data(lines: dict[str, CompetitorLines], sports: list, labels: list[str]) -> dict:
-    """What the script needs: day labels and per person (in page order) hours per sport."""
-    people = [
-        [sport_series(competitor, code, len(labels)) for code, _ in sports]
-        for competitor in lines.values()
-    ]
-    scale_hours = max((competitor.final_hours for competitor in lines.values()), default=0.0)
-    return {"labels": labels, "hours": people, "scale_hours": scale_hours or 1.0}
-
-
-def short_day_label(day: date) -> str:
-    """'3 jun': the year is the one chosen at the top of the page."""
-    return f"{day.day} {MONTH_NAMES[day.month - 1]}"
-
-
 def area_points(
     lead: list[float], keep: Callable[[float], float], days_in_year: int, limit: float
 ) -> str:
@@ -179,7 +157,7 @@ class RaceRow:
 
 
 def race_gap_text(place: int, hours: float, leader_hours: float) -> str:
-    """'koploper' or '4,5 u achter' (static/js/competition_race.js writes the same)."""
+    """'koploper' or '4,5 u achter'."""
     return "koploper" if place == 1 else f"{hours_text(leader_hours - hours)} achter"
 
 

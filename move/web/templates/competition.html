@@ -1,8 +1,5 @@
 {% extends "base.html" %}
 {% block title %}Competitie · Move{% endblock %}
-{% block head %}
-  <script src="{{ static_url('js/competition_race.js') }}" defer></script>
-{% endblock %}
 {% block content %}
 <div class="competition-header">
   <h1>Competitie {{ year }}</h1>
@@ -46,14 +43,33 @@
 </div>
 <p class="muted">Vet en groen = de meeste in die kolom.{% if season.is_running %} Prognose: als iedereen in hetzelfde tempo doorgaat als dit jaar tot nu toe.{% endif %}</p>
 
-<h2>Verloop</h2>
+{% if sport_summaries %}
+<section class="sport-summaries" aria-label="Per sport">
+  {% for summary in sport_summaries %}
+  <article class="sport-summary">
+    <h2>{{ summary.name }}</h2>
+    <table class="plain">
+      <thead><tr><th></th>{% for name, color in people %}<th class="number" style="color: {{ color }}">{{ name }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for row in summary.rows %}
+        <tr><th scope="row">{{ row.label }}</th>{% for text in row.texts %}<td class="number">{{ text }}</td>{% endfor %}</tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="muted summary-note">{{ summary.note }}</p>
+  </article>
+  {% endfor %}
+</section>
+{% endif %}
+
+<div class="competition-charts">
 <section class="race" aria-label="Uren sinds 1 januari per persoon">
-  <p class="race-date">Stand op <strong id="race-day">{{ race_data.labels[-1] if race_data.labels else '' }}</strong></p>
+  <h2>Verloop</h2>
   <ol class="race-list">
     {% for row in race_rows %}
     <li class="race-row">
       <div class="race-label">
-        <span><span class="race-place">{{ row.place }}</span>. <strong style="color: {{ row.color }}">{{ row.name }}</strong></span>
+        <span>{{ row.place }}. <strong style="color: {{ row.color }}">{{ row.name }}</strong></span>
         <span class="race-gap muted">{{ row.gap_text }}</span>
       </div>
       <div class="race-track">
@@ -68,16 +84,10 @@
     {% endfor %}
   </ol>
   <p class="race-legend muted">{% for name, color in sport_legend %}<span class="legend-item"><span class="legend-swatch" style="background: {{ color }}"></span>{{ name }}</span>{% endfor %}</p>
-  <div class="race-controls" hidden>
-    <button type="button" id="race-play">Afspelen</button>
-    <label>Dag van het jaar
-      <input type="range" id="race-slider" min="0" max="{{ race_data.labels | length - 1 }}" value="{{ race_data.labels | length - 1 }}">
-    </label>
-  </div>
-  <script type="application/json" id="race-data">{{ race_data | tojson }}</script>
 </section>
 
 {% if lead %}
+<section class="lead-section" aria-label="Wie staat voor?">
 <h2>Wie staat voor?</h2>
 <p>{% if lead.leader is none %}Ze staan gelijk.{% else %}<strong style="color: {{ lead.colors[lead.leader] }}">{{ lead.names[lead.leader] }}</strong> staat {{ lead.lead_text }} voor.{% endif %}
   {{ lead.names[0] }} stond {{ lead.days_ahead[0] }} dagen aan kop, {{ lead.names[1] }} {{ lead.days_ahead[1] }} dagen.</p>
@@ -94,6 +104,8 @@
   </div>
   <span class="lead-side" style="color: {{ lead.colors[1] }}">↓ {{ lead.names[1] }} voor</span>
 </figure>
+</section>
 {% endif %}
+</div>
 {% endif %}
 {% endblock %}

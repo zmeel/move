@@ -61,13 +61,11 @@ def test_scoreboard_counts_hours_per_person_in_the_calendar_year(session: Sessio
     assert "2,5 u achter" in section(page, 'class="race-list"', "</ol>")
 
 
-def test_bars_have_a_segment_per_sport_and_the_race_data_for_the_script(
-    session: Session, piet_id
-) -> None:
+def test_bars_have_a_segment_per_sport_and_no_playback(session: Session, piet_id) -> None:
     page = admin_client(session).get("/competition?year=2026").text
     bars = section(page, 'class="race-list"', "</ol>")
     assert 'title="Wandelen: 2,0 u"' in bars and 'title="Fietsen: 1,5 u"' in bars
-    assert 'id="race-data"' in page and "competition_race.js" in page
+    assert "race-data" not in page and "Afspelen" not in page
 
 
 def test_two_people_get_the_lead_chart(session: Session, piet_id) -> None:
