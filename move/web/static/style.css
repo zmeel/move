@@ -684,8 +684,18 @@ nav.tabs a.active {
   font-size: 1.1rem;
 }
 
+/* The same column widths in every summary, so names wrap alike and the tables line up. */
 .sport-summary table {
   width: 100%;
+  table-layout: fixed;
+}
+
+.sport-summary thead th {
+  vertical-align: bottom;
+}
+
+.sport-summary thead th:first-child {
+  width: 38%;
 }
 
 .sport-summary td.number {
