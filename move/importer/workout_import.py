@@ -1,13 +1,18 @@
-"""Import one workout: summary row, raw FIT file, cleaned samples, laps, RR intervals, route."""
+"""Import one workout: summary row, raw FIT file, cleaned samples, laps, RR intervals, route.
+
+An Ambit2 workout without GPS gets its watch clock corrected (see importer/watch_clock.py).
+"""
 
 import logging
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
 
 from move.cleaning.clean import clean_samples, heart_rate_coverage
+from move.config import get_settings
 from move.db.models import Workout
 from move.db.queries.sports import ActivityInfo, activity_infos, add_unknown_activity
 from move.db.queries.workouts import replace_workout_details, upsert_raw_file, upsert_workout
@@ -15,6 +20,12 @@ from move.importer.fit_parser import FitParseError, parse_fit
 from move.importer.fit_types import ParsedFit
 from move.importer.raw_files import store_raw_file
 from move.importer.summary import InvalidListItemError, summary_columns
+from move.importer.watch_clock import (
+    local_clock_shift,
+    needs_clock_fix,
+    offset_min_of,
+    shift_parsed_fit,
+)
 from move.sportstracker.client import SportsTrackerClient
 from move.sportstracker.errors import ApiError, NotFoundError
 
@@ -63,10 +74,21 @@ def warn_on_sport_mismatch(parsed: ParsedFit, info: ActivityInfo, workout_key: s
         )
 
 
+def correct_watch_clock(workout: Workout, parsed: ParsedFit) -> None:
+    """Move an Ambit2 workout whose local clock was stored as UTC to the real time."""
+    if not needs_clock_fix(parsed, workout.utc_offset_min):
+        return
+    shift = local_clock_shift(workout.start_time, ZoneInfo(get_settings().display_timezone))
+    shift_parsed_fit(parsed, shift)
+    workout.start_time += shift
+    workout.utc_offset_min = offset_min_of(shift)
+
+
 def apply_fit(context: ImportContext, workout: Workout, content: bytes, info: ActivityInfo) -> None:
     """Parse and clean the FIT file and store its contents with the workout."""
     parsed = parse_fit(content)
     warn_on_sport_mismatch(parsed, info, workout.workout_key)
+    correct_watch_clock(workout, parsed)
     samples, report = clean_samples(parsed.samples, info.sport_code)
     replace_workout_details(
         context.session, workout.id, samples, parsed.laps, parsed.rr_intervals_ms

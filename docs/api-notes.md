@@ -14,7 +14,7 @@ Eerste echte run: 2026-12-05, één account, 2822 workouts in 17 activityId's, p
 | Antwoordformaat | ✅ | JSON-envelop: `{"error": {...} \| null, "payload": ..., "metadata": {"ts": "<ms>"}}` |
 | Fout zonder authenticatie | ✅ | HTTP 403 met JSON-foutmelding (`"description": "Forbidden"`) |
 | Onbekend pad | ✅ | HTTP 404. Soms JSON, soms leeg `text/plain` |
-| Tijden | ✅ | Unix-tijd in milliseconden (`startTime`, `metadata.ts`). `timeOffsetInMinutes` geeft de lokale tijdzone van de workout |
+| Tijden | ✅ | Unix-tijd in milliseconden (`startTime`, `metadata.ts`). `timeOffsetInMinutes` geeft de lokale tijdzone van de workout. **Uitzondering:** bij Suunto Ambit2-workouts zonder GPS is de offset 0 en zijn `startTime` en de FIT-tijden de klok van het horloge alsof het UTC is (1 à 2 uur te laat); Move corrigeert dat bij de import (`move/importer/watch_clock.py`) |
 | Rate limit | ✅ | Ongeveer 120 verzoeken bij 1 per seconde gaven geen 429. De echte grens is onbekend |
 
 ## Authenticatie
