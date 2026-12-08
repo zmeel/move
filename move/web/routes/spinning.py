@@ -5,10 +5,17 @@ from fastapi.responses import HTMLResponse
 
 from move.analysis.joint_sessions import joint_sessions
 from move.db.queries.people import list_people
-from move.db.queries.spinning import spinning_workouts, trimp_by_workout
+from move.db.queries.spinning import pte_by_workout, spinning_workouts, trimp_by_workout
 from move.web.competition_charts import colors_by_person
 from move.web.dependencies import DatabaseSession
 from move.web.routes.workouts import display_zone
+from move.web.spinning_measures import (
+    PTE,
+    TRIMP,
+    SessionChartInput,
+    outlier_count,
+    session_chart,
+)
 from move.web.spinning_page import (
     Pair,
     TimeGrid,
@@ -20,7 +27,6 @@ from move.web.spinning_page import (
     time_grid,
 )
 from move.web.spinning_riders import Rider, RiderIdentity, load_rider
-from move.web.spinning_trimp import TrimpChartInput, outlier_count, trimp_chart
 from move.web.templating import templates
 from move.web.viewer import require_see_all
 
@@ -39,17 +45,18 @@ def load_riders(
     return riders
 
 
-def session_trimp_chart(
+def session_measure_charts(
     session: DatabaseSession, pairs: list[Pair], names: dict[int | None, str], chosen: str
 ) -> dict:
-    """The TRIMP chart of every joint session (chosen one highlighted) and its outlier count."""
+    """TRIMP and PTE charts of every joint session (chosen one highlighted), TRIMP outliers."""
     workout_ids = [workout.workout_id for pair in pairs for workout in pair]
-    colors = colors_by_person(sorted(names.values()))
+    data = SessionChartInput(pairs, names, colors_by_person(sorted(names.values())), chosen)
     trimps = trimp_by_workout(session, workout_ids)
-    data = TrimpChartInput(pairs, names, colors, trimps, chosen)
+    ptes = pte_by_workout(session, workout_ids)
     return {
-        "trimp_chart": trimp_chart(data, display_zone()),
-        "trimp_outliers": outlier_count(trimps),
+        "trimp_chart": session_chart(data, trimps, TRIMP, display_zone()),
+        "pte_chart": session_chart(data, ptes, PTE, display_zone()),
+        "trimp_outliers": outlier_count(trimps, TRIMP),
     }
 
 
@@ -67,5 +74,5 @@ def spinning(request: Request, session: DatabaseSession) -> HTMLResponse:
     if pair:
         grid = time_grid(*pair)
         context.update(spinning_context(load_riders(session, pair, names, grid), grid, zone))
-        context.update(session_trimp_chart(session, pairs, names, pair_key(pair)))
+        context.update(session_measure_charts(session, pairs, names, pair_key(pair)))
     return templates.TemplateResponse(request, "spinning.html", context)

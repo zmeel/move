@@ -63,7 +63,8 @@ def piet_id(session: Session) -> int:
 def test_the_joint_session_shows_both_riders_side_by_side(session: Session, piet_id) -> None:
     page = admin_client(session).get("/spinning").text
     assert "di 10 nov 2026, 19:00 · Mijn account &amp; Piets account" in page
-    assert page.count("<option ") == 1  # piet's solo ride is no session
+    sessions = page.split('<select name="session"')[1].split("</select>")[0]
+    assert sessions.count("<option ") == 1  # piet's solo ride is no session
     assert "Hartslag als % van de eigen HRmax" in page and "data-chart=" in page
     assert "150 bpm" in page and "135 bpm" in page and "−15 bpm" in page  # mean HR
     assert "79 %" in page and "75 %" in page  # 150 / 190 and 135 / 180
@@ -75,8 +76,9 @@ def test_only_who_may_see_everything_opens_spinning(session: Session, piet_id) -
     assert 'href="/spinning"' in admin_client(session).get("/workouts").text
 
 
-def test_the_trimp_chart_shows_every_joint_session(session: Session, piet_id) -> None:
+def test_the_trimp_and_pte_charts_show_every_joint_session(session: Session, piet_id) -> None:
     for workout in session.query(Workout).all():
+        workout.suunto_pte = 3.42
         session.add(
             WorkoutMetrics(
                 workout_id=workout.id,
@@ -89,3 +91,5 @@ def test_the_trimp_chart_shows_every_joint_session(session: Session, piet_id) ->
     page = admin_client(session).get("/spinning").text
     assert "TRIMP per gezamenlijke sessie" in page and "61.3" in page
     assert "/spinning?session=" in page and "#1f2933" in page
+    assert "PTE per gezamenlijke sessie" in page and "3.4" in page
+    assert "data-measure-select" in page and 'data-measure-panel="pte" hidden' in page

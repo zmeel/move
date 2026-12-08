@@ -3,6 +3,7 @@
 {% block head %}
   <script src="{{ static_url('vendor/chart.umd.min.js') }}" defer></script>
   <script src="{{ static_url('js/charts.js') }}" defer></script>
+  <script src="{{ static_url('js/measure_switch.js') }}" defer></script>
 {% endblock %}
 {% block content %}
 <h1>Spinnen</h1>
@@ -64,13 +65,32 @@
   {% endfor %}
 </ul>
 
-<h2>TRIMP van alle gezamenlijke sessies</h2>
-<p class="muted">Banister-TRIMP: hoe lang en hoe zwaar je reed, gewogen naar je hartslagreserve.
-  Per sessie een punt voor ieder; de grote donkere rondjes zijn de sessie hierboven. Klik op een
-  punt om die sessie te vergelijken. Ontbreekt een punt, dan is er geen TRIMP berekend, meestal
-  omdat het profiel geen rusthartslag heeft. Waarden boven 200 laat de grafiek weg: dat zijn
-  uitschieters{% if trimp_outliers %} ({{ trimp_outliers }} weggelaten){% endif %}.</p>
-{% with spec = trimp_chart, tall = True %}{% include "_chart.html" %}{% endwith %}
+<div class="measure-switch" data-measure-switch>
+<div class="measure-heading">
+  <h2>Alle gezamenlijke sessies</h2>
+  <label class="measure-select">Toon
+    <select data-measure-select>
+      <option value="trimp">TRIMP</option>
+      <option value="pte">PTE</option>
+    </select>
+  </label>
+</div>
+<p class="muted">Per sessie een punt voor ieder; de grote donkere rondjes zijn de sessie hierboven.
+  Klik op een punt om die sessie te vergelijken.</p>
+<div data-measure-panel="trimp">
+  <p class="muted">Banister-TRIMP: hoe lang en hoe zwaar je reed, gewogen naar je
+    hartslagreserve. Ontbreekt een punt, dan is er geen TRIMP berekend, meestal omdat het profiel
+    geen rusthartslag heeft. Waarden boven 200 laat de grafiek weg: dat zijn
+    uitschieters{% if trimp_outliers %} ({{ trimp_outliers }} weggelaten){% endif %}.</p>
+  {% with spec = trimp_chart, tall = True %}{% include "_chart.html" %}{% endwith %}
+</div>
+<div data-measure-panel="pte" hidden>
+  <p class="muted">PTE (Peak Training Effect) berekent het Suunto-horloge met Firstbeat uit de
+    hartslag: 1 = licht, 2 = onderhoudend, 3 = verbeterend, 4 = sterk verbeterend, 5 = overbelastend.
+    Het zegt hoe zwaar het zwaarste moment was, niet hoe lang je reed.</p>
+  {% with spec = pte_chart, tall = True %}{% include "_chart.html" %}{% endwith %}
+</div>
+</div>
 </section>
 {% endif %}
 {% endblock %}

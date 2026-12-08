@@ -1,16 +1,19 @@
-"""The TRIMP chart of the spinning page: points over time, the chosen session highlighted."""
+"""The session charts of the spinning page: points over time, the chosen session highlighted."""
 
 from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from move.analysis.joint_sessions import TimedWorkout
-from move.web.spinning_trimp import (
+from move.web.spinning_measures import (
     HIGHLIGHT_COLOR,
     HIGHLIGHT_RADIUS,
     POINT_RADIUS,
-    TrimpChartInput,
+    PTE,
+    TRIMP,
+    SessionChartInput,
+    SessionMeasure,
     outlier_count,
-    trimp_chart,
+    session_chart,
 )
 
 AMSTERDAM = ZoneInfo("Europe/Amsterdam")
@@ -21,16 +24,14 @@ NEW = (TimedWorkout(3, None, NEW_START, 3000.0), TimedWorkout(4, 7, NEW_START, 3
 COLORS = {"Anna": "#2563eb", "Bert": "#ea580c"}
 
 
-def chart_for(chosen_key: str, trimps: dict[int, float] | None = None) -> dict:
-    """Two sessions, newest first as on the page; Bert (workout 4) has no TRIMP the last time."""
-    data = TrimpChartInput(
-        pairs=[NEW, OLD],
-        names={None: "Bert", 7: "Anna"},
-        colors=COLORS,
-        trimps=trimps or {1: 80.04, 2: 95.0, 3: 70.0},
-        chosen_key=chosen_key,
+def chart_for(
+    chosen_key: str, values: dict[int, float] | None = None, measure: SessionMeasure = TRIMP
+) -> dict:
+    """Two sessions, newest first as on the page; Bert (workout 4) has no value the last time."""
+    data = SessionChartInput(
+        pairs=[NEW, OLD], names={None: "Bert", 7: "Anna"}, colors=COLORS, chosen_key=chosen_key
     )
-    return trimp_chart(data, AMSTERDAM)
+    return session_chart(data, values or {1: 80.04, 2: 95.0, 3: 70.0}, measure, AMSTERDAM)
 
 
 def test_points_run_over_time_with_one_series_per_person() -> None:
@@ -58,4 +59,13 @@ def test_a_trimp_above_200_is_left_out_as_an_outlier() -> None:
     anna, bert = chart_for("3-4", trimps)["datasets"]
     assert [point["y"] for point in anna["data"]] == [200.0, None]  # 200 itself stays
     assert [point["y"] for point in bert["data"]] == [80.0, None]
-    assert outlier_count(trimps) == 2
+    assert outlier_count(trimps, TRIMP) == 2
+
+
+def test_the_pte_chart_shows_the_scale_of_1_to_5() -> None:
+    spec = chart_for("3-4", {1: 2.46, 2: 3.1, 3: 5.0, 4: 1.0}, PTE)
+    anna, bert = spec["datasets"]
+    assert spec["title"] == "PTE per gezamenlijke sessie" and spec["y_title"] == "PTE"
+    assert [point["y"] for point in bert["data"]] == [2.5, 5.0]
+    assert [point["y"] for point in anna["data"]] == [3.1, 1.0]
+    assert outlier_count({1: 5.0}, PTE) == 0

@@ -23,3 +23,11 @@ def trimp_by_workout(session: Session, workout_ids: list[int]) -> dict[int, floa
         WorkoutMetrics.workout_id.in_(workout_ids), WorkoutMetrics.trimp.is_not(None)
     )
     return {row.workout_id: row.trimp for row in session.execute(query)}
+
+
+def pte_by_workout(session: Session, workout_ids: list[int]) -> dict[int, float]:
+    """Suunto's Peak Training Effect of each of these workouts that has one."""
+    query = select(Workout.id, Workout.suunto_pte).where(
+        Workout.id.in_(workout_ids), Workout.suunto_pte.is_not(None)
+    )
+    return {row.id: row.suunto_pte for row in session.execute(query)}

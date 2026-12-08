@@ -860,3 +860,22 @@ nav.tabs a.active {
   font-size: 0.8rem;
   font-weight: 400;
 }
+
+/* TRIMP / PTE selector: a heading with a select next to it; without JavaScript no select */
+.measure-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 1rem;
+}
+
+.measure-select {
+  display: none;
+  font-size: 0.9rem;
+}
+
+.js .measure-select {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
