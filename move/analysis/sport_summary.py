@@ -1,4 +1,4 @@
-"""Season totals and averages per person and sport: distance, speed, duration and TRIMP.
+"""Season totals and averages per person and sport: distance, speed, duration, TRIMP and PTE.
 
 Averages are ratios of totals, so a long workout weighs more than a short one: the average
 speed is the total distance divided by the total time of the workouts with a distance.
@@ -22,6 +22,8 @@ class SportTotals:
     distance_duration_s: float
     trimp_sum: float
     trimp_count: int
+    pte_sum: float
+    pte_count: int
 
 
 def average_distance_m(totals: SportTotals) -> float | None:
@@ -43,3 +45,10 @@ def average_trimp(totals: SportTotals) -> float | None:
     if not totals.trimp_count:
         return None
     return totals.trimp_sum / totals.trimp_count
+
+
+def average_pte(totals: SportTotals) -> float | None:
+    """Mean Suunto Peak Training Effect (Firstbeat, 1.0-5.0) of the workouts that have one."""
+    if not totals.pte_count:
+        return None
+    return totals.pte_sum / totals.pte_count

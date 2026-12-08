@@ -57,6 +57,8 @@ def sport_total_columns() -> list:
         func.coalesce(func.sum(Workout.duration_s).filter(has_distance), 0).label("distance_s"),
         func.coalesce(func.sum(WorkoutMetrics.trimp).filter(usable_trimp), 0).label("trimp_sum"),
         func.count(WorkoutMetrics.trimp).filter(usable_trimp).label("trimp_count"),
+        func.coalesce(func.sum(Workout.suunto_pte), 0).label("pte_sum"),
+        func.count(Workout.suunto_pte).label("pte_count"),
     ]
 
 
@@ -84,4 +86,6 @@ def sport_totals(row: Any, person: str) -> SportTotals:
         distance_duration_s=float(row.distance_s),
         trimp_sum=float(row.trimp_sum),
         trimp_count=row.trimp_count,
+        pte_sum=float(row.pte_sum),
+        pte_count=row.pte_count,
     )

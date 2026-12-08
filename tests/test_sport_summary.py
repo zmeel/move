@@ -5,6 +5,7 @@ import pytest
 from move.analysis.sport_summary import (
     SportTotals,
     average_distance_m,
+    average_pte,
     average_speed_ms,
     average_trimp,
 )
@@ -20,8 +21,10 @@ WALKS = SportTotals(
     distance_duration_s=4 * 3600.0,
     trimp_sum=150.0,
     trimp_count=2,
+    pte_sum=7.5,
+    pte_count=3,
 )
-NOTHING = SportTotals("Bert", "walking", 1, 600.0, 0.0, 0, 0.0, 0.0, 0)
+NOTHING = SportTotals("Bert", "walking", 1, 600.0, 0.0, 0, 0.0, 0.0, 0, 0.0, 0)
 
 
 def test_the_average_distance_counts_only_workouts_with_a_distance() -> None:
@@ -38,3 +41,8 @@ def test_the_average_speed_is_total_distance_over_total_time() -> None:
 def test_the_average_trimp_is_over_workouts_with_a_trimp() -> None:
     assert average_trimp(WALKS) == pytest.approx(75.0)
     assert average_trimp(NOTHING) is None
+
+
+def test_the_average_pte_is_over_workouts_with_a_pte() -> None:
+    assert average_pte(WALKS) == pytest.approx(2.5)  # 7.5 / 3
+    assert average_pte(NOTHING) is None

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from move.analysis.sport_summary import (
     SportTotals,
     average_distance_m,
+    average_pte,
     average_speed_ms,
     average_trimp,
 )
@@ -21,6 +22,7 @@ from move.web.formatting import (
 
 SUMMARY_SPORTS = ("walking", "cycling", "indoor_cycling")
 KM_DECIMALS = 1
+PTE_DECIMALS = 1
 
 Show = Callable[[SportTotals], str]
 
@@ -28,6 +30,11 @@ Show = Callable[[SportTotals], str]
 def km_text(distance_m: float | None) -> str:
     """'123,4 km', or a dash without a distance."""
     return EMPTY if not distance_m else f"{dutch_decimal(distance_m / M_PER_KM, KM_DECIMALS)} km"
+
+
+def pte_text(pte: float | None) -> str:
+    """'3,2', or a dash without a PTE."""
+    return EMPTY if pte is None else dutch_decimal(pte, PTE_DECIMALS)
 
 
 def distance_rows(per_workout: str) -> list[tuple[str, Show]]:
@@ -43,7 +50,9 @@ SPEED_NOTE = "Snelheid = totale afstand / totale duur."
 SUMMARY_NOTES = {
     "walking": SPEED_NOTE,
     "cycling": SPEED_NOTE,
-    "indoor_cycling": "TRIMP zonder uitschieters boven 200.",
+    "indoor_cycling": (
+        "TRIMP zonder uitschieters boven 200. PTE: Peak Training Effect van Suunto (1–5)."
+    ),
 }
 
 SUMMARY_ROWS: dict[str, list[tuple[str, Show]]] = {
@@ -52,6 +61,7 @@ SUMMARY_ROWS: dict[str, list[tuple[str, Show]]] = {
     "indoor_cycling": [
         ("Totale duur", lambda totals: hours_text(totals.duration_s / S_PER_HOUR)),
         ("Gemiddelde TRIMP", lambda totals: whole_text(average_trimp(totals))),
+        ("Gemiddelde PTE", lambda totals: pte_text(average_pte(totals))),
     ],
 }
 
