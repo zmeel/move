@@ -182,7 +182,7 @@ Alleen jij en gebruikers met *Mag alles zien* zien *Competitie* in het menu.
 - **Hartslag**: beide curves op de kloktijd van de les, zodat de horloges gelijk lopen.
 - **Hartslag als % van de eigen HRmax**: zo zie je eerlijk hoe zwaar het voor ieder was, ook als jullie HRmax verschilt.
 - **Samenhang**: hoe gelijk jullie hartslagen op en neer gingen (Pearson r).
-- **Vergelijking**: duur, gemiddelde en hoogste hartslag, HRmax, gemiddeld en hoogste % HRmax, de zwaarste 5 minuten, hartslagdrift (2e helft t.o.v. 1e), TRIMP, energie en hersteltijd volgens Suunto, met het verschil. Verschillen tussen percentages staan in procentpunten.
+- **Vergelijking**: duur, gemiddelde en hoogste hartslag, HRmax, gemiddeld en hoogste % HRmax, de zwaarste 5 minuten, hartslagdrift (2e helft t.o.v. 1e), TRIMP, trainingseffect (PTE), energie en hersteltijd volgens Suunto, met het verschil. Verschillen tussen percentages staan in procentpunten.
 - **Tijd per hartslagzone**: ieder met de eigen zones en HRmax.
 - **Alle gezamenlijke sessies**: onderaan een punt per persoon per sessie, over de tijd, met een keuzevak voor TRIMP of PTE (Peak Training Effect van Suunto). De sessie die je bovenaan vergelijkt, staat er als grote donkere rondjes in. De punten zijn open rondjes, zodat je ziet als er een achter een ander ligt. Klik op een punt om die sessie te openen. Een TRIMP boven 200 laat de grafiek weg als uitschieter; onder de grafiek staat hoeveel.
 

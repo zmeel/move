@@ -47,9 +47,9 @@ def test_correlation_is_explained_in_words() -> None:
     assert correlation_text(None) == ""
 
 
-def rider(name: str, heart_rates: list[int], hr_max: int) -> Rider:
+def rider(name: str, heart_rates: list[int], hr_max: int, pte: float | None = None) -> Rider:
     """A rider with samples every 60 s from the session start."""
-    workout = Workout(start_time=START, duration_s=240.0, energy_kcal=300)
+    workout = Workout(start_time=START, duration_s=240.0, energy_kcal=300, suunto_pte=pte)
     offsets = [60.0 * index for index in range(len(heart_rates))]
     zones = ZoneSummary([])
     return Rider(
@@ -57,13 +57,15 @@ def rider(name: str, heart_rates: list[int], hr_max: int) -> Rider:
     )
 
 
+def rows_by_label(riders: list[Rider]) -> dict:
+    """The comparison rows of these riders by their label."""
+    return {row.label: row for row in comparison_rows(riders)}
+
+
 def test_comparison_shows_each_rider_and_the_difference() -> None:
-    rows = {
-        row.label: row
-        for row in comparison_rows(
-            [rider("A", [140, 140, 160, 160], 200), rider("B", [130, 130, 130, 130], 160)]
-        )
-    }
+    rows = rows_by_label(
+        [rider("A", [140, 140, 160, 160], 200), rider("B", [130, 130, 130, 130], 160)]
+    )
     assert rows["Gemiddelde hartslag"].texts == ["150 bpm", "130 bpm"]
     assert rows["Gemiddelde hartslag"].difference == "−20 bpm"
     assert rows["Gemiddeld % van HRmax"].texts == ["75 %", "81 %"]  # 150/200, 130/160
@@ -74,3 +76,10 @@ def test_comparison_shows_each_rider_and_the_difference() -> None:
     )
     assert rows["Hersteltijd volgens Suunto"].texts == ["–", "–"]
     assert signed(bpm_text)(0.0) == "±0 bpm"
+
+
+def test_comparison_shows_suuntos_peak_training_effect() -> None:
+    rows = rows_by_label([rider("A", [140], 200, pte=2.8), rider("B", [130], 160, pte=3.4)])
+    assert rows["Trainingseffect (PTE)"].texts == ["2,8", "3,4"]
+    assert rows["Trainingseffect (PTE)"].difference == "+0,6"
+    assert rows_by_label([rider("A", [140], 200)])["Trainingseffect (PTE)"].texts == ["–"]

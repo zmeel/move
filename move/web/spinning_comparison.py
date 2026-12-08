@@ -126,6 +126,16 @@ def trimp(rider: Rider) -> float | None:
     return rider.trimp
 
 
+def peak_training_effect(rider: Rider) -> float | None:
+    """Suunto's Peak Training Effect (Firstbeat, 1.0-5.0)."""
+    return rider.workout.suunto_pte
+
+
+def one_decimal_text(value: float) -> str:
+    """'3,4'."""
+    return dutch_decimal(value, 1)
+
+
 def energy_kcal(rider: Rider) -> float | None:
     """Energy according to Suunto."""
     return rider.workout.energy_kcal
@@ -171,6 +181,13 @@ ROWS: tuple[tuple[str, Measure, Show, Show | None, str], ...] = (
         whole_text,
         whole_text,
         "Banister-TRIMP: tijd × intensiteit op de eigen hartslagreserve.",
+    ),
+    (
+        "Trainingseffect (PTE)",
+        peak_training_effect,
+        one_decimal_text,
+        one_decimal_text,
+        "Peak Training Effect van Suunto (1–5): hoe zwaar het zwaarste moment was.",
     ),
     ("Energie volgens Suunto", energy_kcal, kcal_text, kcal_text, ""),
     ("Hersteltijd volgens Suunto", recovery_hours, hours_text, hours_text, ""),
