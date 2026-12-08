@@ -54,7 +54,10 @@ def test_intensity_tab_embeds_chart_specs_for_charts_js(client: TestClient) -> N
 
 def test_api_returns_the_same_data_as_json(client: TestClient) -> None:
     data = client.get(f"/api/analyses/load?{WIDE_PERIOD}").json()
-    assert data["today"]["fitness"] > 0 and data["source_counts"][0][1] == 1
+    trimp, pte = data["loads"]
+    assert trimp["key"] == "trimp" and trimp["today"][0][0] == "Fitheid (CTL)"
+    assert pte["key"] == "pte" and pte["charts"]  # the indoor ride has PTE 2.7
+    assert data["source_counts"][0][1] == 1
     assert client.get("/api/analyses/unknown").status_code == 422
 
 

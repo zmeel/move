@@ -152,7 +152,7 @@ Alle velden uit de workoutlijst, plus:
 | `stepCount` | Aantal stappen | Wandelen: stappen en cadans |
 | `polyline` | Gecodeerde route (vermoedelijk Google-polyline) ❓ | Terugvaloptie voor `route` als FIT geen GPS heeft |
 | `extensions` (recente workouts) | Tijdreeksen: `{type, points: [{value, timestamp}]}` | Terugvaloptie. FIT blijft de primaire bron |
-| `extensions` (oude workouts, met `externalMoveId`) | Samenvatting uit het Movescount-tijdperk: `avgCadence`, `ascentTime`, `pte` (Peak Training Effect), `peakEpoc`, `recoveryTime`, temperaturen, `gear` (horlogemodel, geen serienummer) | In `raw_summary` bewaren |
+| `extensions` (oude workouts, met `externalMoveId`) | Samenvatting uit het Movescount-tijdperk: `avgCadence`, `ascentTime`, `pte` (Peak Training Effect), `peakEpoc`, `recoveryTime`, temperaturen, `gear` (horlogemodel, geen serienummer) | In `raw_summary` bewaren; `pte` ook in `workouts.suunto_pte`. In de workoutlijst van de gebruiker had elk jaar PTE |
 | `zoneSense` | Alleen bij recente workouts | In `raw_summary` bewaren |
 | `visibility*`, `sharingFlags`, `reactionCount` | Sociale functies | Negeren |
 

@@ -56,12 +56,36 @@ def test_intensity_keeps_measured_and_estimated_zones_apart() -> None:
 
 
 def test_load_starts_at_the_first_workout_and_shows_todays_fitness() -> None:
-    # One TRIMP of 42 on the only day: CTL = 42 / 42 = 1, ATL = 42 / 7 = 6.
+    # One TRIMP of 42 on the only day: CTL = 42 / 42 = 1, ATL = 42 / 7 = 6, TSB = 0.
     workouts = [workout(date(2026, 3, 2), trimp=42.0)]
     data = load_tab.build(tab_inputs(workouts, {"from": "2026-03-02", "to": "2026-03-02"}))
-    assert data["today"].fitness == pytest.approx(1.0)
-    assert data["today"].fatigue == pytest.approx(6.0)
-    assert data["missing_trimp"] == 0
+    trimp, pte = data["loads"]
+    assert [text for _, text in trimp["today"]] == ["1", "6", "0"]
+    assert trimp["missing"] == 0
+    assert (pte["charts"], pte["missing"]) == ([], 1)
+
+
+def test_load_with_pte_uses_the_same_formula_with_one_decimal() -> None:
+    # PTE 3.5 on the only day: CTL = 3.5 / 42 = 0.083, ATL = 3.5 / 7 = 0.5.
+    workouts = [workout(date(2026, 3, 2), suunto_pte=3.5)]
+    data = load_tab.build(tab_inputs(workouts, {"from": "2026-03-02", "to": "2026-03-02"}))
+    pte = data["loads"][1]
+    assert [text for _, text in pte["today"]] == ["0,1", "0,5", "0,0"]
+    assert pte["charts"][0]["title"] == "Fitheid, vermoeidheid en vorm (PTE)"
+
+
+def test_trimp_is_compared_with_suunto_tss_and_pte() -> None:
+    workouts = [
+        workout(date(2026, 3, 2), trimp=40.0, suunto_tss=30.0, suunto_pte=2.0),
+        workout(date(2026, 3, 3), trimp=80.0, suunto_tss=70.0, suunto_pte=3.0),
+        workout(date(2026, 3, 4), trimp=120.0, suunto_tss=110.0, suunto_pte=4.0),
+        workout(date(2026, 3, 5), trimp=60.0, suunto_tss=None, suunto_pte=None),
+    ]
+    tss, pte = load_tab.build(tab_inputs(workouts, MARCH))["comparisons"]
+    assert [point["x"] for point in tss["scatter"]["datasets"][0]["data"]] == [30.0, 70.0, 110.0]
+    assert pte["scatter"]["datasets"][0]["data"][0] == {"x": 2.0, "y": 40.0}
+    assert pte["scatter"]["x_title"] == "Suunto PTE" and pte["rows"][0]["count"] == 3
+    assert pte["rows"][0]["r"] == pytest.approx(1.0)  # TRIMP = 40 x (PTE - 1): one straight line
 
 
 def test_guideline_counts_weeks_that_meet_both_parts() -> None:

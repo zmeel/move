@@ -9,33 +9,64 @@
      Het is een signaal, geen voorspelling van blessures.</p>
   <p>Let op: TRIMP onderschat krachttraining en pilates, omdat hartslag daar weinig zegt over de
      belasting van spieren. Bij spinnen werkt TRIMP goed, want daar meet je hartslag.</p>
+  <p>Met <strong>PTE</strong> (Peak Training Effect, 1–5) rekent dezelfde formule met het
+     trainingseffect dat het Suunto-horloge per workout geeft. PTE zegt hoe zwaar het zwaarste
+     moment was, niet hoe lang je trainde. Fitheid en vermoeidheid in PTE tellen dus vooral hoe
+     vaak en hoe zwaar je traint; gebruik ze als vergelijking naast TRIMP, niet als vervanging.</p>
 </details>
-{% if data.today %}
+<div class="measure-switch" data-measure-switch>
+<div class="measure-heading">
+  <h2>Fitheid, vermoeidheid en vorm</h2>
+  <label class="measure-select">Toon
+    <select data-measure-select>
+      {% for load in data.loads %}<option value="{{ load.key }}">{{ load.label }}</option>{% endfor %}
+    </select>
+  </label>
+</div>
+{% for load in data.loads %}
+<div data-measure-panel="{{ load.key }}"{% if not loop.first %} hidden{% endif %}>
+{% if load.today %}
 <dl class="figures">
-  <div><dt>Fitheid (CTL)</dt><dd>{{ data.today.fitness | round | int }}</dd></div>
-  <div><dt>Vermoeidheid (ATL)</dt><dd>{{ data.today.fatigue | round | int }}</dd></div>
-  <div><dt>Vorm (TSB)</dt><dd>{{ data.today.form | round | int }}</dd></div>
-  <div><dt>Dagen ACWR &gt; 1,5</dt><dd>{{ data.flags.high }}</dd></div>
-  <div><dt>Dagen ACWR &lt; 0,8</dt><dd>{{ data.flags.low }}</dd></div>
+  {% for label, text in load.today %}<div><dt>{{ label }}</dt><dd>{{ text }}</dd></div>{% endfor %}
+  <div><dt>Dagen ACWR &gt; 1,5</dt><dd>{{ load.flags.high }}</dd></div>
+  <div><dt>Dagen ACWR &lt; 0,8</dt><dd>{{ load.flags.low }}</dd></div>
 </dl>
-{% for spec in data.charts %}{% include "_chart.html" %}{% endfor %}
-{% else %}
+{% for spec in load.charts %}{% include "_chart.html" %}{% endfor %}
+{% elif load.key == 'trimp' %}
 <p class="muted">Nog geen TRIMP berekend. Daarvoor is een profiel nodig (bij het account).</p>
+{% else %}
+<p class="muted">Geen workouts met een {{ load.label }} van Suunto.</p>
 {% endif %}
-{% if data.missing_trimp %}<p class="muted">{{ data.missing_trimp }} workout(s) in de periode hebben (nog) geen TRIMP.</p>{% endif %}
-<h2>Vergelijking met Suunto</h2>
-{% if data.correlations %}
-{% with spec = data.scatter, tall = true %}{% include "_chart.html" %}{% endwith %}
+{% if load.missing %}<p class="muted">{{ load.missing }} workout(s) in de periode hebben (nog) geen {{ load.label }}.</p>{% endif %}
+</div>
+{% endfor %}
+</div>
+<div class="measure-switch" data-measure-switch>
+<div class="measure-heading">
+  <h2>Vergelijking met Suunto</h2>
+  <label class="measure-select">Met
+    <select data-measure-select>
+      {% for comparison in data.comparisons %}<option value="{{ comparison.key }}">{{ comparison.label }}</option>{% endfor %}
+    </select>
+  </label>
+</div>
+{% for comparison in data.comparisons %}
+<div data-measure-panel="{{ comparison.key }}"{% if not loop.first %} hidden{% endif %}>
+{% if comparison.rows %}
+{% with spec = comparison.scatter, tall = true %}{% include "_chart.html" %}{% endwith %}
 <table class="plain">
   <thead><tr><th>Sport</th><th>Workouts</th><th>Correlatie (r)</th></tr></thead>
   <tbody>
-  {% for row in data.correlations %}
+  {% for row in comparison.rows %}
     <tr><td>{{ row.sport }}</td><td class="number">{{ row.count }}</td>
         <td class="number">{% if row.r is none %}–{% else %}{{ '%.2f' | format(row.r) | replace('.', ',') }}{% endif %}</td></tr>
   {% endfor %}
   </tbody>
 </table>
-<p class="muted">Een r dicht bij 1 betekent dat onze TRIMP en de TSS van Suunto dezelfde kant op gaan.</p>
+<p class="muted">Een r dicht bij 1 betekent dat onze TRIMP en de {{ comparison.label }} van Suunto dezelfde kant op gaan.{% if comparison.key == 'pte' %} PTE loopt niet rechtlijnig op: hoe hoger, hoe meer extra inspanning een stap kost. Een r onder 1 is daarom normaal.{% endif %}</p>
 {% else %}
-<p class="muted">Geen workouts met zowel TRIMP als Suunto TSS.</p>
+<p class="muted">Geen workouts met zowel TRIMP als Suunto {{ comparison.label }}.</p>
 {% endif %}
+</div>
+{% endfor %}
+</div>
