@@ -38,7 +38,7 @@
       "isManuallyAdded": false,
       "hrdata": {"workoutAvgHR": 122, "workoutMaxHR": 128, "avg": 122, "max": 128, "userMaxHR": 182, "hrmax": 182},
       "cadence": {"avg": 90, "max": 95},
-      "extensions": [{"type": "FitnessExtension", "maxHeartRate": 182, "vo2Max": null, "estimatedVo2Max": 42.0, "fitnessAge": null}],
+      "extensions": [{"type": "FitnessExtension", "maxHeartRate": 182, "vo2Max": null, "estimatedVo2Max": 42.0, "fitnessAge": null}, {"type": "SummaryExtension", "pte": 2.7, "peakEpoc": 45.0}],
       "tss": {"calculationMethod": "HR", "trainingStressScore": 2.5},
       "viewCount": 0,
       "commentCount": 0

@@ -65,6 +65,7 @@ def test_indoor_ride_shows_time_per_zone_with_suunto_hr_max(client, workout_ids)
     assert "109–126 bpm" in zone_2 and "0:39" in zone_2 and "100 %" in zone_2
     assert "Rondes" in page and "121 / 126" in page
     assert "2 onmogelijke hartslagwaarde(n) verwijderd" in page
+    assert "Suunto PTE" in page and "2,7" in page  # from the SummaryExtension of the item
 
 
 def test_walk_shows_route_and_explains_missing_heart_rate(client, workout_ids) -> None:

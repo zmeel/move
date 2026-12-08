@@ -45,6 +45,7 @@ class Workout(Base):
 
     device_name: Mapped[str | None] = mapped_column(String(100))
     suunto_tss: Mapped[float | None]
+    suunto_pte: Mapped[float | None]
     suunto_recovery_time_s: Mapped[int | None]
     vo2max: Mapped[float | None]
     hr_coverage: Mapped[float | None]

@@ -24,6 +24,7 @@ BASE_WORKOUT = AnalysisWorkout(
     avg_hr=None,
     avg_speed_ms=1.4,
     suunto_tss=None,
+    suunto_pte=None,
     vo2max=None,
     intensity_source=None,
     trimp=None,

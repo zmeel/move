@@ -48,6 +48,11 @@ def figure(label: str, value: float | None, text: str) -> tuple[str, str] | None
     return (label, text) if value else None
 
 
+def pte_text(pte: float | None) -> str:
+    """Peak Training Effect with one decimal and a Dutch comma, e.g. '3,4'."""
+    return f"{pte or 0:.1f}".replace(".", ",")
+
+
 def body_figures(workout: Workout) -> list[tuple[str, str]]:
     """Heart rate, cadence, energy and Suunto's own derived values, where known."""
     recovery_h = (workout.suunto_recovery_time_s or 0) / S_PER_HOUR
@@ -58,6 +63,7 @@ def body_figures(workout: Workout) -> list[tuple[str, str]]:
         figure("Energie", workout.energy_kcal, whole_text(workout.energy_kcal, "kcal")),
         figure("Stappen", workout.steps, whole_text(workout.steps)),
         figure("Suunto TSS", workout.suunto_tss, whole_text(workout.suunto_tss)),
+        figure("Suunto PTE", workout.suunto_pte, pte_text(workout.suunto_pte)),
         figure("Suunto-hersteltijd", recovery_h, whole_text(recovery_h, "uur")),
         figure("VO2max (Suunto)", workout.vo2max, vo2max_text),
     ]

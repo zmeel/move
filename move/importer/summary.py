@@ -8,10 +8,13 @@ milliseconds since 1970 (docs/api-notes.md). A 0 for heart rate, cadence or powe
 import hashlib
 import json
 import re
+from collections.abc import Iterator
 from datetime import UTC, datetime
 from typing import Any
 
 MS_PER_S = 1000
+PTE_KEY = "pte"  # Peak Training Effect, in the summary extension of the list item
+PTE_MAX = 5.0  # Firstbeat scale: 1.0 (minor) to 5.0 (overreaching)
 WORKOUT_KEY_PATTERN = re.compile(r"[A-Za-z0-9_-]{1,64}")
 # Social counters change without the workout changing; they must not trigger a re-import.
 VOLATILE_FIELDS = frozenset(
@@ -93,10 +96,32 @@ def vo2max_of(item: dict[str, Any]) -> float | None:
     return None
 
 
+def values_of_key(data: Any, key: str) -> Iterator[Any]:
+    """Every value stored under `key`, at any depth of nested dicts and lists, depth first."""
+    if isinstance(data, dict):
+        for name, value in data.items():
+            if name == key:
+                yield value
+            yield from values_of_key(value, key)
+    elif isinstance(data, list):
+        for value in data:
+            yield from values_of_key(value, key)
+
+
+def pte_of(item: dict[str, Any]) -> float | None:
+    """Suunto's Peak Training Effect (Firstbeat, 1.0-5.0): the first valid value in the item."""
+    for value in values_of_key(item, PTE_KEY):
+        pte = positive_or_none(value)
+        if pte is not None and pte <= PTE_MAX:
+            return pte
+    return None
+
+
 def suunto_columns(item: dict[str, Any]) -> dict[str, Any]:
-    """Values that Suunto derived: training stress, recovery time and VO2max."""
+    """Values that Suunto derived: training stress and effect, recovery time and VO2max."""
     return {
         "suunto_tss": positive_or_none((item.get("tss") or {}).get("trainingStressScore")),
+        "suunto_pte": pte_of(item),
         "suunto_recovery_time_s": item.get("recoveryTime"),
         "vo2max": vo2max_of(item),
         "is_manually_added": bool(item.get("isManuallyAdded")),

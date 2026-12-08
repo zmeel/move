@@ -28,6 +28,7 @@ class AnalysisWorkout:
     avg_hr: int | None
     avg_speed_ms: float | None
     suunto_tss: float | None
+    suunto_pte: float | None
     vo2max: float | None
     intensity_source: str | None
     trimp: float | None
@@ -53,6 +54,7 @@ WORKOUT_COLUMNS = (
     Workout.avg_hr,
     Workout.avg_speed_ms,
     Workout.suunto_tss,
+    Workout.suunto_pte,
     Workout.vo2max,
 )
 METRIC_COLUMNS = (

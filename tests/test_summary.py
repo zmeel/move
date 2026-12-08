@@ -6,7 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from move.importer.summary import InvalidListItemError, list_item_hash, summary_columns
+from move.importer.summary import (
+    InvalidListItemError,
+    list_item_hash,
+    pte_of,
+    summary_columns,
+)
 
 LIST_FIXTURE = Path(__file__).resolve().parent / "fixtures" / "api" / "workout_list.json"
 
@@ -36,6 +41,17 @@ def test_indoor_ride_without_distance_uses_the_estimated_vo2max(items) -> None:
     assert (columns["avg_hr"], columns["max_hr"]) == (122, 128)
     assert columns["vo2max"] == 42.0
     assert columns["suunto_recovery_time_s"] == 3600
+    assert columns["suunto_pte"] == 2.7
+
+
+def test_walk_without_summary_extension_has_no_pte(items) -> None:
+    assert summary_columns(items[0])["suunto_pte"] is None
+
+
+def test_pte_is_found_at_any_depth_and_must_lie_on_the_scale() -> None:
+    assert pte_of({"a": [{"b": {"pte": 3.1}}]}) == 3.1
+    assert pte_of({"pte": 7.0, "extensions": [{"pte": 0}, {"pte": "2"}, {"pte": 4.2}]}) == 4.2
+    assert pte_of({"extensions": [{"pte": None}]}) is None
 
 
 def test_hash_ignores_social_counters_but_sees_real_changes(items) -> None:
