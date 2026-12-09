@@ -79,13 +79,14 @@ def test_per_workout_points_run_over_time_and_open_the_workout() -> None:
     assert chart["x_dates"] and [point["y"] for point in series["data"]] == [50.0, 40.0, 120.0]
     assert series["data"][0]["x"] == 1_772_438_400_000  # 2 March 2026 08:00 UTC
     assert series["links"] == ["/workouts/1", "/workouts/2", "/workouts/3"]
+    assert series["hollow"]  # open circles: a point behind another stays visible
 
 
 def test_scatter_plots_y_against_x_with_the_correlation() -> None:
     scatter = explore({"scatter_x": "duration_s", "scatter_y": "trimp"})["scatter"]
     (series,) = scatter["chart"]["datasets"]
     assert series["data"] == [{"x": 1.0, "y": 50.0}, {"x": 0.5, "y": 40.0}, {"x": 2.0, "y": 120.0}]
-    assert scatter["chart"]["x_title"] == "Duur (u)"
+    assert scatter["chart"]["x_title"] == "Duur (u)" and series["hollow"]
     (row,) = scatter["correlations"]
     # Means 7/6 h and 70; sum dx*dy = 65, sum dx^2 = 7/6, sum dy^2 = 3800:
     # r = 65 / sqrt(7/6 x 3800) = 65 / 66.58 = 0.976

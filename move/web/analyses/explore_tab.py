@@ -2,7 +2,8 @@
 
 Chart 1 shows a variable over time: a point per workout, or one value per week, month or year
 (summed, averaged or the highest value, per variable). Chart 2 shows one variable against
-another, a point per workout, with Pearson's r per series. A click on a point opens the workout.
+another, a point per workout, with Pearson's r per series. Points are open circles, so a point
+behind another stays visible; a click on a point opens the workout.
 """
 
 from collections import defaultdict
@@ -51,7 +52,7 @@ def workout_series(group: Group, variable: Variable) -> dict:
                 }
             )
             links.append(f"/workouts/{workout.id}")
-    return dataset(group.label, points, group.color, links=links)
+    return dataset(group.label, points, group.color, links=links, hollow=True)
 
 
 def next_period(start: date, grouping: str) -> date:
@@ -119,7 +120,7 @@ def scatter_series(group: Group, x: Variable, y: Variable) -> tuple[dict, dict]:
             links.append(f"/workouts/{workout.id}")
     correlation = pearson_correlation([p["x"] for p in points], [p["y"] for p in points])
     row = {"label": group.label, "count": len(points), "r": correlation}
-    return dataset(group.label, points, group.color, links=links), row
+    return dataset(group.label, points, group.color, links=links, hollow=True), row
 
 
 def scatter_chart(choice: ChartChoice, groups: list[Group]) -> tuple[dict, list[dict]]:
