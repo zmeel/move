@@ -275,7 +275,8 @@ details.help summary {
   max-width: 72rem;
 }
 
-form.filters {
+form.filters,
+.explore-choices {
   display: flex;
   flex-wrap: wrap;
   gap: 1rem;

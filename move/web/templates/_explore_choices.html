@@ -1,0 +1,40 @@
+{# The choices of one Verkennen chart; `prefix` is time or scatter, `chart_data` its data. #}
+{% set choice = chart_data.choice %}
+{% macro variable_select(name, label, chosen) %}
+<label>{{ label }}
+  <select name="{{ name }}" form="analysis-filters" onchange="this.form.action = '/analyses#explore-{{ prefix }}'; this.form.submit()">
+    {% for variable in data.variables %}
+    <option value="{{ variable.key }}" {% if variable.key == chosen.key %}selected{% endif %}>{{ variable.axis_title }}</option>
+    {% endfor %}
+  </select>
+</label>
+{% endmacro %}
+<div class="explore-choices">
+  {% if choice.x %}{{ variable_select(prefix ~ '_x', 'X-as', choice.x) }}{% endif %}
+  {{ variable_select(prefix ~ '_y', 'Y-as', choice.y) }}
+  {% if prefix == 'time' %}
+  <label>Per
+    <select name="time_per" form="analysis-filters" onchange="this.form.action = '/analyses#explore-{{ prefix }}'; this.form.submit()">
+      {% for code, label in data.groupings %}
+      <option value="{{ code }}" {% if code == choice.grouping %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  {% endif %}
+  {% if data.people_count > 1 %}
+  <label>Deelnemers
+    <select name="{{ prefix }}_people" form="analysis-filters" onchange="this.form.action = '/analyses#explore-{{ prefix }}'; this.form.submit()">
+      <option value="together">Samen</option>
+      <option value="apart" {% if not choice.together %}selected{% endif %}>Apart</option>
+    </select>
+  </label>
+  {% endif %}
+  <label>Sport
+    <select name="{{ prefix }}_sport" form="analysis-filters" onchange="this.form.action = '/analyses#explore-{{ prefix }}'; this.form.submit()">
+      <option value="">Alle sporten</option>
+      {% for code, name in sports %}
+      <option value="{{ code }}" {% if code == choice.sport %}selected{% endif %}>{{ name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+</div>

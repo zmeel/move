@@ -8,7 +8,7 @@ from fastapi.encoders import jsonable_encoder
 
 from move.web.analysed_person import AnalysedPerson
 from move.web.analyses.request import parse_analysis_request
-from move.web.analyses.tabs import build_tab
+from move.web.analyses.tabs import page_data
 from move.web.dependencies import DatabaseSession
 from move.web.routes.workouts import display_zone
 from move.web.viewer import current_viewer
@@ -16,7 +16,7 @@ from move.web.viewer import current_viewer
 router = APIRouter(
     prefix="/api/analyses", tags=["analyses"], dependencies=[Depends(current_viewer)]
 )
-TabName = Literal["volume", "intensity", "load", "guideline", "condition", "records"]
+TabName = Literal["volume", "intensity", "load", "guideline", "condition", "records", "explore"]
 
 
 @router.get("/{tab}")
@@ -31,4 +31,4 @@ def analysis_tab(
     parameters = {**request.query_params, "tab": tab}
     today = datetime.now(zone).date()
     analysis = parse_analysis_request(parameters, zone, today, choice.account_ids)
-    return jsonable_encoder(build_tab(session, analysis, zone))
+    return jsonable_encoder(page_data(session, analysis, choice.people, zone))

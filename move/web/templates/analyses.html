@@ -12,8 +12,11 @@
   <a href="{{ url }}" {% if code == analysis.tab %}class="active" aria-current="page"{% endif %}>{{ label }}</a>
   {% endfor %}
 </nav>
-<form method="get" action="/analyses" class="filters">
+<form method="get" action="/analyses" class="filters" id="analysis-filters">
   <input type="hidden" name="tab" value="{{ analysis.tab }}">
+  {% if analysis.tab == 'explore' %}
+  {% include "_period_fields.html" %}
+  {% else %}
   {% include "_person_field.html" %}
   {% include "_workout_filter_fields.html" %}
   <label>Per
@@ -23,10 +26,12 @@
       {% endfor %}
     </select>
   </label>
+  {% endif %}
   <button type="submit">Tonen</button>
 </form>
 <p class="muted">Periode {{ analysis.first_day.strftime('%d-%m-%Y') }} t/m {{ analysis.last_day.strftime('%d-%m-%Y') }}.
-  {% if data.source_counts %}Intensiteit:
+  {% if analysis.tab == 'explore' %}{{ data.workout_count }} workout(s) van {{ data.people_count }} deelnemer(s).
+  {% elif data.source_counts %}Intensiteit:
   {% for label, count in data.source_counts %}{{ count }} {{ label }}{% if not loop.last %}, {% endif %}{% endfor %}.
   {% else %}Geen workouts in deze periode.{% endif %}</p>
 <section class="analyses">

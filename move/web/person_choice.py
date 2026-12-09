@@ -1,7 +1,7 @@
 """Which person the map and the analyses show. Pure: people and URL parameters in, choice out.
 
-Analyses are always about one person, because load, zones and the guideline are personal;
-the map can also show everyone together.
+Analyses are about one person, because load, zones and the guideline are personal; the map
+and the Verkennen tab (which does not use this choice) can show everyone together.
 """
 
 from collections.abc import Mapping

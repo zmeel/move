@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy.orm import Session
 
 from move.db.queries.analysis_data import analysis_workouts, resting_heart_rates
+from move.db.queries.people import Person
 from move.metrics.settings import load_analysis_settings, zone_models_of_accounts
 from move.web.analyses import (
     condition_tab,
@@ -16,8 +17,9 @@ from move.web.analyses import (
     volume_tab,
 )
 from move.web.analyses.counts import source_counts
+from move.web.analyses.explore_page import explore_data
 from move.web.analyses.inputs import TabInputs
-from move.web.analyses.request import AnalysisRequest
+from move.web.analyses.request import EXPLORE_TAB, AnalysisRequest
 
 BUILDERS: dict[str, Callable[[TabInputs], dict]] = {
     "volume": volume_tab.build,
@@ -43,3 +45,12 @@ def build_tab(session: Session, request: AnalysisRequest, zone: ZoneInfo) -> dic
     inputs = load_inputs(session, request, zone)
     data = BUILDERS[request.tab](inputs)
     return {**data, "source_counts": source_counts(inputs.in_period)}
+
+
+def page_data(
+    session: Session, request: AnalysisRequest, people: list[Person], zone: ZoneInfo
+) -> dict:
+    """The data of the requested tab: Verkennen covers everyone the viewer may see."""
+    if request.tab == EXPLORE_TAB:
+        return explore_data(session, request, people, zone)
+    return build_tab(session, request, zone)

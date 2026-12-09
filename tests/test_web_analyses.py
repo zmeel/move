@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from move.db.models import Workout, WorkoutMetrics
 from move.db.queries.accounts import create_account
-from move.web.analyses.request import TAB_CODES
+from move.web.analyses.request import EXPLORE_TAB, TAB_CODES
 from tests.sync_helpers import import_fixture_workouts
 from tests.web_helpers import client_for, log_in
 
@@ -38,7 +38,7 @@ def client(session: Session, tmp_path) -> TestClient:
     return test_client
 
 
-@pytest.mark.parametrize("tab", TAB_CODES)
+@pytest.mark.parametrize("tab", [code for code in TAB_CODES if code != EXPLORE_TAB])
 def test_every_tab_renders_with_explanation_and_counts(client: TestClient, tab: str) -> None:
     page = client.get(f"/analyses?tab={tab}&{WIDE_PERIOD}")
     assert page.status_code == 200

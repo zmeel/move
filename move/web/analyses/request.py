@@ -16,7 +16,9 @@ TABS = (
     ("guideline", "Richtlijn"),
     ("condition", "Conditie"),
     ("records", "Records"),
+    ("explore", "Verkennen"),
 )
+EXPLORE_TAB = "explore"  # everyone the viewer may see, not one person
 TAB_CODES = tuple(code for code, _ in TABS)
 DEFAULT_PERIOD_DAYS = 365
 

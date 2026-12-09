@@ -9,7 +9,7 @@ from fastapi.responses import HTMLResponse
 from move.db.queries.filter_options import sport_choices
 from move.web.analysed_person import AnalysedPerson
 from move.web.analyses.request import TABS, parse_analysis_request
-from move.web.analyses.tabs import build_tab
+from move.web.analyses.tabs import page_data
 from move.web.dependencies import DatabaseSession
 from move.web.routes.workouts import display_zone
 from move.web.templating import templates
@@ -27,7 +27,7 @@ def tab_url(parameters: dict[str, str], tab: str) -> str:
 
 @router.get("/analyses", response_class=HTMLResponse)
 def analyses(request: Request, session: DatabaseSession, choice: AnalysedPerson) -> HTMLResponse:
-    """Show one tab of the analyses for one person (never several), sport and period."""
+    """Show one tab for one person, sport and period; Verkennen shows everyone visible."""
     zone = display_zone()
     today = datetime.now(zone).date()
     analysis = parse_analysis_request(request.query_params, zone, today, choice.account_ids)
@@ -35,7 +35,7 @@ def analyses(request: Request, session: DatabaseSession, choice: AnalysedPerson)
         "people": choice.people,
         "chosen_person_key": choice.key,
         "analysis": analysis,
-        "data": build_tab(session, analysis, zone),
+        "data": page_data(session, analysis, choice.people, zone),
         "tabs": [(code, label, tab_url(analysis.parameters, code)) for code, label in TABS],
         "parameters": analysis.parameters,
         "sports": sport_choices(session),

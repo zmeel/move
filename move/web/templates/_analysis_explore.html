@@ -1,0 +1,32 @@
+<details class="help explanation">
+  <summary>Wat zie je hier?</summary>
+  <p>Kies zelf wat je wilt zien. De eerste grafiek zet een waarde uit tegen de tijd: per workout
+     als punten, of per week, maand of jaar. Per periode tellen totalen (zoals afstand en TRIMP)
+     op; gemiddelden (zoals hartslag en snelheid) wegen lange workouts zwaarder; hoogste waarden
+     nemen het maximum. De tweede grafiek zet twee waarden tegen elkaar uit, een punt per workout,
+     met de correlatie (r): dicht bij 1 of −1 gaan ze sterk samen, rond 0 niet.</p>
+  <p><strong>Samen</strong> toont alle deelnemers als één reeks, <strong>apart</strong> ieder in
+     een eigen kleur; klik in de legenda op een naam om die te verbergen. Klik op een punt om de
+     workout te openen. Je ziet alleen de mensen die je mag zien.</p>
+</details>
+
+<h2 id="explore-time">Door de tijd</h2>
+{% with prefix = 'time', chart_data = data.time %}{% include "_explore_choices.html" %}{% endwith %}
+{% with spec = data.time.chart, tall = true %}{% include "_chart.html" %}{% endwith %}
+<p class="muted">{{ data.time.note }}{% if data.time.missing %} {{ data.time.missing }} workout(s) zonder {{ data.time.choice.y.label | lower }} weggelaten.{% endif %}</p>
+
+<h2 id="explore-scatter">Twee waarden tegen elkaar</h2>
+{% with prefix = 'scatter', chart_data = data.scatter %}{% include "_explore_choices.html" %}{% endwith %}
+{% with spec = data.scatter.chart, tall = true %}{% include "_chart.html" %}{% endwith %}
+{% if data.scatter.correlations %}
+<table class="plain">
+  <thead><tr><th>Reeks</th><th>Workouts</th><th>Correlatie (r)</th></tr></thead>
+  <tbody>
+  {% for row in data.scatter.correlations %}
+    <tr><td>{{ row.label }}</td><td class="number">{{ row.count }}</td>
+        <td class="number">{% if row.r is none %}–{% else %}{{ '%.2f' | format(row.r) | replace('.', ',') }}{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% if data.scatter.missing %}<p class="muted">{{ data.scatter.missing }} workout(s) zonder beide waarden weggelaten.</p>{% endif %}

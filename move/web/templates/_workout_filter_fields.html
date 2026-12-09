@@ -16,5 +16,4 @@
     {% endfor %}
   </select>
 </label>
-<label>Van <input type="date" name="from" value="{{ parameters.get('from', '') }}"></label>
-<label>Tot en met <input type="date" name="to" value="{{ parameters.get('to', '') }}"></label>
+{% include "_period_fields.html" %}

@@ -88,7 +88,7 @@ De API is **niet officieel gedocumenteerd**. Fase 0 heeft hem verkend: de detail
 - Inloggen gaat met een **handmatig ingevoerde sessiesleutel**, met in de UI een korte uitleg waar je die in de browser vindt. Inloggen met e-mail en wachtwoord is optioneel. Geeft de API een 403 op een endpoint dat eerder werkte, dan markeert de app het account als "nieuwe sleutel nodig".
 - Wachtwoorden en sessiesleutels worden versleuteld opgeslagen (Fernet). De sleutel daarvoor komt uit de omgevingsvariabele `MOVE_ENCRYPTION_KEY`. Geheimen komen nooit in logs, templates of API-responses.
 - Per account leg je een fysiologisch profiel vast dat nodig is voor de analyses: geboortejaar, geslacht, gewicht, HRmax en HRrust. Startwaarde voor HRmax is `hrdata.userMaxHR` uit de workoutlijst (de HRmax die in Suunto is ingesteld). Ontbreekt die ook, dan schat je HRmax met Tanaka (208 − 0,7 × leeftijd) en meld je in de UI dat het een schatting is. Profielwaarden hebben een ingangsdatum, zodat analyses over oude data de waarden van dat moment gebruiken.
-- De workoutlijst filter je op account. Op de kaart kies je *Alle* of één gebruiker (persoon). Analyses en het dashboard gaan altijd over één gebruiker, nooit over meer samen: belasting, zones en de richtlijn zijn persoonlijk. Gebruikers vergelijken gebeurt in *Competitie*.
+- De workoutlijst filter je op account. Op de kaart kies je *Alle* of één gebruiker (persoon). Analyses en het dashboard gaan altijd over één gebruiker, nooit over meer samen: belasting, zones en de richtlijn zijn persoonlijk. Gebruikers vergelijken gebeurt in *Competitie* en op het tabblad *Verkennen* (8.9), dat alleen de mensen toont die de kijker mag zien.
 
 ### Toegang tot de app
 
@@ -189,6 +189,11 @@ Uit VO2 volgen:
 - Hartslagartefacten: verwijder waarden < 30 of > 230 bpm en sprongen van > 30 bpm/s. Interpoleer korte gaten (≤ 10 s).
 - Hoogte: gebruik barometrische hoogte uit FIT als die er is, en strijk GPS-hoogte anders glad voordat je stijging berekent.
 - Toon in de UI per workout of er data is opgeschoond.
+
+### 8.9 Verkennen
+- Een tabblad met twee vrije grafieken over de periode (*Van*, *Tot en met*). Grafiek 1: een gekozen variabele tegen de tijd, per workout (punten) of per week, maand of jaar. Grafiek 2: een gekozen variabele op de x-as tegen een gekozen variabele op de y-as, een punt per workout, met Pearson r per reeks.
+- Per grafiek: deelnemers *samen* (één reeks) of *apart* (een reeks per persoon in diens kleur), en *alle sporten* of één sport. Deelnemers zijn de mensen die de kijker mag zien; zonder *Mag alles zien* is dat alleen de kijker zelf.
+- Variabelen: alle getallen van een workout en zijn metrics (duur, afstand, stijging en daling, snelheden, hartslag, hartslagdekking, cadans, vermogens, TRIMP, Suunto TSS en PTE, MET-minuten, matig- en zwaar-intensieve minuten, efficiency factor, aerobic decoupling, energie, stappen, hersteltijd, VO2max). Per periode worden totalen opgeteld, gemiddelden tijdens de workout (hartslag, snelheid, cadans, vermogen) naar duur gewogen, pieken als maximum genomen en overige waarden (PTE, VO2max, hersteltijd) gewoon gemiddeld. Een klik op een punt opent de workout.
 
 ## 9. Kaart en heatmap
 

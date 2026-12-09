@@ -2,7 +2,7 @@
 // The server sends a small spec: kind (bar, line, scatter), title, labels, datasets
 // (label, data, color, optional type, dashed, stack, point_colors, point_sizes, hollow) and options
 // y_title, x_title, stacked, x_dates with time_zone (x in ms since 1970, shown as a date) and
-// links (one URL per data index: a click on a point or bar opens it).
+// links (one URL per data index: a click on a point or bar opens it), per chart or per series.
 "use strict";
 
 const FILL_OPACITY_HEX = "cc";
@@ -93,10 +93,18 @@ function dateAxis(spec, options) {
   };
 }
 
+// The URL of the clicked point: from the series' own links, else from the chart's links.
 function openLink(spec) {
   return (event, elements) => {
-    if (elements.length) window.location.href = spec.links[elements[0].index];
+    if (!elements.length) return;
+    const { datasetIndex, index } = elements[0];
+    const links = spec.datasets[datasetIndex].links || spec.links;
+    if (links) window.location.href = links[index];
   };
+}
+
+function hasLinks(spec) {
+  return Boolean(spec.links) || spec.datasets.some((series) => series.links);
 }
 
 function drawChart(canvas) {
@@ -105,7 +113,7 @@ function drawChart(canvas) {
   const data = spec.labels ? { labels: spec.labels, datasets } : { datasets };
   const options = chartOptions(spec);
   if (spec.x_dates) dateAxis(spec, options);
-  if (spec.links) options.onClick = openLink(spec);
+  if (hasLinks(spec)) options.onClick = openLink(spec);
   new Chart(canvas, { type: spec.kind, data, options });
 }
 

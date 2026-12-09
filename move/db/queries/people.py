@@ -1,7 +1,7 @@
 """People: the owners of the Sports Tracker accounts, named after their accounts.
 
-A person is a user, or the admin for accounts without a user. Analyses are always about one
-person; the map and the competition can show several people.
+A person is a user, or the admin for accounts without a user. Analyses are about one
+person; the map, the competition and the Verkennen tab can show several people.
 """
 
 from collections import defaultdict
