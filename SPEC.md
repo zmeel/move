@@ -207,12 +207,22 @@ Uit VO2 volgen:
 - Sporten zonder GPS staan niet op de kaart, maar wel in de lijsten.
 - Optioneel: een privacyzone per account (een cirkel rond een adres waarbinnen punten niet getoond worden).
 
+### 9.1 Planning
+
+- Een **planning** is een tocht die nog gemaakt moet worden: routes per dag, waypoints en gezamenlijke notities.
+- **Routes** komen uit GPX-bestanden. Elke `<trk>` (de punten van al zijn segmenten achter elkaar) en elke `<rte>` wordt één dag. Losse GPX-bestanden die samen worden geüpload, komen in natuurlijke volgorde van bestandsnaam (`dag 2` vóór `dag 10`). Per dag toont Move de afstand (PostGIS, op de ellipsoïde) en de hoogtemeters (hysterese van 5 m). Dagen zijn te hernoemen, te verschuiven en te verwijderen.
+- **Waypoints** voeg je toe door op de kaart te klikken: soort (camping, hotel/B&B, bakker, supermarkt, eten en drinken, water, fietsenmaker, overig), naam en notitie. `<wpt>` uit een GPX wordt ook een waypoint; het GPX-symbool bepaalt de soort, en een waypoint met dezelfde naam binnen 25 m wordt niet nog eens toegevoegd.
+- **Notities** zijn één gedeelde tekst per planning. Heeft iemand anders intussen opgeslagen, dan overschrijft Move niets: je ziet beide teksten en voegt ze zelf samen.
+- **Toegang**: de maker kiest wie de planning ziet (gebruikers en de beheerder). Wie hem ziet, mag alles wijzigen behalve wie hem ziet; alleen de maker kan de planning verwijderen. De beheerder ziet alleen eigen en gedeelde planningen. Wordt de maker verwijderd, dan gaat de planning naar de beheerder.
+- Andere planningen kies je in een keuzelijst bovenaan.
+
 ## 10. Schermen (Nederlandstalige UI)
 
 1. **Dashboard** van de ingelogde gebruiker zelf: deze week tegenover vorige week, CTL/ATL/TSB, de richtlijn-check, de laatste workouts en de synchronisatiestatus.
 2. **Workouts**: een tabel met filters, sortering en paginering.
 3. **Workoutdetail**: kaart, grafieken (hartslag, snelheid, hoogte, cadans en vermogen tegen de tijd), tijd per zone, rondes en afgeleide metrics.
 4. **Kaart**: zie §9.
+4a. **Planning**: zie §9.1.
 5. **Analyses**: tabbladen voor 8.1 t/m 8.6, met grafieken en een korte toelichting in gewone taal bij elke grafiek.
 6. **Competitie**: wie sport de meeste uren in een kalenderjaar (1 januari t/m 31 december). Alle sporten tellen mee; een persoon is de eigenaar van de accounts (een gebruiker of de beheerder) en heet in stand en grafieken naar de naam van zijn account(s). Bovenaan een scorebord: per persoon de uren, de voorsprong of achterstand en (lopend jaar) de extra uren per dag om gelijk te komen, met een tabel van deze week, deze maand, gemiddelde per week, dagen gesport en een prognose voor 31 december. Daarna per sport een samenvatting: wandelen en fietsen met totale afstand, gemiddelde afstand per workout en gemiddelde snelheid (totale afstand / totale duur); spinnen met totale duur, gemiddelde TRIMP (zonder uitschieters boven 200) en gemiddelde PTE. Tot slot naast elkaar balken per persoon (uren sinds 1 januari, per sport een tint van de kleur van de persoon) en bij twee personen het verschil in uren per dag (wie staat voor). Alleen voor de beheerder en voor gebruikers die *Mag alles zien* hebben.
 7. **Spinnen**: een spinles die twee mensen samen reden, naast elkaar. Twee spinworkouts van verschillende personen horen bij elkaar als ze minstens de helft van de kortste workout tegelijk liepen. Twee hartslaggrafieken op de kloktijd van de sessie (in bpm en als % van ieders eigen HRmax), de samenhang van de curves (Pearson r) en een vergelijking: duur, gemiddelde en hoogste hartslag, HRmax, gemiddeld en hoogste % HRmax, zwaarste 5 minuten, hartslagdrift, TRIMP, trainingseffect (PTE), energie en hersteltijd volgens Suunto, en de tijd per zone (ieder met eigen zones). Onderaan de Banister-TRIMP van ieder in alle gezamenlijke sessies als punten over de tijd, met de gekozen sessie in een afwijkende kleur; waarden boven 200 vallen als uitschieter weg. Een keuzevak toont in plaats daarvan Suunto's PTE. Alleen voor wie *Mag alles zien* heeft.
@@ -232,6 +242,7 @@ move/
   cleaning/            # datakwaliteit (8.8)
   analysis/            # pure analysefuncties (8.1–8.7)
   geo/                 # route-opbouw, overlapdetectie, heatmap-query's
+  planning/            # planningen: GPX lezen, waypoint-soorten, import in een planning
   web/
     routes/            # FastAPI-routers per scherm
     api/               # JSON-endpoints

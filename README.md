@@ -156,6 +156,18 @@ In de weergave *Losse routes* worden de lijnen dikker naarmate je verder uitzoom
 
 Dezelfde gegevens zijn als JSON op te vragen onder `/api/...`. De documentatie staat op `/docs` (alleen na inloggen bruikbaar).
 
+## Planning
+
+*Planning* is voor tochten die je nog gaat maken, bijvoorbeeld een fietsvakantie of een meerdaagse wandeling.
+
+- **Nieuwe planning.** Geef een naam en kies meteen een of meer GPX-bestanden; dat mag ook later. Eén GPX met meerdere tracks wordt één dag per track. Losse GPX-bestanden (bijvoorbeeld één per dag) komen op volgorde van bestandsnaam, dus `dag 2` vóór `dag 10`.
+- **Dagen.** Elke dag krijgt een eigen kleur op de kaart, met afstand en hoogtemeters. Klik op een dag om erheen te zoomen. Onder *Wijzigen* geef je hem een andere naam, verschuif je hem of verwijder je hem.
+- **Waypoints.** Klik op de kaart, kies de soort (camping, hotel/B&B, bakker, supermarkt, eten en drinken, water, fietsenmaker of overig), geef een naam en eventueel een notitie. Waypoints uit de GPX komen er vanzelf bij.
+- **Notities.** Eén gedeeld tekstvak, bijvoorbeeld voor afspraken, reserveringen en de paklijst. Heeft iemand anders het intussen opgeslagen, dan zie je beide teksten en voeg je ze samen; niemand verliest tekst.
+- **Wie ziet de planning.** Alleen wie de planning maakte, kiest wie meekijkt en kan hem verwijderen. Wie meekijkt, mag verder alles wijzigen. De beheerder ziet alleen eigen planningen en planningen die met de beheerder gedeeld zijn.
+
+Andere planningen kies je in de keuzelijst bovenaan.
+
 ## Dashboard
 
 De startpagina toont jouw eigen cijfers (analyses zijn persoonlijk): deze week tegenover vorige week (workouts, tijd, afstand, matig-intensieve minuten en TRIMP), of je deze week de Beweegrichtlijn haalt, je belasting van vandaag (fitheid, vermoeidheid, vorm en ACWR), de laatste vijf workouts en de synchronisatiestatus per account.
