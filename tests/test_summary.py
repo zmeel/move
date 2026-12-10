@@ -10,6 +10,7 @@ from move.importer.summary import (
     InvalidListItemError,
     list_item_hash,
     pte_of,
+    small_whole_or_none,
     summary_columns,
 )
 
@@ -73,3 +74,9 @@ def test_hash_ignores_social_counters_but_sees_real_changes(items) -> None:
 def test_items_without_valid_identity_are_refused(items, change) -> None:
     with pytest.raises(InvalidListItemError):
         summary_columns({**items[0], **change})
+
+
+def test_values_for_smallint_columns_must_fit() -> None:
+    assert small_whole_or_none(32_767.2) == 32_767
+    assert small_whole_or_none(40_000) is None  # would overflow the SMALLINT column
+    assert small_whole_or_none(0) is None

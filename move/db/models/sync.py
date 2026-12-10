@@ -41,6 +41,25 @@ class SyncRun(Base):
     error_message: Mapped[str | None] = mapped_column(Text)
 
 
+class ImportFailure(Base):
+    """A workout whose import failed, with the list item it failed on.
+
+    After MAX_IMPORT_ATTEMPTS failures of the same list item the worker skips it, so a broken
+    workout is not downloaded again on every synchronisation. A changed list item (another
+    hash) is tried again; a successful import removes the row.
+    """
+
+    __tablename__ = "import_failures"
+
+    account_id: Mapped[int] = mapped_column(
+        ForeignKey("accounts.id", ondelete="CASCADE"), primary_key=True
+    )
+    workout_key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    list_item_hash: Mapped[str] = mapped_column(String(64))
+    attempts: Mapped[int] = mapped_column(server_default="1")
+    last_failed_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
 class AppSetting(Base):
     """A setting that can be changed in the UI, such as the heart rate zone model."""
 

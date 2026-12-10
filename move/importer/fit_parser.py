@@ -33,6 +33,11 @@ RECORD_FIELDS = {
 }
 
 
+# Higher values are recording errors (FIT stores power as 0..65535); they also would not fit
+# the SMALLINT columns. Elite sprinters reach about 2500 W.
+PLAUSIBLE_MAXIMUM = {"hr": 255, "cadence": 255, "power_w": 3000}
+
+
 class FitParseError(ValueError):
     """The file is not a readable FIT file."""
 
@@ -73,8 +78,16 @@ def sample_from_record(frame: fitdecode.FitDataMessage) -> Sample | None:
     for fit_name, attribute in RECORD_FIELDS.items():
         value = field_value(frame, fit_name)
         if value is not None and getattr(sample, attribute) is None:
-            setattr(sample, attribute, value)
+            setattr(sample, attribute, plausible_or_none(attribute, value))
     return sample
+
+
+def plausible_or_none(attribute: str, value: object) -> object | None:
+    """The value, or None when it lies above what a body or a bike can produce."""
+    maximum = PLAUSIBLE_MAXIMUM.get(attribute)
+    if maximum is not None and isinstance(value, int | float) and value > maximum:
+        return None
+    return value
 
 
 def lap_from_frame(frame: fitdecode.FitDataMessage) -> Lap | None:

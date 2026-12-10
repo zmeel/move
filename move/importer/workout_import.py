@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from move.cleaning.clean import clean_samples, heart_rate_coverage
@@ -33,6 +34,10 @@ from move.sportstracker.errors import ApiError, NotFoundError
 FIT_FILE_TYPE = "fit"
 # Errors that concern one workout only: it is skipped now and tried again next run.
 WORKOUT_ERRORS = (ApiError, FitParseError, InvalidListItemError, OSError)
+# Unexpected data in one workout (a value the database refuses, a missing field) must not stop
+# the whole synchronisation; it is logged with its traceback. Connection errors still are
+# caught here too: after MAX_CONSECUTIVE_ERRORS in a row the run stops.
+UNEXPECTED_WORKOUT_ERRORS = (SQLAlchemyError, ArithmeticError, LookupError, TypeError, ValueError)
 
 logger = logging.getLogger(__name__)
 
@@ -125,8 +130,17 @@ def try_import_workout(context: ImportContext, item: dict[str, Any]) -> bool:
     try:
         import_workout(context, item)
     except WORKOUT_ERRORS as error:
-        context.session.rollback()
-        context.activities = activity_infos(context.session)
+        undo_workout(context)
         logger.warning("Import of workout %s failed: %s", item.get("workoutKey"), error)
         return False
+    except UNEXPECTED_WORKOUT_ERRORS:
+        undo_workout(context)
+        logger.exception("Import of workout %s failed unexpectedly", item.get("workoutKey"))
+        return False
     return True
+
+
+def undo_workout(context: ImportContext) -> None:
+    """Roll back the changes of the failed workout and reload what the rollback expired."""
+    context.session.rollback()
+    context.activities = activity_infos(context.session)

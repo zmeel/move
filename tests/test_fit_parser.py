@@ -2,7 +2,12 @@
 
 import pytest
 
-from move.importer.fit_parser import FitParseError, parse_fit, semicircles_to_degrees
+from move.importer.fit_parser import (
+    FitParseError,
+    parse_fit,
+    plausible_or_none,
+    semicircles_to_degrees,
+)
 from tests.fit_fixtures import at_second, parsed_fixture
 
 WALKING_SPEED_MS = 1.5
@@ -54,3 +59,10 @@ def test_old_swim_has_a_session_but_no_samples() -> None:
 def test_bytes_that_are_not_fit_raise_a_parse_error() -> None:
     with pytest.raises(FitParseError):
         parse_fit(b"<html>not a FIT file</html>")
+
+
+def test_impossible_power_and_cadence_are_dropped() -> None:
+    assert plausible_or_none("power_w", 65_535) is None  # FIT 'no value', above SMALLINT too
+    assert plausible_or_none("power_w", 2_400) == 2_400
+    assert plausible_or_none("cadence", 300) is None
+    assert plausible_or_none("speed_ms", 400.0) == 400.0  # no limit for other fields here

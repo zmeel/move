@@ -15,6 +15,7 @@ from typing import Any
 MS_PER_S = 1000
 PTE_KEY = "pte"  # Peak Training Effect, in the summary extension of the list item
 PTE_MAX = 5.0  # Firstbeat scale: 1.0 (minor) to 5.0 (overreaching)
+SMALLINT_MAX = 32_767  # largest value of a PostgreSQL SMALLINT column
 WORKOUT_KEY_PATTERN = re.compile(r"[A-Za-z0-9_-]{1,64}")
 # Social counters change without the workout changing; they must not trigger a re-import.
 VOLATILE_FIELDS = frozenset(
@@ -46,6 +47,12 @@ def whole_positive_or_none(value: Any) -> int | None:
     return None if number is None else round(number)
 
 
+def small_whole_or_none(value: Any) -> int | None:
+    """A positive whole number that fits a SMALLINT column (at most 32767), else None."""
+    number = whole_positive_or_none(value)
+    return number if number is not None and number <= SMALLINT_MAX else None
+
+
 def validated_workout_key(item: dict[str, Any]) -> str:
     """Return the workoutKey; it becomes part of a file name, so only safe characters pass."""
     workout_key = item.get("workoutKey")
@@ -75,12 +82,12 @@ def measurement_columns(item: dict[str, Any]) -> dict[str, Any]:
         "distance_m": positive_or_none(item.get("totalDistance")),
         "ascent_m": item.get("totalAscent"),
         "descent_m": item.get("totalDescent"),
-        "avg_hr": whole_positive_or_none(heart_rate.get("workoutAvgHR") or heart_rate.get("avg")),
-        "max_hr": whole_positive_or_none(heart_rate.get("workoutMaxHR") or heart_rate.get("max")),
+        "avg_hr": small_whole_or_none(heart_rate.get("workoutAvgHR") or heart_rate.get("avg")),
+        "max_hr": small_whole_or_none(heart_rate.get("workoutMaxHR") or heart_rate.get("max")),
         "avg_speed_ms": positive_or_none(item.get("avgSpeed")),
         "max_speed_ms": positive_or_none(item.get("maxSpeed")),
-        "avg_cadence": whole_positive_or_none((item.get("cadence") or {}).get("avg")),
-        "avg_power_w": whole_positive_or_none(item.get("avgPower")),
+        "avg_cadence": small_whole_or_none((item.get("cadence") or {}).get("avg")),
+        "avg_power_w": small_whole_or_none(item.get("avgPower")),
         "energy_kcal": whole_positive_or_none(item.get("energyConsumption")),
         "steps": whole_positive_or_none(item.get("stepCount")),
     }

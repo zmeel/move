@@ -18,6 +18,7 @@ from move.db.models import (
     WorkoutSample,
 )
 from move.db.queries.accounts import create_account
+from move.db.queries.import_failures import MAX_IMPORT_ATTEMPTS
 from move.db.queries.profiles import save_profile
 from move.importer.summary import list_item_hash
 from move.importer.sync import sync_account, workouts_to_import
@@ -63,11 +64,21 @@ def count(session: Session, model, workout_id: int) -> int:
 def test_only_new_and_changed_workouts_are_imported_newest_first() -> None:
     items = workout_list()["payload"]
     known = {items[0]["workoutKey"]: list_item_hash(items[0]), items[1]["workoutKey"]: "old"}
-    pending = workouts_to_import(items, known)
+    pending = workouts_to_import(items, known, {})
     assert [(item["workoutKey"], is_new) for item, is_new in pending] == [
         ("synthetic000000000indoor1", False),
         ("synthetic00000000000swim1", True),
     ]
+
+
+def test_items_given_up_on_are_skipped_until_they_change() -> None:
+    items = workout_list()["payload"]
+    swim = items[2]
+    given_up = {swim["workoutKey"]: list_item_hash(swim)}
+    pending_keys = [item["workoutKey"] for item, _ in workouts_to_import(items, {}, given_up)]
+    assert swim["workoutKey"] not in pending_keys and len(pending_keys) == 2
+    changed = {swim["workoutKey"]: "an older hash"}
+    assert len(workouts_to_import(items, {}, changed)) == 3
 
 
 @respx.mock
@@ -169,6 +180,19 @@ def test_broken_fit_is_skipped_and_counted_as_error(session, account_id, tmp_pat
     assert (run.status, run.new_count, run.error_count) == ("succeeded", 2, 1)
     assert workout_by_key(session, WALK_KEY) is None
     assert "opnieuw" in run.error_message
+
+
+@respx.mock
+def test_a_workout_that_fails_three_times_is_no_longer_downloaded(
+    session, account_id, tmp_path
+) -> None:
+    respx.get(WORKOUTS_URL).respond(json=workout_list())
+    broken = respx.get(url__regex=rf".*/exportFit/{WALK_KEY}").respond(content=b"not a FIT file")
+    mock_fit_downloads(respx.mock)
+    for _ in range(MAX_IMPORT_ATTEMPTS):
+        assert run_sync(session, account_id, tmp_path).error_count == 1
+    run = run_sync(session, account_id, tmp_path)
+    assert (run.error_count, broken.call_count) == (0, MAX_IMPORT_ATTEMPTS)
 
 
 @respx.mock
