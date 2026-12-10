@@ -1,4 +1,5 @@
-"""Planning screen: choose a plan, start a new one, rename, share, keep notes, delete.
+"""Planning screens: the overview of all plans (start a new one there) and one plan, with
+renaming, sharing, notes and deleting.
 
 Everyone who may see a plan may change it; only its owner chooses who sees it and may
 delete it. Days and waypoints are handled in plan_items.py.
@@ -9,7 +10,7 @@ from datetime import UTC, datetime
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
-from move.db.queries.plans import NotesEdit, create_plan, save_notes, set_sharing, visible_plans
+from move.db.queries.plans import NotesEdit, create_plan, save_notes, set_sharing
 from move.db.queries.users import user_choices
 from move.planning.import_gpx import import_files
 from move.web.auth import flash, verify_csrf
@@ -18,7 +19,7 @@ from move.web.plan_access import OnPlan, OwnedPlan, VisiblePlan
 from move.web.plan_forms import MAX_PLAN_NAME_LENGTH, parse_name, parse_notes_form, parse_sharing
 from move.web.plan_page import render_plan
 from move.web.plan_uploads import flash_import_result, uploaded_files
-from move.web.templating import templates
+from move.web.plans_overview import render_overview
 from move.web.viewer import CurrentViewer, current_viewer
 
 HTTP_SEE_OTHER = 303
@@ -38,15 +39,8 @@ def to_plan(plan_id: int, anchor: str = "") -> RedirectResponse:
 
 @router.get("", response_class=HTMLResponse)
 def plans_page(request: Request, session: DatabaseSession, viewer: CurrentViewer) -> Response:
-    """The chosen plan (?plan=), else the first plan, else the page to start one."""
-    plans = visible_plans(session, viewer.user_id)
-    chosen = request.query_params.get("plan", "")
-    ids = [plan.id for plan in plans]
-    if chosen.isdigit() and int(chosen) in ids:
-        return to_plan(int(chosen))
-    if ids:
-        return to_plan(ids[0])
-    return templates.TemplateResponse(request, "plans.html", {"errors": {}, "name": ""})
+    """All plans on a map and in a list, and the form to start a new one."""
+    return render_overview(request, session, viewer, {})
 
 
 @router.get("/{plan_id}", response_class=HTMLResponse)
@@ -63,10 +57,8 @@ async def new_plan(request: Request, session: DatabaseSession, viewer: CurrentVi
     form = await request.form()
     result = parse_name({"name": str(form.get("name", ""))}, MAX_PLAN_NAME_LENGTH)
     if result.errors:
-        context = {"errors": result.errors, "name": result.values["name"]}
-        return templates.TemplateResponse(
-            request, "plans.html", context, status_code=HTTP_BAD_REQUEST
-        )
+        extra = {"errors": result.errors, "name": result.values["name"]}
+        return render_overview(request, session, viewer, extra | {"status_code": HTTP_BAD_REQUEST})
     plan = create_plan(session, result.values["name"], viewer.user_id)
     imported = import_files(session, plan.id, await uploaded_files(form), viewer.username)
     session.commit()

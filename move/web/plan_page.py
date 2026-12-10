@@ -1,4 +1,4 @@
-"""What the planning page shows: the plan picker, days, waypoints, notes and sharing."""
+"""What the page of one plan shows: days, waypoints, notes and sharing."""
 
 from dataclasses import dataclass
 
@@ -10,7 +10,7 @@ from move.config import get_settings
 from move.db.models import Plan
 from move.db.queries.plan_days import DayRow, day_rows
 from move.db.queries.plan_waypoints import waypoint_rows
-from move.db.queries.plans import member_ids, visible_plans
+from move.db.queries.plans import member_ids
 from move.db.queries.users import get_user, user_choices
 from move.planning.categories import CATEGORY_LABELS, CATEGORY_SYMBOLS, category_choices
 from move.web.formatting import dutch_decimal, whole_text
@@ -87,7 +87,6 @@ def plan_context(session: Session, viewer: Viewer, plan: Plan) -> dict:
     days = day_views(day_rows(session, plan.id))
     return {
         "plan": plan,
-        "plans": visible_plans(session, viewer.user_id),
         "days": days,
         "total_distance": km_text(sum(view.day.distance_m for view in days)),
         "total_ascent": whole_text(sum(view.day.ascent_m or 0 for view in days), "m"),

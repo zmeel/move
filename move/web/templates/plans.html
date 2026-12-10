@@ -1,10 +1,45 @@
 {% extends "base.html" %}
 {% block title %}Planning · Move{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{{ static_url('vendor/leaflet/leaflet.css') }}">
+  <script src="{{ static_url('vendor/leaflet/leaflet.js') }}" defer></script>
+  <script src="{{ static_url('js/common.js') }}" defer></script>
+  <script src="{{ static_url('js/plans_overview.js') }}" defer></script>
+{% endblock %}
+{% block body_class %}full-screen{% endblock %}
+{% block flashes %}{% endblock %}{# shown in the sidebar #}
 {% block content %}
-<h1>Planning</h1>
-<p>Hier plan je tochten die je nog gaat maken: routes per dag, plekken onderweg en
-  gezamenlijke notities. Jij kiest wie de planning mag zien.</p>
-<h2>Nieuwe planning</h2>
-{% set result = {"errors": errors} %}
-{% include "_plan_new.html" %}
+<div class="map-layout plan-layout">
+  <div id="plans-map" class="overview-map"></div>
+  <aside class="map-sidebar">
+    {% for message in pop_flashes(request) %}
+    <p class="flash flash-{{ message.kind }}">{{ message.message }}</p>
+    {% endfor %}
+    <h1>Planning</h1>
+    <p>Tochten die je nog gaat maken: routes per dag, plekken onderweg en gezamenlijke
+      notities. Klik op een planning op de kaart of in de lijst om eraan te werken.</p>
+    <section class="plan-section" id="plans">
+      <h2>Planningen</h2>
+      {% if cards %}
+      <ul class="plan-list">
+        {% for card in cards %}
+        <li data-plan-id="{{ card.plan.id }}">
+          <a href="/plans/{{ card.plan.id }}"><span class="day-swatch" style="background: {{ card.color }}"></span>{{ card.plan.name }}</a>
+          <span class="muted">{{ card.size_text }}</span>
+          {% if card.owner_text %}<span class="muted">{{ card.owner_text }}</span>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="muted">Nog geen planningen. Begin hieronder een nieuwe.</p>
+      {% endif %}
+    </section>
+    <section class="plan-section" id="new-plan">
+      <h2>Nieuwe planning</h2>
+      {% set result = {"errors": errors} %}
+      {% include "_plan_new.html" %}
+    </section>
+    <noscript><p>De kaart heeft JavaScript nodig.</p></noscript>
+  </aside>
+</div>
 {% endblock %}
