@@ -1,4 +1,10 @@
-"""Tab Guideline (SPEC 8.4): per week 150 moderate-equivalent minutes and 2 strength days."""
+"""Tab Guideline (SPEC 8.4): per week 150 moderate-equivalent minutes and 2 strength days.
+
+Weeks run Monday to Sunday. A period that starts mid-week still counts the whole first week; a
+week that is not over at the end of the period is shown, but not counted as missed.
+"""
+
+from datetime import date, timedelta
 
 from move.analysis import guideline
 from move.db.queries.analysis_data import AnalysisWorkout
@@ -8,6 +14,7 @@ from move.web.analyses.inputs import TabInputs
 MODERATE_COLOR = "#66bb6a"
 VIGOROUS_COLOR = "#2e7d32"
 STRENGTH_COLOR = "#6a1b9a"
+LAST_DAY_OF_WEEK = timedelta(days=6)
 
 
 def guideline_day(workout: AnalysisWorkout) -> guideline.GuidelineDay:
@@ -42,8 +49,17 @@ def strength_chart(weeks: list[guideline.GuidelineWeek]) -> dict:
     return chart("bar", "Dagen met spierversterkende activiteit", labels, datasets, y_title="dagen")
 
 
-def summary(weeks: list[guideline.GuidelineWeek]) -> dict:
-    """How many weeks met each part of the guideline, and both."""
+def summary(weeks: list[guideline.GuidelineWeek], last_day: date) -> dict:
+    """How many finished weeks met each part of the guideline, and both."""
+    finished = [w for w in weeks if w.week_start + LAST_DAY_OF_WEEK <= last_day]
+    return {
+        "unfinished": len(weeks) - len(finished),
+        **counted_weeks(finished),
+    }
+
+
+def counted_weeks(weeks: list[guideline.GuidelineWeek]) -> dict:
+    """The number of weeks, and of weeks that met each part of the guideline and both."""
     return {
         "weeks": len(weeks),
         "aerobic": sum(w.aerobic_met for w in weeks),
@@ -54,11 +70,12 @@ def summary(weeks: list[guideline.GuidelineWeek]) -> dict:
 
 def build(inputs: TabInputs) -> dict:
     """The guideline per week in the period."""
-    days = [guideline_day(workout) for workout in inputs.in_period]
     request = inputs.request
+    first_monday = guideline.week_start(request.first_day)
+    days = [guideline_day(w) for w in inputs.workouts if w.day >= first_monday]
     weeks = guideline.guideline_weeks(days, request.first_day, request.last_day)
     return {
         "charts": [minutes_chart(weeks), strength_chart(weeks)],
-        "summary": summary(weeks),
+        "summary": summary(weeks, request.last_day),
         "strength_sports": sorted({w.sport_name for w in inputs.in_period if w.counts_as_strength}),
     }

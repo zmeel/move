@@ -2,7 +2,7 @@
 <table class="plain">
   <thead><tr><th>Drie zones (Seiler)</th><th>Aandeel</th></tr></thead>
   <tbody>
-  {% for label, share, css in [("Laag (onder zone 1 t/m zone 2)", block.three_zones.low, 1), ("Drempel (zone 3)", block.three_zones.threshold, 3), ("Hoog (zone 4–5)", block.three_zones.high, 5)] %}
+  {% for label, share, css in [("Laag (onder 82 % HRmax)", block.three_zones.low, 1), ("Drempel (82–87 % HRmax)", block.three_zones.threshold, 3), ("Hoog (vanaf 87 % HRmax)", block.three_zones.high, 5)] %}
     <tr><td>{{ label }}</td>
         <td><div class="share"><span class="bar-track"><span class="bar zone-{{ css }}" style="width: {{ (share * 100) | round(1) }}%"></span></span>
             {{ (share * 100) | round | int }} %</div></td></tr>

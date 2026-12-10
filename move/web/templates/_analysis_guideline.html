@@ -8,12 +8,14 @@
   <p>Spierversterkend tellen: {% if data.strength_sports %}{{ data.strength_sports | join(', ') }}{% else %}(geen workouts van een sport die als kracht telt){% endif %}.
      Bij Instellingen kies je welke sporten meetellen, bijvoorbeeld pilates.</p>
 </details>
-{% if data.summary.weeks %}
+{% if data.summary.weeks or data.summary.unfinished %}
 <dl class="figures">
-  <div><dt>Weken in de periode</dt><dd>{{ data.summary.weeks }}</dd></div>
+  <div><dt>Afgelopen weken</dt><dd>{{ data.summary.weeks }}</dd></div>
   <div><dt>150 minuten gehaald</dt><dd>{{ data.summary.aerobic }}</dd></div>
   <div><dt>2 krachtdagen gehaald</dt><dd>{{ data.summary.strength }}</dd></div>
   <div><dt>Allebei gehaald</dt><dd>{{ data.summary.both }}</dd></div>
 </dl>
+{% if data.summary.unfinished %}<p class="muted">De week die nog loopt, staat wel in de grafieken
+   maar telt hier nog niet mee.</p>{% endif %}
 {% endif %}
 {% for spec in data.charts %}{% include "_chart.html" %}{% endfor %}

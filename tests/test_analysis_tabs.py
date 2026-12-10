@@ -1,9 +1,11 @@
 """The tab builders of the analyses screen, on hand-made workouts (no database)."""
 
+from dataclasses import replace
 from datetime import UTC, date, datetime
 
 import pytest
 
+from move.analysis.workout_intensity import ZoneModel
 from move.web.analyses import guideline_tab, intensity_tab, load_tab, records_tab, volume_tab
 from move.web.analyses.counts import source_counts
 from move.web.analyses.request import parse_analysis_request
@@ -44,15 +46,33 @@ def test_volume_totals_per_week_and_longest_streak() -> None:
 
 
 def test_intensity_keeps_measured_and_estimated_zones_apart() -> None:
-    zones = [0, 600, 1200, 600, 600, 600]  # low 1800 s, threshold 600 s, high 1200 s
+    zones = [0, 600, 1200, 600, 600, 600]
+    seiler = [1800, 600, 1200]  # low, threshold, high
     workouts = [
-        workout(date(2026, 3, 2), intensity_source="heart_rate", time_in_zones_s=zones),
+        workout(
+            date(2026, 3, 2),
+            intensity_source="heart_rate",
+            time_in_zones_s=zones,
+            seiler_zones_s=seiler,
+        ),
         workout(date(2026, 3, 3), intensity_source="speed_model", time_in_zones_s=[3600] + [0] * 5),
     ]
     data = intensity_tab.build(tab_inputs(workouts, MARCH))
     assert data["measured"]["workout_count"] == 1
     assert data["measured"]["three_zones"].low == pytest.approx(0.5)
     assert data["estimated"]["chart"]["datasets"][0]["data"][0] == 1.0  # one hour below zone 1
+    assert data["estimated"]["three_zones"] is None  # no Seiler times stored
+    assert data["karvonen_fallbacks"] == 0
+
+
+def test_intensity_counts_workouts_zoned_on_hr_max_although_karvonen_was_chosen() -> None:
+    measured = {"intensity_source": "heart_rate", "time_in_zones_s": [3600] + [0] * 5}
+    workouts = [
+        workout(date(2026, 3, 2), zone_method="hr_max", **measured),
+        workout(date(2026, 3, 3), zone_method="karvonen", **measured),
+    ]
+    inputs = replace(tab_inputs(workouts, MARCH), zone_models=[ZoneModel(method="karvonen")])
+    assert intensity_tab.build(inputs)["karvonen_fallbacks"] == 1
 
 
 def test_load_starts_at_the_first_workout_and_shows_todays_fitness() -> None:
@@ -95,7 +115,14 @@ def test_guideline_counts_weeks_that_meet_both_parts() -> None:
         workout(date(2026, 3, 5), counts_as_strength=True, sport_code="pilates"),
     ]
     data = guideline_tab.build(tab_inputs(workouts, MARCH))
-    assert data["summary"] == {"weeks": 1, "aerobic": 1, "strength": 1, "both": 1}
+    assert data["summary"] == {"unfinished": 0, "weeks": 1, "aerobic": 1, "strength": 1, "both": 1}
+
+
+def test_guideline_counts_the_whole_first_week_and_not_the_current_one() -> None:
+    workouts = [workout(date(2026, 3, 2), moderate_min=150.0)]  # Monday
+    data = guideline_tab.build(tab_inputs(workouts, {"from": "2026-03-04", "to": "2026-03-11"}))
+    # Week of 2 March counts with its Monday; the week of 9 March is not over on 11 March.
+    assert data["summary"] == {"unfinished": 1, "weeks": 1, "aerobic": 1, "strength": 0, "both": 0}
 
 
 def test_records_link_to_the_workout_that_set_them() -> None:

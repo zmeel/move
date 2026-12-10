@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
-from move.analysis import guideline, smoothing, speed_model, trimp
+from move.analysis import guideline, speed_model, trimp
 from move.analysis.heart_rate_zones import (
     DEFAULT_ZONE_LIMITS_PCT,
     zone_limits_from_hr_max,
@@ -63,7 +63,11 @@ class AnalysisSettings:
 
 @dataclass(frozen=True)
 class Intensity:
-    """Per sample: duration, HRr, MET and the value the zone limits apply to."""
+    """Per sample: duration, HRr, MET, the value the zone limits apply to and %HRmax.
+
+    `zone_method` is the zone model really used: Karvonen falls back to %HRmax for a measured
+    heart rate when the profile has no resting heart rate. None without zone times.
+    """
 
     durations_s: list[float]
     hrr: list[float | None]
@@ -71,6 +75,8 @@ class Intensity:
     zone_levels: list[float | None]
     zone_limits: list[float] | None
     minutes: guideline.IntensityMinutes
+    hr_max_pct: list[float | None]
+    zone_method: str | None
     estimated_power_w: list[float | None] | None = None
 
 
@@ -81,11 +87,23 @@ def met_from_hrr(hrr: float | None, vo2max: float | None) -> float | None:
     return speed_model.met_from_vo2(RESTING_VO2 + hrr * (vo2max - RESTING_VO2))
 
 
-def heart_rate_zone_limits(athlete: Athlete, zones: ZoneModel) -> list[float]:
-    """Zone limits in bpm; Karvonen needs a resting heart rate, else % HRmax is used."""
+def heart_rate_zone_method(athlete: Athlete, zones: ZoneModel) -> str:
+    """Karvonen needs a resting heart rate; without one the zones are on %HRmax."""
     if zones.method == ZONES_ON_KARVONEN and athlete.hr_rest_bpm is not None:
+        return ZONES_ON_KARVONEN
+    return ZONES_ON_HR_MAX
+
+
+def heart_rate_zone_limits(athlete: Athlete, zones: ZoneModel) -> list[float]:
+    """Zone limits in bpm, on the heart rate reserve (Karvonen) or on HRmax."""
+    if heart_rate_zone_method(athlete, zones) == ZONES_ON_KARVONEN:
         return zone_limits_karvonen(athlete.hr_max_bpm, athlete.hr_rest_bpm, zones.limits_pct)
     return zone_limits_from_hr_max(athlete.hr_max_bpm, zones.limits_pct)
+
+
+def percent_of_hr_max(heart_rate_bpm: float | None, hr_max_bpm: float) -> float | None:
+    """Heart rate as a percentage of HRmax."""
+    return None if heart_rate_bpm is None else heart_rate_bpm / hr_max_bpm * PERCENT
 
 
 def reserve_fraction(heart_rate: float | None, athlete: Athlete) -> float | None:
@@ -105,83 +123,14 @@ def heart_rate_intensity(
         series.heart_rates_bpm, durations_s, athlete.hr_max_bpm
     )
     limits = heart_rate_zone_limits(athlete, zones)
-    return Intensity(durations_s, hrr, mets, list(series.heart_rates_bpm), limits, minutes)
-
-
-def sample_vo2(
-    sport_code: str, speed_ms: float, grade: float, power_w: float | None, athlete: Athlete
-) -> float:
-    """VO2 of one sample: ACSM walking, or ACSM cycling from the modelled power."""
-    if sport_code == "walking":
-        return speed_model.walking_vo2(speed_ms, grade)
-    return speed_model.cycling_vo2(power_w or 0.0, athlete.weight_kg)
-
-
-def modelled_power(
-    series: WorkoutSeries,
-    speeds: list[float | None],
-    grades: list[float],
-    athlete: Athlete,
-    model: CyclingModel,
-) -> list[float | None]:
-    """Cycling power per sample from the physical model (SPEC 8.0.1)."""
-    total_mass_kg = athlete.weight_kg + model.bike_kg
-    powers: list[float | None] = []
-    for index, speed_ms in enumerate(speeds):
-        density = speed_model.air_density(series.temperatures_c[index], series.elevations_m[index])
-        powers.append(
-            None
-            if speed_ms is None
-            else speed_model.cycling_power_w(speed_ms, grades[index], total_mass_kg, density, model)
-        )
-    return powers
-
-
-def estimated_vo2(
-    series: WorkoutSeries, sport_code: str, athlete: Athlete, model: CyclingModel
-) -> tuple[list[float | None], list[float | None] | None]:
-    """VO2 per sample from speed and grade (smoothed over 30 s), and the modelled cycling power."""
-    speeds = smoothing.rolling_mean(series.timestamps, series.speeds_ms)
-    grades = smoothing.rolling_grades(series.timestamps, series.distances_m, series.elevations_m)
-    powers = None
-    if sport_code == "cycling":
-        powers = modelled_power(series, speeds, grades, athlete, model)
-    vo2s = []
-    for index, speed_ms in enumerate(speeds):
-        power_w = powers[index] if powers else None
-        vo2s.append(
-            None
-            if speed_ms is None
-            else sample_vo2(sport_code, speed_ms, grades[index], power_w, athlete)
-        )
-    return vo2s, powers
-
-
-def reserve_from_vo2(vo2: float | None, vo2max: float | None) -> float | None:
-    """%VO2R of one sample, or None without VO2 or VO2max."""
-    if vo2 is None or vo2max is None:
-        return None
-    return speed_model.vo2_reserve_fraction(vo2, vo2max)
-
-
-def speed_model_intensity(
-    series: WorkoutSeries,
-    durations_s: list[float],
-    sport_code: str,
-    athlete: Athlete,
-    model: CyclingModel,
-) -> Intensity:
-    """Intensity estimated from speed and grade (SPEC 8.0.1); zone levels are %VO2R x 100."""
-    vo2s, powers = estimated_vo2(series, sport_code, athlete, model)
-    mets = [None if vo2 is None else speed_model.met_from_vo2(vo2) for vo2 in vo2s]
-    hrr = [reserve_from_vo2(vo2, athlete.vo2max) for vo2 in vo2s]
-    levels = [None if value is None else value * PERCENT for value in hrr]
-    minutes = guideline.minutes_by_met(mets, durations_s)
-    return Intensity(durations_s, hrr, mets, levels, None, minutes, powers)
+    hr_max_pct = [percent_of_hr_max(hr, athlete.hr_max_bpm) for hr in series.heart_rates_bpm]
+    method = heart_rate_zone_method(athlete, zones)
+    levels = list(series.heart_rates_bpm)
+    return Intensity(durations_s, hrr, mets, levels, limits, minutes, hr_max_pct, method)
 
 
 def met_table_intensity(duration_s: float, default_met: float, athlete: Athlete) -> Intensity:
     """One MET value for the whole workout, from the Compendium (Ainsworth et al., 2011)."""
     hrr = None if athlete.vo2max is None else trimp.met_table_hrr(default_met, athlete.vo2max)
     minutes = guideline.minutes_by_met([default_met], [duration_s])
-    return Intensity([duration_s], [hrr], [default_met], [None], None, minutes)
+    return Intensity([duration_s], [hrr], [default_met], [None], None, minutes, [None], None)

@@ -39,6 +39,8 @@ class AnalysisWorkout:
     flat_speed_ms: float | None
     estimated_power_w: float | None
     best_power_w: dict[int, float]
+    seiler_zones_s: list[int] | None = None
+    zone_method: str | None = None
 
 
 WORKOUT_COLUMNS = (
@@ -64,6 +66,8 @@ METRIC_COLUMNS = (
     WorkoutMetrics.moderate_min,
     WorkoutMetrics.vigorous_min,
     WorkoutMetrics.time_in_zones_s,
+    WorkoutMetrics.seiler_zones_s,
+    WorkoutMetrics.zone_method,
     WorkoutMetrics.flat_speed_ms,
     WorkoutMetrics.estimated_power_w,
     WorkoutMetrics.best_power_5min_w,

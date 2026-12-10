@@ -4,13 +4,14 @@ from collections import defaultdict
 from datetime import date
 
 from move.analysis import three_zone
-from move.analysis.workout_intensity import ZoneModel
+from move.analysis.workout_intensity import ZONES_ON_HR_MAX, ZONES_ON_KARVONEN, ZoneModel
 from move.db.queries.analysis_data import AnalysisWorkout
 from move.web.analyses.charts import ZONE_COLORS, chart, dataset, month_label
 from move.web.analyses.inputs import TabInputs
 
 ZONE_LABELS = ("Onder zone 1", "Zone 1", "Zone 2", "Zone 3", "Zone 4", "Zone 5")
 ZONE_COUNT = 6
+SEILER_ZONE_COUNT = 3
 SECONDS_PER_HOUR = 3600
 DISTRIBUTION_LABELS = {
     three_zone.POLARIZED: "gepolariseerd: veel laag, weinig drempel, wat hoog",
@@ -27,11 +28,13 @@ def with_zones(workouts: list[AnalysisWorkout], source: str) -> list[AnalysisWor
     return [w for w in workouts if w.intensity_source == source and w.time_in_zones_s]
 
 
-def summed_zones(workouts: list[AnalysisWorkout]) -> list[float]:
-    """Seconds per zone over all workouts."""
-    totals = [0.0] * ZONE_COUNT
+def summed_zones(
+    workouts: list[AnalysisWorkout], column: str = "time_in_zones_s", count: int = ZONE_COUNT
+) -> list[float]:
+    """Seconds per zone over all workouts that have them."""
+    totals = [0.0] * count
     for workout in workouts:
-        for index, seconds in enumerate(workout.time_in_zones_s):
+        for index, seconds in enumerate(getattr(workout, column) or []):
             totals[index] += seconds
     return totals
 
@@ -41,7 +44,7 @@ def zone_block(workouts: list[AnalysisWorkout], title: str) -> dict:
     totals = summed_zones(workouts)
     hours = [round(seconds / SECONDS_PER_HOUR, 2) for seconds in totals]
     bars = dataset("uur", hours, list(ZONE_COLORS))
-    shares = three_zone.three_zones(totals)
+    shares = three_zone.three_zones(summed_zones(workouts, "seiler_zones_s", SEILER_ZONE_COUNT))
     return {
         "workout_count": len(workouts),
         "chart": chart("bar", title, list(ZONE_LABELS), [bars], y_title="uur"),
@@ -79,13 +82,22 @@ def zone_models_text(zone_models: list[ZoneModel]) -> str:
     return texts[0] if len(texts) == 1 else "per account anders: " + "; ".join(texts)
 
 
+def karvonen_fallbacks(workouts: list[AnalysisWorkout], zone_models: list[ZoneModel]) -> int:
+    """Workouts zoned on %HRmax while Karvonen was chosen: the profile had no resting HR."""
+    if not zone_models or any(zones.method != ZONES_ON_KARVONEN for zones in zone_models):
+        return 0
+    return sum(workout.zone_method == ZONES_ON_HR_MAX for workout in workouts)
+
+
 def build(inputs: TabInputs) -> dict:
     """Measured and estimated zone time, and the zone model used."""
     measured = with_zones(inputs.in_period, "heart_rate")
     estimated = with_zones(inputs.in_period, "speed_model")
+    zone_models = inputs.zone_models or [inputs.settings.zones]
     return {
+        "karvonen_fallbacks": karvonen_fallbacks(measured, zone_models),
         "measured": zone_block(measured, "Gemeten: uren per hartslagzone"),
-        "estimated": zone_block(estimated, "Geschat (%VO2R): uren per zone"),
+        "estimated": zone_block(estimated, "Geschat uit snelheid en helling: uren per zone"),
         "monthly_chart": monthly_zone_chart(measured),
-        "zone_model": zone_models_text(inputs.zone_models or [inputs.settings.zones]),
+        "zone_model": zone_models_text(zone_models),
     }

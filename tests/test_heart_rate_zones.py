@@ -41,6 +41,12 @@ def test_durations_run_to_the_next_sample_and_cap_pauses() -> None:
     assert sample_durations_s([]) == []
 
 
+def test_a_watch_that_records_every_minute_keeps_its_minutes() -> None:
+    seconds = [0, 60, 120, 180, 600]  # median interval 60 s: gaps up to 120 s count fully
+    timestamps = [FIXTURE_START + timedelta(seconds=second) for second in seconds]
+    assert sample_durations_s(timestamps) == [60.0, 60.0, 60.0, 120.0, 0.0]
+
+
 def test_time_in_zones_adds_durations_and_skips_missing_heart_rates() -> None:
     heart_rates = [80, 100, None, 130, 130, 185]
     durations = [1.0, 2.0, 5.0, 1.0, 1.0, 1.0]

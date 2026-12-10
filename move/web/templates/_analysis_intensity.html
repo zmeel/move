@@ -4,12 +4,20 @@
      (aan te passen bij Instellingen). Gemeten hartslag en schattingen staan apart, omdat ze
      niet hetzelfde meten.</p>
   <p>Bij wandelen en fietsen zonder hartslagmeter schat Move de inspanning uit snelheid en helling
-     (ACSM-formules). Die zones zijn een percentage van je zuurstofreserve (%VO2R), niet van je
-     hartslag: een benadering, geen meting.</p>
-  <p>De drie zones volgen Seiler: laag, drempel en hoog. Duursporters trainen meestal
-     <em>gepolariseerd</em> (veel laag, wat hoog, weinig drempel) of <em>piramidaal</em>.</p>
+     (ACSM-formules). Bij zones op de hartslagreserve (Karvonen) gebruikt Move het percentage van
+     je zuurstofreserve (%VO2R), dat daar dicht bij ligt. Bij zones op HRmax rekent Move het om
+     naar de hartslag die erbij hoort: met rusthartslag via de hartslagreserve, zonder met
+     %HRmax = 0,64 × %VO2max + 37 (Swain e.a., 1994). Een benadering, geen meting.</p>
+  <p>De drie zones volgen Seiler (2010): laag onder ongeveer 82 % van HRmax (de eerste
+     ventilatoire drempel), drempel tot ongeveer 87 % (de tweede), hoog daarboven. Ze staan los
+     van de vijf zones hierboven. Duursporters trainen meestal <em>gepolariseerd</em> (veel laag,
+     wat hoog, weinig drempel) of <em>piramidaal</em>.</p>
 </details>
 <h2>Gemeten met hartslag</h2>
+{% if data.karvonen_fallbacks %}
+<p class="flash">{{ data.karvonen_fallbacks }} workout(s) zijn ingedeeld op % van HRmax en niet
+   op de hartslagreserve, omdat het profiel op die datum geen rusthartslag had.</p>
+{% endif %}
 {% with spec = data.measured.chart %}{% include "_chart.html" %}{% endwith %}
 {% with block = data.measured %}{% include "_three_zones.html" %}{% endwith %}
 {% if data.monthly_chart.labels %}{% with spec = data.monthly_chart %}{% include "_chart.html" %}{% endwith %}{% endif %}

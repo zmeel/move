@@ -6,10 +6,12 @@ Pure: the caller loads the samples, the profile valid on the workout date and th
 from dataclasses import dataclass, field
 
 from move.analysis import intensity_source, performance, smoothing, trimp
+from move.analysis.estimated_intensity import speed_model_intensity
 from move.analysis.heart_rate_zones import sample_durations_s, time_in_zones_s
 from move.analysis.intensity_source import HEART_RATE, MET_TABLE, SPEED_MODEL
 from move.analysis.records import POWER_WINDOWS_S
 from move.analysis.speed_model import flat_walking_speed_ms
+from move.analysis.three_zone import seiler_zone_times
 from move.analysis.workout_intensity import (
     AnalysisSettings,
     Athlete,
@@ -18,7 +20,6 @@ from move.analysis.workout_intensity import (
     ZoneModel,
     heart_rate_intensity,
     met_table_intensity,
-    speed_model_intensity,
 )
 
 SECONDS_PER_MINUTE = 60.0
@@ -46,6 +47,8 @@ class WorkoutMetricsResult:
     moderate_min: float
     vigorous_min: float
     time_in_zones_s: list[int] | None
+    seiler_zones_s: list[int] | None = None
+    zone_method: str | None = None
     efficiency_factor: float | None = None
     decoupling_pct: float | None = None
     flat_speed_ms: float | None = None
@@ -82,9 +85,7 @@ def intensity_for(
     if source == HEART_RATE:
         return heart_rate_intensity(series, durations_s, athlete, settings.zones)
     if source == SPEED_MODEL:
-        return speed_model_intensity(
-            series, durations_s, facts.sport_code, athlete, settings.cycling
-        )
+        return speed_model_intensity(series, durations_s, facts.sport_code, athlete, settings)
     return met_table_intensity(facts.duration_s, facts.default_met, athlete)
 
 
@@ -103,7 +104,7 @@ def workout_trimp(intensity: Intensity, sex: str) -> float | None:
 
 
 def zone_times(intensity: Intensity, zones: ZoneModel) -> list[int] | None:
-    """Time per zone; speed-model zones apply the same percentages to %VO2R (SPEC 8.2)."""
+    """Time per zone; estimated zone levels are %VO2R or %HRmax already (SPEC 8.2)."""
     limits = intensity.zone_limits or list(zones.limits_pct)
     if all(level is None for level in intensity.zone_levels):
         return None
@@ -186,6 +187,8 @@ def calculate_workout_metrics(
         moderate_min=intensity.minutes.moderate_min,
         vigorous_min=intensity.minutes.vigorous_min,
         time_in_zones_s=zone_times(intensity, settings.zones),
+        seiler_zones_s=seiler_zone_times(intensity.hr_max_pct, intensity.durations_s),
+        zone_method=intensity.zone_method,
         efficiency_factor=efficiency,
         decoupling_pct=decoupling,
         **speed_and_power_measures(series, facts, intensity),

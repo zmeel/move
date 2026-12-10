@@ -13,6 +13,7 @@ from move.analysis.three_zone import (
     ThreeZones,
     classify_distribution,
     polarization_index,
+    seiler_zone_times,
     three_zones,
 )
 from move.analysis.training_load import (
@@ -47,10 +48,16 @@ def test_acute_chronic_ratio() -> None:
     assert acute_chronic_ratio([0.0] * 28)[-1] is None
 
 
-def test_three_zones_group_five_zones() -> None:
-    zones = three_zones([0, 600, 1800, 150, 300, 150])
+def test_seiler_zones_split_at_82_and_87_percent_of_hr_max() -> None:
+    hr_max_pct = [70.0, 81.9, 82.0, 86.9, 87.0, 105.0, None]
+    assert seiler_zone_times(hr_max_pct, [10.0] * 7) == [20, 20, 20]  # None does not count
+    assert seiler_zone_times([None, None], [10.0, 10.0]) is None
+
+
+def test_three_zones_are_shares_of_the_seiler_times() -> None:
+    zones = three_zones([2400, 150, 450])
     assert (zones.low, zones.threshold, zones.high) == pytest.approx((0.8, 0.05, 0.15))
-    assert three_zones([0] * 6) is None
+    assert three_zones([0, 0, 0]) is None
 
 
 def test_polarization_index() -> None:

@@ -1,18 +1,21 @@
 """Intensity distribution in three zones: low, threshold and high (SPEC section 8.2).
 
-The five heart rate zones are grouped as in Seiler (2010), Int J Sports Physiol Perform
-5:276-291: zones 1-2 (and below) are low, zone 3 is threshold, zones 4-5 are high. Whether
-the distribution is polarized follows the polarization index of Treff et al. (2019),
-Front Physiol 10:707: PI = log10(Z1 / Z2 x Z3 x 100), with the zones as fractions.
+The zones of Seiler (2010), Int J Sports Physiol Perform 5:276-291, on heart rate: low below
+the first ventilatory threshold (about 82 % HRmax), threshold between the two thresholds, high
+above the second (about 87 % HRmax). They do not follow the five zones of the settings, whose
+limits (Edwards: 80 and 90 % HRmax) lie elsewhere. Whether the distribution is polarized
+follows the polarization index of Treff et al. (2019), Front Physiol 10:707:
+PI = log10(Z1 / Z2 x Z3 x 100), with the zones as fractions.
 """
 
 from collections.abc import Sequence
 from dataclasses import dataclass
 from math import log10
 
-LOW_ZONES = slice(0, 3)  # below zone 1, zone 1, zone 2
-THRESHOLD_ZONE = 3
-HIGH_ZONES = slice(4, 6)
+from move.analysis.heart_rate_zones import time_in_zones_s
+
+# Lower limit of the threshold zone, of the high zone, and HRmax (above it: still high).
+SEILER_LIMITS_PCT = (82.0, 87.0, 100.0)
 MIN_ZONE_FRACTION = 0.01  # Treff et al.: an empty zone 2 counts as 1 % to keep PI finite
 POLARIZED_INDEX = 2.0
 
@@ -32,14 +35,24 @@ class ThreeZones:
     high: float
 
 
-def three_zones(time_in_zones_s: Sequence[float]) -> ThreeZones | None:
-    """Group six zone times (index 0 = below zone 1) into three shares; None without time."""
-    total = sum(time_in_zones_s)
+def seiler_zone_times(
+    hr_max_pct: Sequence[float | None], durations_s: Sequence[float]
+) -> list[int] | None:
+    """Seconds low (< 82 %), threshold (82-87 %) and high (>= 87 % HRmax); None without data."""
+    if all(level is None for level in hr_max_pct):
+        return None
+    return [
+        round(seconds) for seconds in time_in_zones_s(hr_max_pct, durations_s, SEILER_LIMITS_PCT)
+    ]
+
+
+def three_zones(seiler_times_s: Sequence[float]) -> ThreeZones | None:
+    """Turn the seconds low, threshold and high into shares; None without time."""
+    total = sum(seiler_times_s)
     if total <= 0:
         return None
-    low = sum(time_in_zones_s[LOW_ZONES]) / total
-    high = sum(time_in_zones_s[HIGH_ZONES]) / total
-    return ThreeZones(low, time_in_zones_s[THRESHOLD_ZONE] / total, high)
+    low, threshold, high = (seconds / total for seconds in seiler_times_s)
+    return ThreeZones(low, threshold, high)
 
 
 def polarization_index(zones: ThreeZones) -> float | None:

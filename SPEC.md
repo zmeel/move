@@ -151,8 +151,9 @@ Uit VO2 volgen:
 ### 8.2 Intensiteit
 - Hartslagzones: 5 zones, instelbaar als % HRmax (standaard 50–60–70–80–90–100) of als % hartslagreserve (Karvonen). Elk account kan een eigen zonemodel hebben (`accounts.zone_model`); zonder eigen model geldt het standaard model uit *Instellingen*.
 - Tijd per zone, per workout en per periode. Alleen voor workouts met `intensity_source = heart_rate`.
-- Voor `speed_model`-workouts: dezelfde zonegrenzen toegepast op de geschatte %VO2R, apart getoond en gemarkeerd als schatting.
-- Intensiteitsverdeling volgens het 3-zonemodel (laag, drempel, hoog), om te zien of de training gepolariseerd of piramidaal is.
+- Voor `speed_model`-workouts: dezelfde zonegrenzen, apart getoond en gemarkeerd als schatting. Bij Karvonen toegepast op de geschatte %VO2R (≈ %HRR); bij % HRmax op de hartslag die bij de geschatte VO2 hoort (met rusthartslag via %HRR ≈ %VO2R, zonder via %HRmax = 0,64 × %VO2max + 37, Swain e.a. 1994).
+- Karvonen zonder rusthartslag in het profiel valt terug op % HRmax; de app zegt hoeveel workouts dat betreft (`workout_metrics.zone_method`).
+- Intensiteitsverdeling volgens het 3-zonemodel van Seiler (2010): laag onder ~82 % HRmax, drempel 82–87 %, hoog vanaf 87 % (`workout_metrics.seiler_zones_s`, los van de vijf zones), om te zien of de training gepolariseerd of piramidaal is.
 
 ### 8.3 Trainingsbelasting
 - **Banister TRIMP** per workout, als som over de meetpunten:

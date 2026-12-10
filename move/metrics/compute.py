@@ -26,7 +26,8 @@ from move.db.queries import metrics as queries
 from move.db.session import get_session_factory
 from move.metrics.settings import load_analysis_settings, settings_for_account
 
-ALGORITHM_VERSION = 1
+# 2: Seiler zones on 82/87 % HRmax, estimated zones on the %HRmax equivalent, zone_method.
+ALGORITHM_VERSION = 2
 BATCH_SIZE = 50
 RESULT_COLUMNS = (
     "intensity_source",
@@ -35,6 +36,8 @@ RESULT_COLUMNS = (
     "moderate_min",
     "vigorous_min",
     "time_in_zones_s",
+    "seiler_zones_s",
+    "zone_method",
     "efficiency_factor",
     "decoupling_pct",
     "flat_speed_ms",
