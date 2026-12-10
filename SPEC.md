@@ -57,6 +57,7 @@ De koppeling tussen het `activityId` van Sports Tracker en deze codes staat in e
 - `worker`: hetzelfde image als `app`, maar met een ander commando. Voert de geplande synchronisaties uit.
 - De database staat in het Docker-volume `postgres-data`.
 - De originele bestanden staan in een **gewone map** op de host (`MOVE_RAWDATA_PATH`, standaard `./data/rawdata`), gedeeld door `app` en `worker`. Zo zijn ze zichtbaar in File Station en mee te nemen in Hyper Backup. Een eenmalige stap (`rawdata-permissions`) maakt de app-gebruiker (uid 1000) eigenaar van die map.
+- **Back-up.** De worker maakt elke nacht om 03:30 (Europe/Amsterdam) een back-up met `pg_dump -Fc` in de map `MOVE_BACKUP_PATH` (standaard `./data/backup`), ook gedeeld door `app` en `worker`. Stond de worker uit, dan maakt hij de back-up zodra hij weer draait. Hij bewaart back-ups twee dagen, maar altijd de twee nieuwste. De beheerder zet een back-up terug op *Instellingen*: de worker bewaart eerst de huidige database, pauzeert synchronisatie en berekeningen, zet de back-up terug in een aparte database, draait de migraties en wisselt pas daarna. Met `MOVE_AUTO_RESTORE=true` zet de app bij het starten de nieuwste back-up terug in een lege database. `pg_dump` in het image heeft dezelfde hoofdversie als de server (`POSTGRES_MAJOR`, standaard 16).
 
 `docker compose up` moet zonder extra stappen een werkende app opleveren: migraties draaien automatisch bij het opstarten.
 
@@ -285,7 +286,7 @@ Werk per fase. Commit en push na elke afgeronde fase (zie `CLAUDE.md`).
 - JSON-endpoints `/api/analyses/{tabblad}`.
 
 **Fase 6: Afronding** ✅ afgerond
-- `README.md` met installatie, `.env`-uitleg, het toevoegen van een account en een back-up met `pg_dump`.
+- `README.md` met installatie, `.env`-uitleg, het toevoegen van een account en de back-up (nachtelijk door de worker, terugzetten op *Instellingen*).
 - De prestatietest uit §7 is gedaan en de resultaten staan in `docs/performance.md` (`scripts/performance_test.py`).
 
 ## 13. Buiten scope

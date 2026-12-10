@@ -68,7 +68,8 @@ docker compose run --rm --no-deps app python -m move.security.passwords   # hash
 python scripts/make_fit_fixtures.py                   # synthetische FIT-fixtures opnieuw maken (vereist fit-tool)
 node scripts/render_icons.js                          # PNG-iconen opnieuw maken uit icons/logo.svg (vereist Playwright)
 docker compose exec app sh -c "cd scripts && python performance_test.py"   # prestatietest (docs/performance.md)
-docker compose exec -T db pg_dump -U move -Fc move > backup/move-$(date +%F).dump   # back-up van de database
+docker compose exec -T db pg_dump -U move -Fc move > backup/move-handmatig.dump   # back-up met de hand (de worker maakt er elke nacht om 03:30 een)
+docker compose logs worker | grep -i back-up            # nachtelijke back-ups en terugzetten volgen
 ```
 
 Zonder Docker: `pip install -e ".[dev]"` en `pytest`. Integratietests (`@pytest.mark.integration`) draaien alleen als `MOVE_DATABASE_URL` is gezet. Ze maken zelf een database `<naam>_test` aan.

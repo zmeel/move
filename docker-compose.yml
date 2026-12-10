@@ -6,12 +6,17 @@
 #
 # Data: the database lives in the Docker volume 'postgres-data'. The original files from
 # Sports Tracker live in an ordinary folder (MOVE_RAWDATA_PATH, default ./data/rawdata),
-# so they are visible in File Station and can be backed up with Hyper Backup.
+# so they are visible in File Station and can be backed up with Hyper Backup. The worker
+# writes a database back-up every night to MOVE_BACKUP_PATH (default ./data/backup).
 
 x-rawdata-mount: &rawdata-mount ${MOVE_RAWDATA_PATH:-./data/rawdata}:/data/rawdata
+x-backup-mount: &backup-mount ${MOVE_BACKUP_PATH:-./data/backup}:/data/backup
 
 x-move-service: &move-service
-  build: .
+  build:
+    context: .
+    args:
+      POSTGRES_MAJOR: ${POSTGRES_MAJOR:-16}  # must match the PostgreSQL version of 'db'
   image: move:latest
   restart: unless-stopped
   init: true  # passes stop signals on, so containers stop quickly and cleanly
@@ -20,6 +25,7 @@ x-move-service: &move-service
     MOVE_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-move}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-move}
   volumes:
     - *rawdata-mount
+    - *backup-mount
 
 services:
   db:
@@ -45,20 +51,25 @@ services:
       start_period: 600s  # the first start installs PostGIS; slow on a NAS
 
   # One-off step before the app starts: the app runs as user 'move' (uid 1000), so that
-  # user must own the rawdata folder. Docker creates a missing folder as root.
+  # user must own the rawdata and back-up folders. Docker creates a missing folder as root.
   rawdata-permissions:
-    build: .
+    build:
+      context: .
+      args:
+        POSTGRES_MAJOR: ${POSTGRES_MAJOR:-16}
     image: move:latest
     user: root
     restart: "no"
-    command: ["chown", "-R", "move:move", "/data/rawdata"]
+    command: ["chown", "-R", "move:move", "/data/rawdata", "/data/backup"]
     volumes:
       - *rawdata-mount
+      - *backup-mount
 
   app:
     <<: *move-service
-    # Wait for the database, bring the schema up to date, then start the web server.
-    command: ["sh", "-c", "python -m move.db.wait && alembic upgrade head && exec uvicorn move.web.app:create_app --factory --host 0.0.0.0 --port 8000"]
+    # Wait for the database, restore the newest back-up into an empty database (only with
+    # MOVE_AUTO_RESTORE=true), bring the schema up to date, then start the web server.
+    command: ["sh", "-c", "python -m move.db.wait && python -m move.backup.auto_restore && alembic upgrade head && exec uvicorn move.web.app:create_app --factory --host 0.0.0.0 --port 8000"]
     ports:
       - "${MOVE_PORT:-8000}:8000"
     depends_on:

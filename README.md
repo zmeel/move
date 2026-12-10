@@ -68,6 +68,9 @@ Ontbreekt na het bijwerken een verplichte instelling in `.env`, dan toont de inl
 | `POSTGIS_IMAGE` | `postgis/postgis:16-3.5` | Het database-image. Op een ARM-NAS: `imresamu/postgis:16-3.5`. |
 | `MOVE_NETWORK_SUBNET` | `172.16.89.0/24` | Adresbereik van het netwerk tussen de containers (zie [Synology-firewall](#synology-firewall)). |
 | `MOVE_RAWDATA_PATH` | `./data/rawdata` | Map voor de originele FIT-bestanden. |
+| `MOVE_BACKUP_PATH` | `./data/backup` | Map voor de nachtelijke back-ups van de database, bijvoorbeeld `/volume1/docker/move/backup` (zie [Back-up](#back-up)). |
+| `MOVE_AUTO_RESTORE` | `false` | `true`: zet bij het starten de nieuwste back-up terug als de database helemaal leeg is. |
+| `POSTGRES_MAJOR` | `16` | Hoofdversie van PostgreSQL. `pg_dump` in het Move-image heeft dezelfde versie; verander hem alleen samen met het database-image. |
 | `MOVE_PORT` | `8000` | Poort waarop Move bereikbaar is. |
 | `MOVE_ENCRYPTION_KEY` | (verplicht) | Zie [Beveiliging](#beveiliging). |
 | `MOVE_ADMIN_USERNAME` | `admin` | Gebruikersnaam om in te loggen. |
@@ -192,6 +195,8 @@ Ook *Spinnen* zie je alleen als beheerder of met *Mag alles zien*.
 
 Bij *Instellingen* kies je het standaard zonemodel (% van HRmax of Karvonen, en de zes grenzen; een account kan een eigen model hebben), de waarden van het fietsmodel (gewicht fiets, rolweerstand, luchtweerstand, rendement), het synchronisatie-interval, welke sporten als spierversterkend tellen (bijvoorbeeld pilates) en welke Move-sport bij een Sports Tracker-activiteit hoort. Na een wijziging van zones, fietsmodel of sportkoppeling rekent de worker de betrokken workouts opnieuw uit.
 
+Daaronder staan de **back-ups van de database**: wanneer de laatste is gemaakt, een waarschuwing als die ouder is dan 36 uur, en per back-up een knop *Terugzetten* (zie [Back-up](#back-up)).
+
 Onderaan *Instellingen* staat een **SQL-veld** (alleen voor de beheerder). Je voert er één SQL-commando tegelijk uit; het resultaat staat eronder (hoogstens 500 rijen, 30 seconden). Standaard is het alleen lezen: Move maakt alles daarna ongedaan en een INSERT, UPDATE of DELETE geeft een foutmelding. Vink *Wijzigingen toestaan* aan om gegevens echt te wijzigen; dat is direct definitief. `BEGIN`, `COMMIT`, `ROLLBACK`, `SET` en een tweede commando na een puntkomma weigert Move, omdat Move de transactie zelf regelt. Wijzig je workouts of sporten, verwijder dan ook hun rijen uit `workout_metrics`, zodat de worker ze opnieuw uitrekent.
 
 ## Dagelijks gebruik
@@ -202,6 +207,7 @@ Onderaan *Instellingen* staat een **SQL-veld** (alleen voor de beheerder). Je vo
 | Logs bekijken | `docker compose logs -f app worker` |
 | Alle accounts nu synchroniseren | `docker compose exec worker python -m move.worker --sync-now` |
 | Ontbrekende analyses nu berekenen | `docker compose exec worker python -m move.worker --compute-metrics` |
+| Back-ups en terugzetten volgen | `docker compose logs worker \| grep -i back-up` |
 | Stoppen | `docker compose down` |
 | Bijwerken na `git pull` | `docker compose up -d --build` |
 | Tests draaien | `docker compose exec app pytest` |
@@ -213,33 +219,46 @@ Waar de data staat:
 |---|---|---|
 | Database | Docker-volume `move_postgres-data` | Nee |
 | Originele FIT-bestanden | Map `MOVE_RAWDATA_PATH` (standaard `./data/rawdata`, dus `/volume1/docker/move/data/rawdata`), per account een submap `<account-id>/<workoutKey>.fit` | Ja |
+| Back-ups van de database | Map `MOVE_BACKUP_PATH` (standaard `./data/backup`), bestanden `move-JJJJMMDD-UUMMSS.dump` (tijd in UTC) | Ja |
 
-Bij elke start maakt de stap `rawdata-permissions` de app-gebruiker (uid 1000) eigenaar van de rawdata-map. Daarom staat die stap in `docker compose ps -a` als *Exited (0)*. Dat is goed.
+Bij elke start maakt de stap `rawdata-permissions` de app-gebruiker (uid 1000) eigenaar van de rawdata- en de back-upmap. Daarom staat die stap in `docker compose ps -a` als *Exited (0)*. Dat is goed.
 
 De database blijft bewaard bij `docker compose down`. **Gebruik nooit `docker compose down -v`**: dat verwijdert de database.
 
 ## Back-up
 
-Maak een back-up van twee dingen: de database en de map met FIT-bestanden.
+Maak een back-up van drie dingen: de database, de map met FIT-bestanden en `.env`.
 
-**Database.** Maak een dump in een map die je met Hyper Backup meeneemt:
+**Database: automatisch.** De worker maakt elke nacht om 03:30 (Nederlandse tijd) een back-up met `pg_dump` in de map `MOVE_BACKUP_PATH`. Stond de worker om 03:30 uit, dan maakt hij de back-up zodra hij weer draait. Back-ups ouder dan twee dagen verwijdert hij, maar de twee nieuwste blijven altijd staan. Een lege database (zonder workouts) slaat hij over, zodat lege back-ups nooit de goede wegdrukken. Lukt een back-up niet, dan staat de reden in `docker compose logs worker` en probeert de worker het na een uur opnieuw; *Instellingen* waarschuwt als de nieuwste back-up ouder is dan 36 uur.
 
-```bash
-mkdir -p backup
-docker compose exec -T db pg_dump -U move -Fc move > backup/move-$(date +%F).dump
-```
-
-De dump is klein vergeleken met de database (de meetpunten comprimeren goed) en is ook te maken terwijl Move draait. Gebruik je een andere `POSTGRES_USER` of `POSTGRES_DB`, vervang dan `move` achter `-U` en de laatste `move` door die namen. `.env` hoort ook in je back-up: zonder dezelfde `MOVE_ENCRYPTION_KEY` zijn de opgeslagen sessiesleutels onleesbaar.
-
-**Terugzetten** (dit vervangt de huidige database):
+Zet op een Synology in `.env`:
 
 ```bash
-docker compose stop app worker
-docker compose exec -T db dropdb -U move --force move
-docker compose exec -T db createdb -U move move
-docker compose exec -T db pg_restore -U move -d move --no-owner < backup/move-2026-12-05.dump
-docker compose start app worker
+MOVE_BACKUP_PATH=/volume1/docker/move/backup
 ```
+
+Neem deze map en `.env` mee in Hyper Backup. Zonder dezelfde `MOVE_ENCRYPTION_KEY` zijn de opgeslagen sessiesleutels onleesbaar.
+
+**Terugzetten** gaat op *Instellingen* met de knop *Terugzetten* naast een back-up (alleen de beheerder). De worker doet dan het volgende:
+
+1. Hij bewaart de huidige database eerst als nieuwe back-up.
+2. Hij pauzeert synchronisatie en berekeningen, en wacht tot een lopende synchronisatie klaar is.
+3. Hij zet de back-up terug in een aparte database en brengt het schema bij met de migraties, want een back-up kan van een oudere versie van Move zijn.
+4. Pas als dat helemaal gelukt is, vervangt hij de database. Gaat er iets mis, dan blijft de huidige database staan.
+
+De status staat op *Instellingen*. Wie op dat moment Move gebruikt, kan één foutmelding zien terwijl de database wordt gewisseld.
+
+**Wanneer is de database weg?** De database staat in het Docker-volume `move_postgres-data`. Dat volume blijft bestaan bij een herstart van de NAS, van Docker (Container Manager) en bij `docker compose down`. Het verdwijnt alleen als je het zelf verwijdert: met `docker compose down -v`, `docker volume rm` of `docker volume prune`, of door Container Manager te verwijderen met zijn data.
+
+**Automatisch terugzetten.** Met `MOVE_AUTO_RESTORE=true` zet de app bij het starten de nieuwste back-up terug als de database helemaal leeg is (Move heeft er nog nooit tabellen in gemaakt), bijvoorbeeld na een verwijderd volume. Het log van de app noemt welke back-up dat was. Een database met data raakt Move nooit aan. Standaard staat dit uit.
+
+**Met de hand** kan het ook:
+
+```bash
+docker compose exec -T db pg_dump -U move -Fc move > backup/move-handmatig.dump
+```
+
+Gebruik je een andere `POSTGRES_USER` of `POSTGRES_DB`, vervang dan `move` achter `-U` en de laatste `move` door die namen. Leg je zo'n bestand in `MOVE_BACKUP_PATH` met een naam als `move-20261210-120000.dump`, dan kun je het op *Instellingen* terugzetten.
 
 **FIT-bestanden.** De map `MOVE_RAWDATA_PATH` is een gewone map; neem hem op in Hyper Backup. Move verwijdert daar nooit iets uit.
 
