@@ -45,9 +45,10 @@ def create_user(session: Session, username: str, temporary_password: str) -> Use
 
 
 def set_password(session: Session, user: User, password: str, must_change: bool) -> None:
-    """Store a new password; `must_change` makes it a temporary one."""
+    """Store a new password; `must_change` makes it a temporary one. Other sessions end."""
     user.password_hash = hash_password(password)
     user.must_change_password = must_change
+    user.session_version = User.session_version + 1
     session.flush()
 
 

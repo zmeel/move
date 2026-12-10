@@ -75,6 +75,7 @@ Ontbreekt na het bijwerken een verplichte instelling in `.env`, dan toont de inl
 | `MOVE_ENCRYPTION_KEY` | (verplicht) | Zie [Beveiliging](#beveiliging). |
 | `MOVE_ADMIN_USERNAME` | `admin` | Gebruikersnaam om in te loggen. |
 | `MOVE_ADMIN_PASSWORD_HASH` | (verplicht) | Zie [Beveiliging](#beveiliging). |
+| `MOVE_SECURE_COOKIES` | `false` | `true` als Move alleen via HTTPS bereikbaar is: de browser stuurt het inlogcookie dan nooit over gewoon HTTP. |
 | `MOVE_SYNC_INTERVAL_MINUTES` | `360` | Hoe vaak de worker elk account synchroniseert. Het interval bij *Instellingen* gaat hiervoor. |
 | `MOVE_API_REQUESTS_PER_SECOND` | `1.0` | Maximaal aantal verzoeken per seconde naar Sports Tracker. Zet dit niet hoger: de API is onofficieel. |
 | `MOVE_LOG_LEVEL` | `INFO` | `DEBUG` geeft meer details in de logs. Sessiesleutels en wachtwoorden komen nooit in de logs. |
@@ -86,7 +87,9 @@ Ontbreekt na het bijwerken een verplichte instelling in `.env`, dan toont de inl
 |---|---|---|
 | `MOVE_ENCRYPTION_KEY` | Versleutelt de sessiesleutels van Sports Tracker en ondertekent het inlogcookie | Bewaar hem goed en **verander hem nooit**: opgeslagen sessiesleutels zijn alleen met deze sleutel te lezen. Is hij toch kwijt, maak dan een nieuwe en vul bij elk account de sessiesleutel opnieuw in. |
 | `MOVE_ADMIN_USERNAME` | Gebruikersnaam van de beheerder (standaard `admin`) | Andere gebruikers maak je aan bij *Instellingen → Gebruikers*. |
-| `MOVE_ADMIN_PASSWORD_HASH` | Je wachtwoord, als scrypt-hash | Het wachtwoord zelf staat nergens. Nieuw wachtwoord: maak een nieuwe hash en start opnieuw. |
+| `MOVE_ADMIN_PASSWORD_HASH` | Je wachtwoord, als scrypt-hash | Het wachtwoord zelf staat nergens. Nieuw wachtwoord: maak een nieuwe hash en start opnieuw; ingelogde sessies van de beheerder eindigen dan. |
+
+Na 10 mislukte inlogpogingen vanaf hetzelfde adres binnen een kwartier weigert Move dat adres een kwartier lang. Krijgt een gebruiker een nieuw wachtwoord (zelf of van de beheerder), dan eindigen de andere sessies van die gebruiker.
 
 ### Synology-firewall
 

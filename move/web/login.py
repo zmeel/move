@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from move.db.queries.users import find_user
 from move.security.passwords import hash_password, verify_password
-from move.web.auth import admin_credentials_valid
+from move.web.auth import admin_credentials_valid, admin_login_key
 
 UNKNOWN_USER_PASSWORD = "no user has this password"  # only hashed, to spend the same time
 
@@ -26,6 +26,7 @@ class LoginIdentity:
 
     username: str
     user_id: int | None
+    session_version: int = 0
 
 
 @cache
@@ -42,7 +43,7 @@ def user_identity(session: Session, username: str, password: str) -> LoginIdenti
         return None
     if not verify_password(password, user.password_hash):
         return None
-    return LoginIdentity(user.username, user.id)
+    return LoginIdentity(user.username, user.id, user.session_version)
 
 
 def authenticate(session: Session, username: str, password: str) -> LoginIdentity | None:
@@ -60,3 +61,7 @@ def start_session(session_data: dict, identity: LoginIdentity) -> None:
     """Start a fresh session cookie for the identity (a new CSRF token follows)."""
     session_data.clear()
     session_data.update(user=identity.username, user_id=identity.user_id)
+    if identity.user_id is None:
+        session_data["admin_key"] = admin_login_key()
+    else:
+        session_data["session_version"] = identity.session_version

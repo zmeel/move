@@ -1,7 +1,8 @@
 """Access to the web app: the admin login from .env, a signed session cookie and CSRF tokens.
 
 The cookie is signed with a key derived from MOVE_ENCRYPTION_KEY, so no extra setting is
-needed. It holds only the user name and id, the CSRF token and pending messages. Users
+needed. It holds only the user name and id, a login version (so a new password ends
+older sessions), the CSRF token and pending messages. Users
 besides the admin are in the database (move/web/viewer.py and move/web/login.py).
 """
 
@@ -19,6 +20,8 @@ from move.security.passwords import verify_password
 SESSION_COOKIE = "move_session"
 SESSION_MAX_AGE_S = 14 * 24 * 3600
 SESSION_SECRET_LABEL = b"move-session-cookie"
+ADMIN_KEY_LABEL = b"move-admin-login"
+ADMIN_KEY_LENGTH = 16
 HTTP_FORBIDDEN = 403
 
 
@@ -47,6 +50,15 @@ def missing_settings() -> list[str]:
     if get_settings().admin_password_hash is None:
         missing.append("MOVE_ADMIN_PASSWORD_HASH")
     return missing
+
+
+def admin_login_key() -> str:
+    """A fingerprint of the admin password hash: a new hash in .env ends the admin's sessions."""
+    password_hash = get_settings().admin_password_hash
+    if password_hash is None:
+        return ""
+    digest = hashlib.sha256(ADMIN_KEY_LABEL + password_hash.get_secret_value().encode())
+    return digest.hexdigest()[:ADMIN_KEY_LENGTH]
 
 
 def admin_credentials_valid(username: str, password: str) -> bool:

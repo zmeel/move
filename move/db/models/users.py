@@ -24,4 +24,6 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     can_see_all: Mapped[bool] = mapped_column(server_default=expression.false())
     must_change_password: Mapped[bool] = mapped_column(server_default=expression.true())
+    # Goes up with every new password; a session cookie with an older number is logged out.
+    session_version: Mapped[int] = mapped_column(server_default="0")
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())

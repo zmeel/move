@@ -64,5 +64,6 @@ def change_password(
         return password_page(request, viewer, result)
     set_password(session, user, result.values["new_password"], must_change=False)
     session.commit()
+    request.session["session_version"] = user.session_version  # this session stays logged in
     flash(request, "Je nieuwe wachtwoord is opgeslagen.", "success")
     return RedirectResponse("/", status_code=HTTP_SEE_OTHER)

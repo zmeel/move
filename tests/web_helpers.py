@@ -11,6 +11,7 @@ from move.config import get_settings
 from move.db.session import get_session
 from move.security.passwords import hash_password
 from move.web.app import create_app
+from move.web.login_throttle import LoginThrottle
 from tests.sync_helpers import TEST_ENCRYPTION_KEY
 
 ADMIN_USERNAME = "admin"
@@ -26,6 +27,7 @@ def configured(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     monkeypatch.setenv("MOVE_ADMIN_USERNAME", ADMIN_USERNAME)
     monkeypatch.setenv("MOVE_ADMIN_PASSWORD_HASH", ADMIN_PASSWORD_HASH)
     monkeypatch.setattr("move.web.routes.auth.FAILED_LOGIN_DELAY_S", 0)
+    monkeypatch.setattr("move.web.routes.auth.login_throttle", LoginThrottle())
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()

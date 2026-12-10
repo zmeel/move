@@ -4,8 +4,9 @@ The admin sees and manages everything. A user manages only their own Sports Trac
 accounts and sees only their workouts, unless the admin lets them see all workouts.
 """
 
+import hmac
 from dataclasses import dataclass
-from typing import Annotated
+from typing import Annotated, NoReturn
 
 from fastapi import Depends, HTTPException, Request
 from sqlalchemy.orm import Session
@@ -14,7 +15,7 @@ from move.config import get_settings
 from move.db.models import Account
 from move.db.queries.users import get_user, owned_account_ids
 from move.db.session import get_session
-from move.web.auth import LoginRequiredError
+from move.web.auth import LoginRequiredError, admin_login_key
 
 HTTP_FORBIDDEN = 403
 
@@ -42,19 +43,26 @@ class Viewer:
         return self.is_admin or account.user_id == self.user_id
 
 
-def admin_viewer(username: str) -> Viewer:
-    """The admin, as long as the name in the cookie is still the admin name in .env."""
+def log_out_now(request: Request) -> NoReturn:
+    """End the session and send the visitor to the login page."""
+    request.session.clear()
+    raise LoginRequiredError
+
+
+def admin_viewer(request: Request, username: str) -> Viewer:
+    """The admin, while the name and password hash in .env are those of the login."""
     if username != get_settings().admin_username:
-        raise LoginRequiredError
+        log_out_now(request)
+    if not hmac.compare_digest(request.session.get("admin_key", ""), admin_login_key()):
+        log_out_now(request)
     return Viewer(username, None, can_see_all=True)
 
 
 def user_viewer(request: Request, session: Session, user_id: int) -> Viewer:
-    """A user, read again on every request: a deleted user is logged out at once."""
+    """A user, read again on every request: deleted, or a new password since: logged out."""
     user = get_user(session, user_id)
-    if user is None:
-        request.session.clear()
-        raise LoginRequiredError
+    if user is None or request.session.get("session_version") != user.session_version:
+        log_out_now(request)
     return Viewer(user.username, user.id, user.can_see_all, user.must_change_password)
 
 
@@ -64,7 +72,10 @@ def logged_in_viewer(request: Request, session: Annotated[Session, Depends(get_s
     if not username:
         raise LoginRequiredError
     user_id = request.session.get("user_id")
-    viewer = admin_viewer(username) if user_id is None else user_viewer(request, session, user_id)
+    if user_id is None:
+        viewer = admin_viewer(request, username)
+    else:
+        viewer = user_viewer(request, session, user_id)
     request.state.viewer = viewer  # for the menu in base.html
     return viewer
 

@@ -103,6 +103,7 @@ def create_app() -> FastAPI:
         session_cookie=SESSION_COOKIE,
         max_age=SESSION_MAX_AGE_S,
         same_site="lax",
+        https_only=get_settings().secure_cookies,
     )
     app.add_exception_handler(LoginRequiredError, redirect_to_login)
     app.add_exception_handler(PasswordChangeRequiredError, redirect_to_password)

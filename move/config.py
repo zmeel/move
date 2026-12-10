@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     encryption_key: SecretStr | None = None
     admin_username: str = "admin"
     admin_password_hash: SecretStr | None = None
+    secure_cookies: bool = False  # true when Move is only reached over HTTPS
     rawdata_dir: Path = Path("/data/rawdata")
     backup_dir: Path = Path("/data/backup")
     auto_restore: bool = False
