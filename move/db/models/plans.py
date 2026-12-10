@@ -57,7 +57,11 @@ class PlanMember(Base):
 
 
 class PlanDay(Base):
-    """One day of a plan: a route from a GPX track, in the order of `position`."""
+    """One day of a plan: a route from a GPX track, in the order of `position`.
+
+    The route keeps the elevation of every point as Z; `has_elevation` tells whether those
+    are real elevations (False: the GPX had none, or the day predates migration 0010).
+    """
 
     __tablename__ = "plan_days"
 
@@ -66,7 +70,8 @@ class PlanDay(Base):
     position: Mapped[int]
     name: Mapped[str] = mapped_column(String(200))
     source_file: Mapped[str] = mapped_column(String(255))
-    route: Mapped[object] = mapped_column(Geometry("LINESTRING", srid=4326, spatial_index=False))
+    route: Mapped[object] = mapped_column(Geometry("LINESTRINGZ", srid=4326, spatial_index=False))
+    has_elevation: Mapped[bool] = mapped_column(server_default=expression.false())
     ascent_m: Mapped[float | None]
     descent_m: Mapped[float | None]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())

@@ -2,9 +2,8 @@
 
 from dataclasses import dataclass
 
-from geoalchemy2 import Geography
 from geoalchemy2.elements import WKTElement
-from sqlalchemy import cast, func, select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from move.analysis.elevation import ElevationChange
@@ -27,10 +26,14 @@ class DayRow:
     descent_m: float | None
 
 
-def line_wkt(points: list[GpxPoint]) -> str:
-    """The points as a WKT line, longitude first."""
-    coordinates = ", ".join(f"{point.lon} {point.lat}" for point in points)
-    return f"LINESTRING({coordinates})"
+def line_wkt(points: list[GpxPoint], elevations_m: list[float] | None) -> str:
+    """The points as a 3D WKT line, longitude first; elevation 0 when there is none."""
+    heights_m = elevations_m or [0.0] * len(points)
+    coordinates = ", ".join(
+        f"{point.lon} {point.lat} {height_m}"
+        for point, height_m in zip(points, heights_m, strict=True)
+    )
+    return f"LINESTRING Z ({coordinates})"
 
 
 def next_position(session: Session, plan_id: int) -> int:
@@ -41,11 +44,12 @@ def next_position(session: Session, plan_id: int) -> int:
 
 @dataclass(frozen=True)
 class NewDay:
-    """A route to add as a day: its name, the file it came from, points and climbing."""
+    """A route to add as a day: name, file it came from, points, elevations and climbing."""
 
     name: str
     source_file: str
     points: list[GpxPoint]
+    elevations_m: list[float] | None
     elevation: ElevationChange | None
 
 
@@ -54,7 +58,8 @@ def add_day(session: Session, plan_id: int, new_day: NewDay) -> PlanDay:
     elevation = new_day.elevation
     day = PlanDay(plan_id=plan_id, position=next_position(session, plan_id), name=new_day.name)
     day.source_file = new_day.source_file
-    day.route = WKTElement(line_wkt(new_day.points), srid=WGS84)
+    day.route = WKTElement(line_wkt(new_day.points, new_day.elevations_m), srid=WGS84)
+    day.has_elevation = new_day.elevations_m is not None
     day.ascent_m = elevation.ascent_m if elevation else None
     day.descent_m = elevation.descent_m if elevation else None
     session.add(day)
@@ -64,7 +69,7 @@ def add_day(session: Session, plan_id: int, new_day: NewDay) -> PlanDay:
 
 def day_rows(session: Session, plan_id: int) -> list[DayRow]:
     """The days of a plan in order, with their length (PostGIS, on the ellipsoid)."""
-    distance = func.ST_Length(cast(PlanDay.route, Geography))
+    distance = func.ST_Length(func.geography(PlanDay.route))  # keeps the Z of the line
     query = select(
         PlanDay.id,
         PlanDay.position,

@@ -16,6 +16,7 @@ from move.db.queries.plan_days import NewDay, add_day
 from move.db.queries.plan_waypoints import add_waypoint, has_waypoint_near
 from move.planning.categories import category_from_symbol
 from move.planning.gpx import GpxError, GpxTrack, GpxWaypoint, parse_gpx
+from move.planning.route_points import filled_elevations
 
 MAX_GPX_BYTES = 20 * 1024 * 1024
 MAX_FILE_NAME_LENGTH = 255
@@ -38,9 +39,10 @@ def natural_key(file_name: str) -> list[object]:
 
 
 def new_day(track: GpxTrack, file_name: str) -> NewDay:
-    """A track as a day, with its climbing from the elevations it has."""
-    elevations_m = [point.elevation_m for point in track.points if point.elevation_m is not None]
-    return NewDay(track.name, file_name, track.points, elevation_change(elevations_m))
+    """A track as a day, with an elevation per point and its climbing."""
+    elevations_m = filled_elevations([point.elevation_m for point in track.points])
+    climbing = elevation_change(elevations_m) if elevations_m else None
+    return NewDay(track.name, file_name, track.points, elevations_m, climbing)
 
 
 def add_gpx_waypoint(session: Session, plan_id: int, waypoint: GpxWaypoint, author: str) -> bool:
