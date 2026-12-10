@@ -12,6 +12,8 @@ const PLAN_ROUTE_OPACITY = 0.85;
 const PLAN_COORDINATE_DECIMALS = 6; // about 10 cm
 const WAYPOINT_ZOOM = 15;
 const ICON_SIZE_PX = 28;
+// Workouts that rode the plan: dark dashes over the coloured days, so both stay visible.
+const RIDDEN_STYLE = { color: "#1f2933", weight: 3, opacity: 0.9, dashArray: "6 6", interactive: false };
 const planView = { planId: null, map: null, dayLines: new Map(), markers: new Map(), newMarker: null };
 
 function symbolIcon(symbol, extraClass = "") {
@@ -47,6 +49,12 @@ function drawDays(days) {
     line.addTo(planView.map);
     planView.dayLines.set(String(day.id), line);
     addRouteActions(day);
+  }
+}
+
+function drawRidden(workouts) {
+  for (const workout of workouts) {
+    L.polyline(workout.coordinates, RIDDEN_STYLE).addTo(planView.map);
   }
 }
 
@@ -119,6 +127,7 @@ function connectListLinks() {
 async function loadPlan(planId) {
   const data = await fetchJson(`/api/plans/${planId}/map`);
   drawDays(data.days);
+  drawRidden(data.ridden);
   drawWaypoints(data.waypoints);
   fitPlan();
 }

@@ -111,3 +111,12 @@ def test_overview_has_the_size_and_lines_of_each_plan(session) -> None:
     assert sizes[plan.id].day_count == 2
     assert sizes[plan.id].ascent_m == 10.0 + 18.0
     assert [plan_id for plan_id, _ in overview_lines(session, [plan.id], 0.0002)] == [plan.id] * 2
+
+
+def test_distance_is_measured_over_the_ground_without_the_climbing(session) -> None:
+    plan = create_plan(session, "Steil", None)
+    # 0.01 degree of latitude is about 1112 m; a 1000 m climb would make the 3D line ~1496 m.
+    steep = gpx_file(track_xml("Muur", [(50.0, 4.0, 0.0), (50.01, 4.0, 1000.0)]))
+    import_files(session, plan.id, [("steil.gpx", steep)], "admin")
+    assert day_rows(session, plan.id)[0].distance_m == pytest.approx(1112, abs=2)
+    assert plan_sizes(session, [plan.id])[plan.id].distance_m == pytest.approx(1112, abs=2)

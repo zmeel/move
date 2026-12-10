@@ -6,13 +6,15 @@ from fastapi import APIRouter, Depends
 
 from move.db.queries.plan_days import day_lines, day_rows
 from move.db.queries.plan_profile import profile_points
+from move.db.queries.plan_ridden import workout_lines
 from move.db.queries.plan_waypoints import waypoint_rows
 from move.planning.categories import CATEGORY_LABELS, CATEGORY_SYMBOLS
 from move.planning.profile import profile_days
 from move.web.dependencies import DatabaseSession
 from move.web.plan_access import VisiblePlan
 from move.web.plan_page import day_views
-from move.web.viewer import current_viewer
+from move.web.plan_ridden import ridden_matches
+from move.web.viewer import CurrentViewer, Viewer, current_viewer
 
 # About 1 m: removes points on straight stretches without changing how the route looks.
 SIMPLIFY_TOLERANCE_DEG = 0.00001
@@ -43,8 +45,18 @@ def day_features(session: DatabaseSession, plan_id: int) -> list[dict]:
     ]
 
 
+def ridden_features(session: DatabaseSession, plan_id: int, viewer: Viewer) -> list[dict]:
+    """The viewer's workouts that rode a day of the plan, as lines for the map."""
+    workout_ids = {match.workout_id for match in ridden_matches(session, plan_id, viewer)}
+    lines = workout_lines(session, workout_ids, SIMPLIFY_TOLERANCE_DEG)
+    return [
+        {"id": workout_id, "url": f"/workouts/{workout_id}", "coordinates": lat_lon_pairs(line)}
+        for workout_id, line in sorted(lines.items())
+    ]
+
+
 @router.get("/{plan_id}/map")
-def plan_map(session: DatabaseSession, plan: VisiblePlan) -> dict:
+def plan_map(session: DatabaseSession, plan: VisiblePlan, viewer: CurrentViewer) -> dict:
     """Days and waypoints of a plan the viewer may see."""
     waypoints = [
         {
@@ -58,7 +70,12 @@ def plan_map(session: DatabaseSession, plan: VisiblePlan) -> dict:
         }
         for row in waypoint_rows(session, plan.id)
     ]
-    return {"days": day_features(session, plan.id), "waypoints": waypoints}
+    days = day_features(session, plan.id)
+    return {
+        "days": days,
+        "waypoints": waypoints,
+        "ridden": ridden_features(session, plan.id, viewer),
+    }
 
 
 def profile_series(points: list, start_m: float) -> list[list[float]]:

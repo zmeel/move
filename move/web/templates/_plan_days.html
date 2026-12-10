@@ -1,7 +1,7 @@
 <section id="days" class="plan-section">
   <h2>Dagen</h2>
   {% if days %}
-  <p>{{ days | length }} {{ 'dag' if days | length == 1 else 'dagen' }} · {{ total_distance }} · {{ total_ascent }} klimmen</p>
+  <p>{{ days | length }} {{ 'dag' if days | length == 1 else 'dagen' }} · {{ total_distance }} · {{ total_ascent }} klimmen{% if ridden_count %} · {{ ridden_count }} van {{ days | length }} gereden{% endif %}</p>
   <p class="muted">Klik op een route op de kaart om hem daar te splitsen.</p>
   <ol class="plan-days">
     {% for view in days %}
@@ -9,6 +9,16 @@
       <button type="button" class="link day-link" data-day-id="{{ view.day.id }}">
         <span class="day-swatch" style="background: {{ view.color }}"></span>{{ view.day.name -}}</button>
       <span class="muted">{{ view.distance_text }}{% if view.day.ascent_m is not none %} · ↑ {{ view.ascent_text }}{% endif %}</span>
+      {% with done = ridden.get(view.day.id) %}{% if done %}
+      <div class="ridden{% if done.is_complete %} ridden-complete{% endif %}">
+        <span>✓ {{ done.status_text }}</span>
+        <ul>
+          {% for workout_id, label in done.workouts %}
+          <li><a href="/workouts/{{ workout_id }}">{{ label }}</a></li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}{% endwith %}
       <details>
         <summary>Wijzigen</summary>
         <form method="post" action="/plans/{{ plan.id }}/days/{{ view.day.id }}/name" class="inline-form">

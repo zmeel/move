@@ -15,6 +15,7 @@ from move.db.queries.users import get_user, user_choices
 from move.planning.categories import CATEGORY_LABELS, CATEGORY_SYMBOLS, category_choices
 from move.web.formatting import dutch_decimal, whole_text
 from move.web.plan_access import is_owner
+from move.web.plan_ridden import ridden_days, ridden_matches
 from move.web.templating import templates
 from move.web.viewer import Viewer
 
@@ -85,7 +86,10 @@ def share_options(session: Session, plan: Plan) -> list[ShareOption]:
 def plan_context(session: Session, viewer: Viewer, plan: Plan) -> dict:
     """Everything plan.html needs about one plan."""
     days = day_views(day_rows(session, plan.id))
+    ridden = ridden_days(session, ridden_matches(session, plan.id, viewer))
     return {
+        "ridden": ridden,
+        "ridden_count": sum(day.is_complete for day in ridden.values()),
         "plan": plan,
         "days": days,
         "total_distance": km_text(sum(view.day.distance_m for view in days)),
