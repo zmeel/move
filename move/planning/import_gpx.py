@@ -1,0 +1,87 @@
+"""Add uploaded GPX files to a plan: every track becomes a day, every waypoint a waypoint.
+
+Files are handled in natural name order ('dag 2' before 'dag 10'), so separate days
+uploaded together end up in the right order. A file Move cannot read is skipped with a
+message; the other files are still added.
+"""
+
+import re
+from dataclasses import dataclass, field
+from pathlib import PurePath
+
+from sqlalchemy.orm import Session
+
+from move.analysis.elevation import elevation_change
+from move.db.queries.plan_days import NewDay, add_day
+from move.db.queries.plan_waypoints import add_waypoint, has_waypoint_near
+from move.planning.categories import category_from_symbol
+from move.planning.gpx import GpxError, GpxTrack, GpxWaypoint, parse_gpx
+
+MAX_GPX_BYTES = 20 * 1024 * 1024
+MAX_FILE_NAME_LENGTH = 255
+DIGITS = re.compile(r"(\d+)")
+
+
+@dataclass
+class ImportResult:
+    """How many days and waypoints were added, and a message per refused file."""
+
+    days: int = 0
+    waypoints: int = 0
+    errors: list[str] = field(default_factory=list)
+
+
+def natural_key(file_name: str) -> list[object]:
+    """Sort key that compares numbers by value: 'dag 2' < 'dag 10'."""
+    parts = DIGITS.split(file_name.lower())
+    return [int(part) if part.isdigit() else part for part in parts]
+
+
+def new_day(track: GpxTrack, file_name: str) -> NewDay:
+    """A track as a day, with its climbing from the elevations it has."""
+    elevations_m = [point.elevation_m for point in track.points if point.elevation_m is not None]
+    return NewDay(track.name, file_name, track.points, elevation_change(elevations_m))
+
+
+def add_gpx_waypoint(session: Session, plan_id: int, waypoint: GpxWaypoint, author: str) -> bool:
+    """Add a GPX waypoint unless the plan has one with the same name at the same place."""
+    point = waypoint.point
+    if has_waypoint_near(session, plan_id, waypoint.name, point.lat, point.lon):
+        return False
+    values = {"category": category_from_symbol(waypoint.symbol), "name": waypoint.name}
+    values |= {"note": waypoint.description, "lat": point.lat, "lon": point.lon}
+    add_waypoint(session, plan_id, values, author)
+    return True
+
+
+def import_file(
+    session: Session, plan_id: int, upload: tuple[str, bytes], author: str
+) -> ImportResult:
+    """Add the days and waypoints of one GPX file; raise GpxError when it has neither."""
+    file_name, content = upload
+    if len(content) > MAX_GPX_BYTES:
+        raise GpxError("Het bestand is groter dan 20 MB.")
+    parsed = parse_gpx(content, PurePath(file_name).stem or "Route")
+    if not parsed.tracks and not parsed.waypoints:
+        raise GpxError("Het bestand bevat geen route en geen waypoints.")
+    for track in parsed.tracks:
+        add_day(session, plan_id, new_day(track, file_name))
+    added = [add_gpx_waypoint(session, plan_id, point, author) for point in parsed.waypoints]
+    return ImportResult(len(parsed.tracks), sum(added))
+
+
+def import_files(
+    session: Session, plan_id: int, uploads: list[tuple[str, bytes]], author: str
+) -> ImportResult:
+    """Add every readable file in natural name order; collect a message per refused file."""
+    total = ImportResult()
+    for file_name, content in sorted(uploads, key=lambda upload: natural_key(upload[0])):
+        short_name = PurePath(file_name).name[:MAX_FILE_NAME_LENGTH]
+        try:
+            result = import_file(session, plan_id, (short_name, content), author)
+        except GpxError as error:
+            total.errors.append(f"{short_name}: {error}")
+            continue
+        total.days += result.days
+        total.waypoints += result.waypoints
+    return total

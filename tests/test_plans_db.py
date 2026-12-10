@@ -1,0 +1,91 @@
+"""Plans in the database: visibility, sharing, notes without lost updates, GPX import."""
+
+from datetime import UTC, datetime
+
+import pytest
+from sqlalchemy.orm import Session
+
+from move.db.queries.plan_days import day_lines, day_rows, move_day, plan_day
+from move.db.queries.plan_waypoints import waypoint_rows
+from move.db.queries.plans import (
+    NotesEdit,
+    create_plan,
+    save_notes,
+    set_sharing,
+    visible_plan,
+    visible_plans,
+)
+from move.db.queries.users import delete_user
+from move.planning.import_gpx import import_files, natural_key
+from tests.gpx_helpers import DAY_TWO, TWO_DAYS, gpx_file, track_xml
+from tests.user_helpers import new_user
+
+pytestmark = pytest.mark.integration
+NOW = datetime(2026, 12, 10, 12, 0, tzinfo=UTC)
+
+
+def test_plan_is_visible_to_owner_and_chosen_people_only(session: Session) -> None:
+    owner, friend, other = (new_user(session, name) for name in ("eigenaar", "vriend", "ander"))
+    plan = create_plan(session, "Vakantie", owner.id)
+    assert [p.id for p in visible_plans(session, owner.id)] == [plan.id]
+    assert visible_plan(session, plan.id, friend.id) is None
+    assert visible_plan(session, plan.id, None) is None  # the admin is not told automatically
+    set_sharing(session, plan, {friend.id, owner.id}, with_admin=True)
+    assert visible_plan(session, plan.id, friend.id) is plan
+    assert visible_plan(session, plan.id, None) is plan
+    assert visible_plan(session, plan.id, other.id) is None
+
+
+def test_plan_of_a_deleted_user_goes_to_the_admin(session: Session) -> None:
+    owner = new_user(session, "vertrekt")
+    plan = create_plan(session, "Weekend", owner.id)
+    delete_user(session, owner)
+    session.expire_all()
+    assert visible_plan(session, plan.id, None).owner_user_id is None
+
+
+def test_notes_are_not_overwritten_after_someone_else_saved(session: Session) -> None:
+    plan = create_plan(session, "Notities", None)
+    assert save_notes(session, plan, NotesEdit("Tent mee", 0, "admin", NOW))
+    assert not save_notes(session, plan, NotesEdit("Geen tent", 0, "vriend", NOW))
+    assert (plan.notes, plan.notes_version, plan.notes_updated_by) == ("Tent mee", 1, "admin")
+    assert save_notes(session, plan, NotesEdit("Tent mee, geen kachel", 1, "vriend", NOW))
+    assert plan.notes_version == 2
+
+
+def test_gpx_tracks_become_days_with_distance_and_climbing(session: Session) -> None:
+    plan = create_plan(session, "Fietstocht", None)
+    result = import_files(session, plan.id, [("reis.gpx", TWO_DAYS)], "admin")
+    assert (result.days, result.waypoints, result.errors) == (2, 1, [])
+    first, second = day_rows(session, plan.id)
+    assert (first.name, first.position, second.name) == ("Dag 1", 1, "Dag 2")
+    # 0.02 degree of longitude at 50 degrees north: about 1431 m on the ellipsoid.
+    assert first.distance_m == pytest.approx(1431, abs=5)
+    assert (first.ascent_m, first.descent_m) == (10.0, 8.0)
+    waypoint = waypoint_rows(session, plan.id)[0]
+    assert (waypoint.category, waypoint.name, waypoint.note) == (
+        "camping",
+        "Kampeerplek",
+        "Bij het meer",
+    )
+    assert len(day_lines(session, plan.id, 0.00001)) == 2
+
+
+def test_separate_files_are_added_in_natural_order_and_bad_ones_reported(session) -> None:
+    plan = create_plan(session, "Losse dagen", None)
+    uploads = [("dag 10.gpx", gpx_file(track_xml("Tien", DAY_TWO))), ("dag 2.gpx", TWO_DAYS)]
+    uploads.append(("kapot.gpx", b"niet goed"))
+    result = import_files(session, plan.id, uploads, "admin")
+    assert [day.name for day in day_rows(session, plan.id)] == ["Dag 1", "Dag 2", "Tien"]
+    assert result.errors == ["kapot.gpx: Dit is geen geldig GPX-bestand."]
+    assert natural_key("dag 2") < natural_key("dag 10")
+
+
+def test_same_waypoint_is_not_added_twice_and_days_can_be_reordered(session) -> None:
+    plan = create_plan(session, "Twee keer", None)
+    import_files(session, plan.id, [("a.gpx", TWO_DAYS), ("b.gpx", TWO_DAYS)], "admin")
+    assert len(waypoint_rows(session, plan.id)) == 1
+    days = day_rows(session, plan.id)
+    move_day(session, plan_day(session, plan.id, days[1].id), -1)
+    move_day(session, plan_day(session, plan.id, days[0].id), -5)  # beyond the start: nothing
+    assert [day.name for day in day_rows(session, plan.id)][:2] == ["Dag 2", "Dag 1"]
