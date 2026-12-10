@@ -215,7 +215,8 @@ Uit VO2 volgen:
 - **Waypoints** voeg je toe door op de kaart te klikken: soort (camping, hotel/B&B, bakker, supermarkt, eten en drinken, water, fietsenmaker, overig), naam en notitie. `<wpt>` uit een GPX wordt ook een waypoint; het GPX-symbool bepaalt de soort, en een waypoint met dezelfde naam binnen 25 m wordt niet nog eens toegevoegd. Meerdere waypoints vink je aan (los, alle, of alle van één soort) en verwijder je in één keer.
 - **Notities** zijn één gedeelde tekst per planning. Heeft iemand anders intussen opgeslagen, dan overschrijft Move niets: je ziet beide teksten en voegt ze zelf samen.
 - **Toegang**: de maker kiest wie de planning ziet (gebruikers en de beheerder). Wie hem ziet, mag alles wijzigen behalve wie hem ziet; alleen de maker kan de planning verwijderen. De beheerder ziet alleen eigen en gedeelde planningen. Wordt de maker verwijderd, dan gaat de planning naar de beheerder.
-- Andere planningen kies je in een keuzelijst bovenaan.
+- **Overzicht.** *Planning* opent met een kaart van alle planningen die je mag zien, elk in een eigen kleur, en een lijst met per planning het aantal dagen, de afstand en de hoogtemeters. Een klik op een route of op een naam opent de planning. Nieuwe planningen maak je op het overzicht.
+- **Detail.** Een planning heeft een eigen pagina met de kaart, dagen, waypoints, notities en delen. Onder de kaart staat het hoogteprofiel van alle dagen achter elkaar, elke dag in zijn kleur; wijs je een plek in het profiel aan, dan zie je die op de kaart. Lange routes worden voor het profiel teruggebracht tot ongeveer 2000 punten, met per stukje het laagste en hoogste punt, zodat geen top of dal verdwijnt.
 
 ## 10. Schermen (Nederlandstalige UI)
 

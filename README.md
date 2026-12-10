@@ -158,16 +158,16 @@ Dezelfde gegevens zijn als JSON op te vragen onder `/api/...`. De documentatie s
 
 ## Planning
 
-*Planning* is voor tochten die je nog gaat maken, bijvoorbeeld een fietsvakantie of een meerdaagse wandeling.
+*Planning* is voor tochten die je nog gaat maken, bijvoorbeeld een fietsvakantie of een meerdaagse wandeling. Je begint op een kaart met al je planningen, elk in een eigen kleur. Klik op een route of op een naam in de lijst om die planning te openen; daar werk je eraan. Onder de kaart staat het hoogteprofiel van de hele tocht: beweeg erover en een stip op de kaart wijst de plek aan.
 
-- **Nieuwe planning.** Geef een naam en kies meteen een of meer GPX-bestanden; dat mag ook later. Eén GPX met meerdere tracks wordt één dag per track. Losse GPX-bestanden (bijvoorbeeld één per dag) komen op volgorde van bestandsnaam, dus `dag 2` vóór `dag 10`.
+- **Nieuwe planning.** Op het overzicht: geef een naam en kies meteen een of meer GPX-bestanden; dat mag ook later. Eén GPX met meerdere tracks wordt één dag per track. Losse GPX-bestanden (bijvoorbeeld één per dag) komen op volgorde van bestandsnaam, dus `dag 2` vóór `dag 10`.
 - **Dagen.** Elke dag krijgt een eigen kleur op de kaart, met afstand en hoogtemeters. Klik op een dag om erheen te zoomen. Onder *Wijzigen* geef je hem een andere naam, verschuif je hem, voeg je hem samen met de volgende dag of verwijder je hem.
 - **Route opdelen.** Klik op een route op de kaart en kies *Hier splitsen*: het stuk erna wordt een nieuwe dag, met eigen afstand en hoogtemeters. Met *Samenvoegen met volgende* plak je delen weer aan elkaar. Routes die vóór 10 december 2026 zijn ingelezen, hebben geen hoogte per punt bewaard; hun delen krijgen geen hoogtemeters tot je de GPX opnieuw inleest.
 - **Waypoints.** Klik op de kaart, kies de soort (camping, hotel/B&B, bakker, supermarkt, eten en drinken, water, fietsenmaker of overig), geef een naam en eventueel een notitie. Waypoints uit de GPX komen er vanzelf bij. Wil je er veel tegelijk kwijt, vink ze dan aan (of kies bij *Selecteren* alle of alle van één soort) en klik op *Geselecteerde verwijderen*.
 - **Notities.** Eén gedeeld tekstvak, bijvoorbeeld voor afspraken, reserveringen en de paklijst. Heeft iemand anders het intussen opgeslagen, dan zie je beide teksten en voeg je ze samen; niemand verliest tekst.
 - **Wie ziet de planning.** Alleen wie de planning maakte, kiest wie meekijkt en kan hem verwijderen. Wie meekijkt, mag verder alles wijzigen. De beheerder ziet alleen eigen planningen en planningen die met de beheerder gedeeld zijn.
 
-Andere planningen kies je in de keuzelijst bovenaan.
+Met *← Alle planningen* ga je terug naar het overzicht.
 
 ## Dashboard
 
