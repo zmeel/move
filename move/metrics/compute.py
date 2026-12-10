@@ -27,7 +27,7 @@ from move.db.session import get_session_factory
 from move.metrics.settings import load_analysis_settings, settings_for_account
 
 # 2: Seiler zones on 82/87 % HRmax, estimated zones on the %HRmax equivalent, zone_method.
-ALGORITHM_VERSION = 2
+ALGORITHM_VERSION = 3
 BATCH_SIZE = 50
 RESULT_COLUMNS = (
     "intensity_source",

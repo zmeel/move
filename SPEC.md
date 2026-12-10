@@ -137,6 +137,8 @@ De regel is datagedreven, niet sportgedreven: een wandeling mét hartslag gebrui
 #### 8.0.1 Snelheidsmodel (wandelen en fietsen)
 Bereken per meetpunt (na opschoning, gladgestreken over ongeveer 30 s) de zuurstofopname VO2 in ml/kg/min:
 
+Sommige horloges (Suunto Ambit3) schrijven snelheid en afstand om en om in de records, ongeveer 3 s uit elkaar. Daarom vult Move eerst korte gaten aan: een meetpunt zonder snelheid krijgt de laatst gemeten snelheid, als die hoogstens 10 s ouder is; afstand en hoogte worden lineair geïnterpoleerd tussen bekende punten die hoogstens 30 s uit elkaar liggen. De drempel van 80% snelheidsdekking geldt na het aanvullen. De opgeslagen meetpunten blijven ongewijzigd.
+
 - **Wandelen**, ACSM-loopvergelijking: `VO2 = 0,1 × S + 1,8 × S × G + 3,5`, met S = snelheid in m/min en G = helling als fractie (uit `enhanced_altitude`). Bij een dalende helling G = 0, omdat de vergelijking voor bergaf niet gevalideerd is. Noem die beperking in de docstring. Bron: ACSM's Guidelines for Exercise Testing and Prescription.
 - **Fietsen**: schat eerst het vermogen met een fysisch model, `P = v × (m × g × (Crr × cos θ + sin θ) + ½ × ρ × CdA × v²) / η`. m is het lichaamsgewicht uit het profiel plus het fietsgewicht. Standaardwaarden, instelbaar: fiets 15 kg, Crr 0,006, CdA 0,5 m² (rechtop), η 0,97. ρ volgt uit temperatuur en hoogte, of is 1,225 kg/m³. Negatief vermogen (bergaf, uitrollen) wordt 0. Daarna de ACSM-fietsvergelijking: `VO2 = 10,8 × P / lichaamsgewicht + 7`. Wind is onbekend, dus dit is een indicatie.
 

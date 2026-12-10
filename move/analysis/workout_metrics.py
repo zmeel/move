@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 
 from move.analysis import intensity_source, performance, smoothing, trimp
 from move.analysis.estimated_intensity import speed_model_intensity
+from move.analysis.gap_filling import filled_series
 from move.analysis.heart_rate_zones import sample_durations_s, time_in_zones_s
 from move.analysis.intensity_source import HEART_RATE, MET_TABLE, SPEED_MODEL
 from move.analysis.records import POWER_WINDOWS_S
@@ -158,6 +159,14 @@ def heart_rate_efficiency(series: WorkoutSeries) -> tuple[float | None, float | 
     )
 
 
+def efficiency_measures(series: WorkoutSeries, source: str) -> dict:
+    """Efficiency factor and decoupling; only for workouts with measured heart rate."""
+    if source != HEART_RATE:
+        return {}
+    efficiency, decoupling = heart_rate_efficiency(series)
+    return {"efficiency_factor": efficiency, "decoupling_pct": decoupling}
+
+
 def speed_and_power_measures(
     series: WorkoutSeries, facts: WorkoutFacts, intensity: Intensity
 ) -> dict:
@@ -177,9 +186,9 @@ def calculate_workout_metrics(
     series: WorkoutSeries, facts: WorkoutFacts, athlete: Athlete, settings: AnalysisSettings
 ) -> WorkoutMetricsResult:
     """Intensity source, TRIMP, MET-minutes, guideline minutes, zones and performance measures."""
+    series = filled_series(series)
     source = choose_source(series, facts, athlete)
     intensity = intensity_for(source, series, facts, athlete, settings)
-    efficiency, decoupling = heart_rate_efficiency(series) if source == HEART_RATE else (None, None)
     return WorkoutMetricsResult(
         intensity_source=source,
         trimp=workout_trimp(intensity, athlete.sex),
@@ -189,7 +198,6 @@ def calculate_workout_metrics(
         time_in_zones_s=zone_times(intensity, settings.zones),
         seiler_zones_s=seiler_zone_times(intensity.hr_max_pct, intensity.durations_s),
         zone_method=intensity.zone_method,
-        efficiency_factor=efficiency,
-        decoupling_pct=decoupling,
+        **efficiency_measures(series, source),
         **speed_and_power_measures(series, facts, intensity),
     )
