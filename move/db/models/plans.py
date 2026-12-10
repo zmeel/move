@@ -7,7 +7,7 @@ else sees the plan: users through plan_members, the admin through `shared_with_a
 from datetime import datetime
 
 from geoalchemy2 import Geometry
-from sqlalchemy import ForeignKey, String, Text
+from sqlalchemy import ForeignKey, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import expression, func
 
@@ -64,6 +64,10 @@ class PlanDay(Base):
     """
 
     __tablename__ = "plan_days"
+    # Deferred: moving days shifts positions one row at a time within one statement.
+    __table_args__ = (
+        UniqueConstraint("plan_id", "position", deferrable=True, initially="DEFERRED"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     plan_id: Mapped[int] = mapped_column(ForeignKey("plans.id", ondelete="CASCADE"), index=True)

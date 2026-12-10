@@ -67,8 +67,22 @@ def upgrade() -> None:
     op.execute("SELECT setval('sport_types_id_seq', (SELECT max(id) FROM sport_types))")
 
 
+def refuse_when_workouts_exist() -> None:
+    """Stop the downgrade with a clear message: workouts point to the seeded activities."""
+    workout_count = op.get_bind().scalar(sa.text("SELECT count(*) FROM workouts"))
+    if workout_count:
+        raise RuntimeError(
+            f"Downgrade below 0003 removes the sports that {workout_count} workouts refer to. "
+            "Restore a back-up instead, or delete the workouts first."
+        )
+
+
 def downgrade() -> None:
-    """Remove the seeded rows."""
+    """Remove the seeded rows, and activities added later for these sports."""
+    refuse_when_workouts_exist()
     activity_ids = ", ".join(str(row[0]) for row in ACTIVITY_TYPES)
-    op.execute(f"DELETE FROM activity_types WHERE activity_id IN ({activity_ids})")
-    op.execute("DELETE FROM sport_types WHERE id BETWEEN 1 AND 6")
+    op.execute(
+        f"DELETE FROM activity_types WHERE activity_id IN ({activity_ids}) "
+        f"OR sport_type_id BETWEEN 1 AND {len(SPORT_TYPES)}"
+    )
+    op.execute(f"DELETE FROM sport_types WHERE id BETWEEN 1 AND {len(SPORT_TYPES)}")

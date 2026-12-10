@@ -37,7 +37,8 @@ def update_climbing(session: Session, day: PlanDay) -> None:
 def renumber_parts(session: Session, plan_id: int) -> None:
     """Number the parts of split routes again, in the order of the days."""
     days = days_in_order(session, plan_id)
-    for day, name in zip(days, renumbered([day.name for day in days]), strict=True):
+    names = renumbered([day.name for day in days], [day.source_file for day in days])
+    for day, name in zip(days, names, strict=True):
         day.name = name
 
 

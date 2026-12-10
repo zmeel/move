@@ -1,10 +1,10 @@
 """Reading the inputs for derived workout values and storing the results (workout_metrics)."""
 
 from collections.abc import Collection
-from datetime import date
+from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import delete, exists, func, or_, select
+from sqlalchemy import Row, Select, delete, exists, func, or_, select, tuple_
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -29,15 +29,32 @@ METRIC_SAMPLE_COLUMNS = (
 )
 
 
-def workouts_needing_metrics(
-    session: Session, version: int, limit: int, skip: Collection[int] = ()
-) -> list[int]:
-    """Workouts of accounts with a profile whose metrics are missing or older, newest first."""
+def outdated_metrics_query(version: int) -> Select:
+    """(id, start_time) of workouts with a profile and missing or older metrics."""
     has_profile = exists().where(AthleteProfile.account_id == Workout.account_id)
     outdated = or_(WorkoutMetrics.workout_id.is_(None), WorkoutMetrics.algorithm_version < version)
-    query = select(Workout.id).outerjoin(WorkoutMetrics, WorkoutMetrics.workout_id == Workout.id)
-    query = query.where(has_profile, outdated, Workout.id.not_in(list(skip)))
-    return list(session.scalars(query.order_by(Workout.start_time.desc()).limit(limit)))
+    query = select(Workout.id, Workout.start_time)
+    query = query.outerjoin(WorkoutMetrics, WorkoutMetrics.workout_id == Workout.id)
+    return query.where(has_profile, outdated)
+
+
+def workouts_needing_metrics(
+    session: Session,
+    version: int,
+    limit: int,
+    after: tuple[datetime, int] | None = None,
+    skip: Collection[int] = (),
+) -> list[Row]:
+    """(id, start_time) of workouts with a profile whose metrics are missing or older.
+
+    Newest first, from just after the key `after`, so a caller walks the list in pages
+    without remembering every id it saw; `skip` holds the few that failed before.
+    """
+    query = outdated_metrics_query(version).where(Workout.id.not_in(list(skip)))
+    if after is not None:
+        query = query.where(tuple_(Workout.start_time, Workout.id) < after)
+    newest_first = (Workout.start_time.desc(), Workout.id.desc())
+    return list(session.execute(query.order_by(*newest_first).limit(limit)))
 
 
 def metric_samples(session: Session, workout_id: int) -> list[Any]:

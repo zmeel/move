@@ -124,15 +124,15 @@ def compute_batch(session: Session, workout_ids: list[int]) -> int:
 def compute_pending_metrics(session_factory: Callable[[], Session]) -> int:
     """Calculate all missing or outdated metrics, in batches. Returns the number stored.
 
-    Every workout is tried once per call, so one without a usable profile cannot loop forever.
+    Pages walk the list once per call, so one without a usable profile cannot loop forever.
     """
-    total, tried = 0, set(failed_workout_ids)
+    total, after = 0, None
     with session_factory() as session:
         while batch := queries.workouts_needing_metrics(
-            session, ALGORITHM_VERSION, BATCH_SIZE, tried
+            session, ALGORITHM_VERSION, BATCH_SIZE, after, failed_workout_ids
         ):
-            total += compute_batch(session, batch)
-            tried.update(batch)
+            total += compute_batch(session, [row.id for row in batch])
+            after = (batch[-1].start_time, batch[-1].id)
     return total
 
 

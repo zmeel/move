@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from sqlalchemy import func, select, text, update
 from sqlalchemy.orm import Session
 
+from move.db.advisory_locks import lock_plan_days
 from move.db.models import PlanDay
 from move.db.queries.plan_days import horizontal_length_m
 
@@ -52,6 +53,8 @@ def route_elevations(session: Session, day_id: int) -> list[float]:
 
 def make_room_after(session: Session, day: PlanDay) -> None:
     """Move every later day one position on, so a new day fits right after this one."""
+    lock_plan_days(session, day.plan_id)
+    session.refresh(day, ["position"])  # another request may have moved it meanwhile
     later = (PlanDay.plan_id == day.plan_id) & (PlanDay.position > day.position)
     session.execute(update(PlanDay).where(later).values(position=PlanDay.position + 1))
 

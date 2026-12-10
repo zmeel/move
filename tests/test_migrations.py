@@ -6,10 +6,14 @@ from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from geoalchemy2 import alembic_helpers
 from sqlalchemy import Engine, create_engine, inspect, text
+from sqlalchemy.orm import Session
 
 import move.db.models  # noqa: F401  (registers every table)
 from move.db.base import Base
+from move.db.queries.accounts import create_account
 from tests.conftest import alembic_config, fresh_migrated_database
+from tests.geo_helpers import add_route_workout
+from tests.sync_helpers import TEST_ENCRYPTION_KEY
 
 pytestmark = pytest.mark.integration
 
@@ -55,3 +59,20 @@ def test_downgrade_and_upgrade_again() -> None:
     command.upgrade(alembic_config(url), "head")
     assert "workouts" in inspect(roundtrip_engine).get_table_names()
     roundtrip_engine.dispose()
+
+
+def test_downgrading_below_the_seeded_sports_is_refused_while_workouts_exist(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Workouts point to the seeded activities, so 0003 explains why it cannot be undone."""
+    monkeypatch.setattr("move.security.encryption.configured_key", lambda: TEST_ENCRYPTION_KEY)
+    url = fresh_migrated_database("_seeded_downgrade")
+    data_engine = create_engine(url)
+    with Session(data_engine) as session:
+        add_route_workout(
+            session, create_account(session, "Data", "key").id, "LINESTRING(5 45, 5.01 45)", 1
+        )
+        session.commit()
+    data_engine.dispose()
+    with pytest.raises(RuntimeError, match="1 workouts refer to"):
+        command.downgrade(alembic_config(url), "0002")

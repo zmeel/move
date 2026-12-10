@@ -78,6 +78,18 @@ def test_cleared_or_outdated_metrics_are_calculated_again(
     assert run(session) == 3
 
 
+def test_pages_of_one_walk_through_all_workouts_once(
+    session: Session, account_id: int, monkeypatch
+) -> None:
+    save_profile(session, account_id, PROFILE)
+    monkeypatch.setattr(compute, "BATCH_SIZE", 1)
+    monkeypatch.setattr(compute, "compute_workout", lambda *_args: 0)  # nothing usable
+    assert run(session) == 0  # three pages, then it stops instead of asking again
+    monkeypatch.undo()
+    monkeypatch.setattr(compute, "BATCH_SIZE", 1)
+    assert run(session) == 3
+
+
 def test_a_changed_profile_clears_the_metrics_of_its_account(
     session: Session, account_id: int
 ) -> None:

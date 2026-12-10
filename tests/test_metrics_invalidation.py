@@ -1,4 +1,4 @@
-"""Re-imported workouts lose old metrics; clearing waits; recalculating updates calculated_at."""
+"""Re-import drops metrics; clearing waits; recalculating and settings update their time."""
 
 from datetime import UTC, datetime
 
@@ -7,8 +7,9 @@ from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
 from move.db.advisory_locks import lock_metrics_for_reading
-from move.db.models import Workout, WorkoutMetrics
+from move.db.models import AppSetting, Workout, WorkoutMetrics
 from move.db.queries.accounts import create_account
+from move.db.queries.app_settings import write_setting
 from move.db.queries.metrics import clear_metrics, save_metrics
 from move.db.queries.workouts import upsert_workout
 from tests.geo_helpers import add_route_workout
@@ -68,3 +69,14 @@ def test_calculating_again_updates_calculated_at(session: Session) -> None:
     save_metrics(session, values)
     session.expire_all()
     assert session.get(WorkoutMetrics, workout_id).calculated_at > long_ago
+
+
+@pytest.mark.integration
+def test_writing_a_setting_again_updates_updated_at(session: Session) -> None:
+    long_ago = datetime(2020, 1, 1, tzinfo=UTC)
+    session.add(AppSetting(key="test.setting", value={"a": 1}, updated_at=long_ago))
+    session.flush()
+    write_setting(session, "test.setting", {"a": 2})
+    session.expire_all()
+    stored = session.get(AppSetting, "test.setting")
+    assert stored.value == {"a": 2} and stored.updated_at > long_ago

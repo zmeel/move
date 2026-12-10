@@ -1,7 +1,8 @@
 """Names of the parts of a split route: 'Route (deel 1)', 'Route (deel 2)', ...
 
 After every split or join the parts of one route are numbered again in their order, and a
-route with only one part left gets its plain name back. Names a person chose are kept.
+route with only one part left gets its plain name back. Names a person chose are kept. Parts
+of one route share their base name and the GPX file they came from.
 """
 
 import re
@@ -35,16 +36,26 @@ def as_part(name: str) -> str:
     return part_name(base_name(name), NEW_PART_NUMBER)
 
 
-def renumbered(names: list[str]) -> list[str]:
-    """Number the parts of each route 1, 2, ... in order; a single part loses its number."""
-    part_counts = Counter(base_name(name) for name in names if is_part(name))
-    seen: Counter[str] = Counter()
+def part_keys(names: list[str], sources: list[str] | None) -> list[tuple[str, str]]:
+    """Which route each name belongs to: its base name and the file it came from."""
+    files = sources if sources is not None else [""] * len(names)
+    return [(base_name(name), source) for name, source in zip(names, files, strict=True)]
+
+
+def renumbered(names: list[str], sources: list[str] | None = None) -> list[str]:
+    """Number the parts of each route 1, 2, ... in order; a single part loses its number.
+
+    Parts belong to one route when they share the base name and the source file, so two
+    routes from different files that happen to share a name are numbered apart.
+    """
+    keys = part_keys(names, sources)
+    part_counts = Counter(key for key, name in zip(keys, names, strict=True) if is_part(name))
+    seen: Counter[tuple[str, str]] = Counter()
     result = []
-    for name in names:
+    for key, name in zip(keys, names, strict=True):
         if not is_part(name):
             result.append(name)
             continue
-        base = base_name(name)
-        seen[base] += 1
-        result.append(base if part_counts[base] == 1 else part_name(base, seen[base]))
+        seen[key] += 1
+        result.append(key[0] if part_counts[key] == 1 else part_name(key[0], seen[key]))
     return result

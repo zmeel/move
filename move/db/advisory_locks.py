@@ -4,6 +4,8 @@
   command next to the running worker) skips instead of calling Sports Tracker twice as often.
 - The metrics lock is taken shared while metrics are calculated and exclusively while they are
   deleted, so a calculation never stores values that were just declared outdated.
+- The plan days lock (one per plan) is taken before day positions are read and changed, so
+  two people adding or moving days at once never give two days the same position.
 """
 
 from collections.abc import Iterator
@@ -14,6 +16,7 @@ from sqlalchemy.orm import Session
 
 SYNC_LOCK_KEY = 7_316_001
 METRICS_LOCK_KEY = 7_316_002
+PLAN_DAYS_LOCK_CLASS = 7_316  # with the plan id as second key: one lock per plan
 
 
 @contextmanager
@@ -36,3 +39,8 @@ def lock_metrics_for_reading(session: Session) -> None:
 def lock_metrics_for_clearing(session: Session) -> None:
     """Wait for running calculations; take this before changing rows they read."""
     session.execute(select(func.pg_advisory_xact_lock(METRICS_LOCK_KEY)))
+
+
+def lock_plan_days(session: Session, plan_id: int) -> None:
+    """Until the transaction ends, no one else changes the day positions of this plan."""
+    session.execute(select(func.pg_advisory_xact_lock(PLAN_DAYS_LOCK_CLASS, plan_id)))

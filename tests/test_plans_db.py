@@ -3,6 +3,8 @@
 from datetime import UTC, datetime
 
 import pytest
+from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from move.db.queries.plan_days import day_lines, day_rows, move_day, plan_day
@@ -121,3 +123,16 @@ def test_distance_is_measured_over_the_ground_without_the_climbing(session) -> N
     import_files(session, plan.id, [("steil.gpx", steep)], "admin")
     assert day_rows(session, plan.id)[0].distance_m == pytest.approx(1112, abs=2)
     assert plan_sizes(session, [plan.id])[plan.id].distance_m == pytest.approx(1112, abs=2)
+
+
+def test_two_days_of_a_plan_cannot_share_a_position(session) -> None:
+    plan = create_plan(session, "Uniek", None)
+    import_files(session, plan.id, [("a.gpx", TWO_DAYS)], "admin")
+    first, second = day_rows(session, plan.id)
+    moved = plan_day(session, plan.id, second.id)
+    move_day(session, moved, -1)
+    session.execute(text("SET CONSTRAINTS ALL IMMEDIATE"))  # a swap ends unique
+    plan_day(session, plan.id, first.id).position = moved.position
+    with pytest.raises(IntegrityError), session.begin_nested():
+        session.flush()
+        session.execute(text("SET CONSTRAINTS ALL IMMEDIATE"))

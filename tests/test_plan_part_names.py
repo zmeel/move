@@ -31,3 +31,14 @@ def test_parts_of_a_name_at_the_column_limit_still_fit() -> None:
     names = renumbered([as_part(long_name), as_part(long_name)])
     assert all(len(name) <= MAX_DAY_NAME_LENGTH for name in names)
     assert names[1].endswith(" (deel 2)") and base_name(names[0]) == base_name(names[1])
+
+
+def test_routes_from_different_files_with_the_same_name_are_numbered_apart() -> None:
+    names = [as_part("Lus"), as_part("Lus"), as_part("Lus"), as_part("Lus")]
+    sources = ["zaterdag.gpx", "zaterdag.gpx", "zondag.gpx", "zondag.gpx"]
+    assert renumbered(names, sources) == [
+        "Lus (deel 1)",
+        "Lus (deel 2)",
+        "Lus (deel 1)",
+        "Lus (deel 2)",
+    ]

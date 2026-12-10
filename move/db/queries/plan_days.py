@@ -7,6 +7,7 @@ from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.orm import Session
 
 from move.analysis.elevation import ElevationChange
+from move.db.advisory_locks import lock_plan_days
 from move.db.models import PlanDay
 from move.planning.gpx import GpxPoint
 
@@ -46,7 +47,8 @@ def horizontal_length_m(route: ColumnElement) -> ColumnElement:
 
 
 def next_position(session: Session, plan_id: int) -> int:
-    """The position after the last day of the plan."""
+    """The position after the last day of the plan; locks the positions of the plan."""
+    lock_plan_days(session, plan_id)
     query = select(func.coalesce(func.max(PlanDay.position), 0)).where(PlanDay.plan_id == plan_id)
     return session.scalar(query) + 1
 
@@ -99,11 +101,9 @@ def plan_day(session: Session, plan_id: int, day_id: int) -> PlanDay | None:
 
 def move_day(session: Session, day: PlanDay, steps: int) -> None:
     """Swap the day with the one before (-1) or after (+1) it; nothing at either end."""
-    days = list(
-        session.scalars(
-            select(PlanDay).where(PlanDay.plan_id == day.plan_id).order_by(PlanDay.position)
-        )
-    )
+    lock_plan_days(session, day.plan_id)
+    query = select(PlanDay).where(PlanDay.plan_id == day.plan_id).order_by(PlanDay.position)
+    days = list(session.scalars(query.execution_options(populate_existing=True)))
     index = days.index(day)
     other_index = index + steps
     if not 0 <= other_index < len(days):
