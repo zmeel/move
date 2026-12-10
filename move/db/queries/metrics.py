@@ -4,7 +4,7 @@ from collections.abc import Collection
 from datetime import date
 from typing import Any
 
-from sqlalchemy import delete, exists, or_, select
+from sqlalchemy import delete, exists, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -64,6 +64,7 @@ def save_metrics(session: Session, values: dict[str, Any]) -> None:
     """Insert or replace the metrics of one workout."""
     statement = insert(WorkoutMetrics).values(**values)
     changes = {name: statement.excluded[name] for name in values if name != "workout_id"}
+    changes["calculated_at"] = func.now()  # the server default only applies to a new row
     session.execute(statement.on_conflict_do_update(index_elements=["workout_id"], set_=changes))
 
 

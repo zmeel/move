@@ -1,4 +1,6 @@
-"""A re-imported workout loses its old metrics; clearing waits for a running calculation."""
+"""Re-imported workouts lose old metrics; clearing waits; recalculating updates calculated_at."""
+
+from datetime import UTC, datetime
 
 import pytest
 from sqlalchemy import Engine, select
@@ -7,7 +9,7 @@ from sqlalchemy.orm import Session
 from move.db.advisory_locks import lock_metrics_for_reading
 from move.db.models import Workout, WorkoutMetrics
 from move.db.queries.accounts import create_account
-from move.db.queries.metrics import clear_metrics
+from move.db.queries.metrics import clear_metrics, save_metrics
 from move.db.queries.workouts import upsert_workout
 from tests.geo_helpers import add_route_workout
 
@@ -46,3 +48,23 @@ def test_clearing_metrics_waits_for_a_running_calculation(engine: Engine) -> Non
         with pytest.raises(Exception, match="lock timeout"):
             clear_metrics(clearing, account_id=-1)
         calculating.rollback()
+
+
+@pytest.mark.integration
+def test_calculating_again_updates_calculated_at(session: Session) -> None:
+    account = create_account(session, "Later", "key")
+    workout_id = add_route_workout(session, account.id, "LINESTRING(5 45, 5.01 45)", 1)
+    long_ago = datetime(2020, 1, 1, tzinfo=UTC)
+    session.add(
+        WorkoutMetrics(
+            workout_id=workout_id,
+            intensity_source="met_table",
+            algorithm_version=1,
+            calculated_at=long_ago,
+        )
+    )
+    session.flush()
+    values = {"workout_id": workout_id, "intensity_source": "heart_rate", "algorithm_version": 2}
+    save_metrics(session, values)
+    session.expire_all()
+    assert session.get(WorkoutMetrics, workout_id).calculated_at > long_ago
