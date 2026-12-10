@@ -6,6 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from move.db.models import PlanDay
+from move.db.queries.plan_days import horizontal_length_m
 
 GEOJSON_DECIMALS = 5  # about 1 m, plenty for a map of whole tours
 
@@ -25,7 +26,7 @@ def plan_sizes(session: Session, plan_ids: list[int]) -> dict[int, PlanSize]:
         select(
             PlanDay.plan_id,
             func.count(),
-            func.sum(func.ST_Length(func.geography(PlanDay.route))),
+            func.sum(horizontal_length_m(PlanDay.route)),
             func.sum(PlanDay.ascent_m),
         )
         .where(PlanDay.plan_id.in_(plan_ids))

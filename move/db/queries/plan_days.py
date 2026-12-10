@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 
 from geoalchemy2.elements import WKTElement
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.orm import Session
 
 from move.analysis.elevation import ElevationChange
@@ -35,6 +35,14 @@ def line_wkt(points: list[GpxPoint], elevations_m: list[float] | None) -> str:
         for point, height_m in zip(points, heights_m, strict=True)
     )
     return f"LINESTRING Z ({coordinates})"
+
+
+def horizontal_length_m(route: ColumnElement) -> ColumnElement:
+    """The length of a route over the ground on the ellipsoid, without its climbs and descents.
+
+    ST_Length on a geography with Z would add the elevation changes to the distance.
+    """
+    return func.ST_Length(func.geography(func.ST_Force2D(route)))
 
 
 def next_position(session: Session, plan_id: int) -> int:
@@ -70,7 +78,7 @@ def add_day(session: Session, plan_id: int, new_day: NewDay) -> PlanDay:
 
 def day_rows(session: Session, plan_id: int) -> list[DayRow]:
     """The days of a plan in order, with their length (PostGIS, on the ellipsoid)."""
-    distance = func.ST_Length(func.geography(PlanDay.route))  # keeps the Z of the line
+    distance = horizontal_length_m(PlanDay.route)
     query = select(
         PlanDay.id,
         PlanDay.position,

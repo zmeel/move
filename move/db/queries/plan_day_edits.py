@@ -9,6 +9,7 @@ from sqlalchemy import func, select, text, update
 from sqlalchemy.orm import Session
 
 from move.db.models import PlanDay
+from move.db.queries.plan_days import horizontal_length_m
 
 WGS84 = 4326
 ELEVATIONS = text(
@@ -33,7 +34,7 @@ def locate_on_route(session: Session, day_id: int, lat: float, lon: float) -> Ro
     query = select(
         func.ST_LineLocatePoint(flat_route, point),
         func.ST_Distance(func.geography(flat_route), func.geography(point)),
-        func.ST_Length(func.geography(PlanDay.route)),
+        horizontal_length_m(PlanDay.route),
     ).where(PlanDay.id == day_id)
     return RoutePosition(*session.execute(query).one())
 
