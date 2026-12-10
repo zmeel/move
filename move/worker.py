@@ -10,6 +10,8 @@ sync and metrics pause while a back-up is restored.
 Usage:
     python -m move.worker                    keep running and check every minute
     python -m move.worker --sync-now         synchronise all active accounts, calculate, stop
+                                             (next to a running worker: whichever process gets
+                                             the sync lock first does the synchronising)
     python -m move.worker --compute-metrics  calculate missing metrics once and stop
 """
 
@@ -22,7 +24,7 @@ from apscheduler.schedulers.blocking import BlockingScheduler
 from move.backup.gate import MaintenanceGate
 from move.backup.jobs import BackupJob, recover_interrupted_restore
 from move.config import get_settings
-from move.importer.runner import recover_interrupted_runs, sync_all_now, sync_due_accounts
+from move.importer.runner import sync_all_now, sync_due_accounts
 from move.metrics.compute import compute_metrics_job
 
 LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
@@ -83,16 +85,19 @@ def configure_logging() -> None:
 
 
 def main(argv: list[str] | None = None) -> None:
-    """Start the worker: either one synchronisation of all accounts, or the schedule."""
+    """Start the worker: either one synchronisation of all accounts, or the schedule.
+
+    The one-off commands may run next to the scheduling worker, so only the scheduler marks an
+    interrupted restore as failed; interrupted runs are recovered by whoever holds the sync lock.
+    """
     arguments = parse_arguments(argv)
     configure_logging()
-    recover_interrupted_runs()
-    recover_interrupted_restore(get_settings())
     if arguments.sync_now or arguments.compute_metrics:
         if arguments.sync_now:
             sync_all_now()
         compute_metrics_job()
         return
+    recover_interrupted_restore(get_settings())
     logger.info(
         "Worker started: checking for due accounts and missing metrics every minute, "
         "back-up of the database daily at 03:30"

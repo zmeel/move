@@ -1,0 +1,48 @@
+"""A re-imported workout loses its old metrics; clearing waits for a running calculation."""
+
+import pytest
+from sqlalchemy import Engine, select
+from sqlalchemy.orm import Session
+
+from move.db.advisory_locks import lock_metrics_for_reading
+from move.db.models import Workout, WorkoutMetrics
+from move.db.queries.accounts import create_account
+from move.db.queries.metrics import clear_metrics
+from move.db.queries.workouts import upsert_workout
+from tests.geo_helpers import add_route_workout
+
+LOCK_TIMEOUT = "SET lock_timeout = '200ms'"
+
+
+def add_metrics(session: Session, workout_id: int) -> None:
+    """Store a metrics row for the workout."""
+    session.add(
+        WorkoutMetrics(workout_id=workout_id, intensity_source="heart_rate", algorithm_version=1)
+    )
+    session.flush()
+
+
+@pytest.mark.integration
+def test_importing_a_workout_again_drops_its_metrics(session: Session) -> None:
+    account = create_account(session, "Opnieuw", "key")
+    workout_id = add_route_workout(session, account.id, "LINESTRING(5 45, 5.01 45)", 1)
+    add_metrics(session, workout_id)
+    workout_key = session.get(Workout, workout_id).workout_key
+    assert upsert_workout(session, account.id, {"workout_key": workout_key}).id == workout_id
+    assert (
+        session.scalar(
+            select(WorkoutMetrics.workout_id).where(WorkoutMetrics.workout_id == workout_id)
+        )
+        is None
+    )
+
+
+@pytest.mark.integration
+def test_clearing_metrics_waits_for_a_running_calculation(engine: Engine) -> None:
+    with Session(engine) as calculating, Session(engine) as clearing:
+        lock_metrics_for_reading(calculating)
+        clearing.execute(select(1)).all()
+        clearing.connection().exec_driver_sql(LOCK_TIMEOUT)
+        with pytest.raises(Exception, match="lock timeout"):
+            clear_metrics(clearing, account_id=-1)
+        calculating.rollback()

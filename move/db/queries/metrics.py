@@ -8,6 +8,7 @@ from sqlalchemy import delete, exists, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from move.db.advisory_locks import lock_metrics_for_clearing
 from move.db.models import (
     ActivityType,
     AthleteProfile,
@@ -67,7 +68,11 @@ def save_metrics(session: Session, values: dict[str, Any]) -> None:
 
 
 def clear_metrics(session: Session, account_id: int | None = None) -> None:
-    """Delete derived values (of one account, or all) so the worker calculates them again."""
+    """Delete derived values (of one account, or all) so the worker calculates them again.
+
+    Call it before changing what the metrics depend on: it waits for running calculations.
+    """
+    lock_metrics_for_clearing(session)
     statement = delete(WorkoutMetrics)
     if account_id is not None:
         workout_ids = select(Workout.id).where(Workout.account_id == account_id)
@@ -77,5 +82,12 @@ def clear_metrics(session: Session, account_id: int | None = None) -> None:
 
 def clear_metrics_of_activity(session: Session, activity_id: int) -> None:
     """Delete derived values of workouts of one activity, after its sport mapping changed."""
+    lock_metrics_for_clearing(session)
     workout_ids = select(Workout.id).where(Workout.activity_id == activity_id)
     session.execute(delete(WorkoutMetrics).where(WorkoutMetrics.workout_id.in_(workout_ids)))
+
+
+def clear_workout_metrics(session: Session, workout_id: int) -> None:
+    """Delete the derived values of one workout, before it is imported again."""
+    lock_metrics_for_clearing(session)
+    session.execute(delete(WorkoutMetrics).where(WorkoutMetrics.workout_id == workout_id))

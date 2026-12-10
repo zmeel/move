@@ -26,6 +26,7 @@ def list_profiles(session: Session, account_id: int) -> list[AthleteProfile]:
 
 def save_profile(session: Session, account_id: int, values: dict[str, Any]) -> AthleteProfile:
     """Add a profile (same start date: overwritten); the account's metrics are calculated again."""
+    clear_metrics(session, account_id)
     profile = session.scalar(
         select(AthleteProfile).where(
             AthleteProfile.account_id == account_id,
@@ -38,7 +39,6 @@ def save_profile(session: Session, account_id: int, values: dict[str, Any]) -> A
     for name, value in values.items():
         setattr(profile, name, value)
     session.flush()
-    clear_metrics(session, account_id)
     return profile
 
 
@@ -46,9 +46,9 @@ def delete_profile(session: Session, account_id: int, profile_id: int) -> None:
     """Delete one profile of an account; the account's metrics are calculated again."""
     profile = session.get(AthleteProfile, profile_id)
     if profile is not None and profile.account_id == account_id:
+        clear_metrics(session, account_id)
         session.delete(profile)
         session.flush()
-        clear_metrics(session, account_id)
 
 
 def latest_value(session: Session, account_id: int, column: Any) -> Any:

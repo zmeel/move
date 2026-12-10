@@ -63,6 +63,6 @@ def set_activity_sport(session: Session, activity_id: int, sport_code: str) -> b
     activity = session.get(ActivityType, activity_id)
     if sport_id is None or activity is None or activity.sport_type_id == sport_id:
         return False
-    activity.sport_type_id = sport_id
     clear_metrics_of_activity(session, activity_id)
+    activity.sport_type_id = sport_id
     return True

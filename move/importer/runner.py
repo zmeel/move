@@ -1,9 +1,11 @@
 """Run synchronisations for the worker: one database session per account, errors contained."""
 
 import logging
+from contextlib import AbstractContextManager
 from datetime import UTC, datetime, timedelta
 
 from move.config import get_settings
+from move.db.advisory_locks import SYNC_LOCK_KEY, process_lock
 from move.db.models import SyncRun
 from move.db.queries.sync_runs import accounts_due, fail_interrupted_runs, queue_active_accounts
 from move.db.session import get_session_factory
@@ -19,13 +21,25 @@ def build_client(session_key: str) -> SportsTrackerClient:
     return SportsTrackerClient(session_key, get_settings().api_requests_per_second)
 
 
-def recover_interrupted_runs() -> None:
-    """Mark runs that a stopped worker left 'running' as failed."""
+def sync_lock() -> AbstractContextManager[bool]:
+    """The lock that lets one process at a time synchronise; yields False when it is taken."""
+    return process_lock(get_session_factory().kw["bind"], SYNC_LOCK_KEY)
+
+
+def fail_runs_left_running() -> None:
+    """Mark runs left 'running' as failed; only safe while holding the sync lock."""
     with get_session_factory()() as session:
         interrupted = fail_interrupted_runs(session)
         session.commit()
     if interrupted:
         logger.warning("Marked %s interrupted synchronisation(s) as failed", interrupted)
+
+
+def recover_interrupted_runs() -> None:
+    """Mark runs that a stopped process left 'running' as failed, unless a sync is running."""
+    with sync_lock() as acquired:
+        if acquired:
+            fail_runs_left_running()
 
 
 def sync_one_account(account_id: int) -> None:
@@ -46,13 +60,21 @@ def log_run(run: SyncRun) -> None:
     logger.info("Account %s: %s, %s", run.account_id, run.status, counts)
 
 
-def sync_due_accounts() -> None:
-    """Synchronise every account that is queued or whose interval (settings screen) has passed."""
-    with get_session_factory()() as session:
-        interval = timedelta(minutes=sync_interval_minutes(session))
-        due = accounts_due(session, datetime.now(UTC), interval)
-    for account_id in due:
-        sync_one_account(account_id)
+def sync_due_accounts() -> bool:
+    """Synchronise every account that is queued or whose interval (settings screen) has passed.
+
+    Returns False, without doing anything, when another process is synchronising already.
+    """
+    with sync_lock() as acquired:
+        if not acquired:
+            return False
+        fail_runs_left_running()
+        with get_session_factory()() as session:
+            interval = timedelta(minutes=sync_interval_minutes(session))
+            due = accounts_due(session, datetime.now(UTC), interval)
+        for account_id in due:
+            sync_one_account(account_id)
+    return True
 
 
 def sync_all_now() -> None:
@@ -61,4 +83,5 @@ def sync_all_now() -> None:
         queued = queue_active_accounts(session)
         session.commit()
     logger.info("Queued %s account(s)", queued)
-    sync_due_accounts()
+    if not sync_due_accounts():
+        logger.warning("Another worker process is synchronising; it picks up the queued accounts")

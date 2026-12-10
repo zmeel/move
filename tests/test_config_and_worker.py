@@ -10,6 +10,7 @@ from sqlalchemy.orm import sessionmaker
 from move.config import Settings
 from move.db.models import Account, SyncRun
 from move.db.queries.accounts import create_account
+from move.db.queries.sync_runs import start_run
 from move.importer import runner
 from move.worker import (
     BACKUP_JOB_ID,
@@ -64,18 +65,17 @@ def test_skip_notice_of_the_scheduler_is_hidden() -> None:
     assert SkippedCheckFilter().filter(record) is False
 
 
-def test_sync_now_recovers_synchronises_and_calculates_once(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_one_off_commands_leave_a_running_restore_alone(monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[str] = []
-    monkeypatch.setattr("move.worker.recover_interrupted_runs", lambda: calls.append("recover"))
-    monkeypatch.setattr("move.worker.sync_all_now", lambda: calls.append("sync"))
-    monkeypatch.setattr("move.worker.compute_metrics_job", lambda: calls.append("metrics"))
+    record = calls.append
+    monkeypatch.setattr("move.worker.recover_interrupted_restore", lambda _: record("restore"))
+    monkeypatch.setattr("move.worker.sync_all_now", lambda: record("sync"))
+    monkeypatch.setattr("move.worker.compute_metrics_job", lambda: record("metrics"))
     assert parse_arguments(["--sync-now"]).sync_now is True
     main(["--sync-now"])
-    assert calls == ["recover", "sync", "metrics"]
+    assert calls == ["sync", "metrics"]
     main(["--compute-metrics"])
-    assert calls[-2:] == ["recover", "metrics"]
+    assert calls[-1:] == ["metrics"] and "restore" not in calls
 
 
 @pytest.fixture
@@ -111,3 +111,23 @@ def delete_account_by_id(factory: sessionmaker, account_id: int) -> None:
     with factory() as session:
         session.delete(session.get(Account, account_id))
         session.commit()
+
+
+@pytest.mark.integration
+def test_a_second_process_neither_synchronises_nor_fails_running_runs(
+    committed_session_factory,
+) -> None:
+    with committed_session_factory() as session:
+        account_id = create_account(session, "Bezet", "fake-key").id
+        start_run(session, account_id)
+        session.commit()
+    try:
+        with runner.sync_lock() as acquired:
+            assert acquired
+            assert runner.sync_due_accounts() is False
+            runner.recover_interrupted_runs()
+        with committed_session_factory() as session:
+            status = session.scalar(select(SyncRun.status).where(SyncRun.account_id == account_id))
+            assert status == "running"
+    finally:
+        delete_account_by_id(committed_session_factory, account_id)

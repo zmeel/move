@@ -20,6 +20,7 @@ from move.analysis.workout_metrics import (
     calculate_workout_metrics,
 )
 from move.config import get_settings
+from move.db.advisory_locks import lock_metrics_for_reading
 from move.db.models import AthleteProfile, Workout
 from move.db.queries import metrics as queries
 from move.db.session import get_session_factory
@@ -97,8 +98,14 @@ def compute_workout(
     return True
 
 
-def compute_batch(session: Session, workout_ids: list[int], settings: AnalysisSettings) -> int:
-    """Calculate a batch; a failing workout is logged and skipped. Returns the number stored."""
+def compute_batch(session: Session, workout_ids: list[int]) -> int:
+    """Calculate a batch; a failing workout is logged and skipped. Returns the number stored.
+
+    The shared lock makes the web app wait with deleting metrics until the batch is stored,
+    and the settings are read after it, so a batch never stores values from old settings.
+    """
+    lock_metrics_for_reading(session)
+    settings = load_analysis_settings(session)
     zone, stored = ZoneInfo(get_settings().display_timezone), 0
     for workout_id in workout_ids:
         try:
@@ -118,11 +125,10 @@ def compute_pending_metrics(session_factory: Callable[[], Session]) -> int:
     """
     total, tried = 0, set(failed_workout_ids)
     with session_factory() as session:
-        settings = load_analysis_settings(session)
         while batch := queries.workouts_needing_metrics(
             session, ALGORITHM_VERSION, BATCH_SIZE, tried
         ):
-            total += compute_batch(session, batch, settings)
+            total += compute_batch(session, batch)
             tried.update(batch)
     return total
 

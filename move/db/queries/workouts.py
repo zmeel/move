@@ -7,6 +7,7 @@ from sqlalchemy import delete, insert, select, text
 from sqlalchemy.orm import Session
 
 from move.db.models import RawFile, Workout, WorkoutHrv, WorkoutLap, WorkoutSample
+from move.db.queries.metrics import clear_workout_metrics
 from move.importer.fit_types import Lap, Sample
 from move.importer.raw_files import StoredFile
 
@@ -34,7 +35,7 @@ def known_workout_hashes(session: Session, account_id: int) -> dict[str, str]:
 
 
 def upsert_workout(session: Session, account_id: int, columns: dict[str, Any]) -> Workout:
-    """Create the workout, or update it when the account already has this workoutKey."""
+    """Create the workout, or update it (and drop its outdated metrics) when it already exists."""
     workout = session.scalar(
         select(Workout).where(
             Workout.account_id == account_id, Workout.workout_key == columns["workout_key"]
@@ -43,6 +44,8 @@ def upsert_workout(session: Session, account_id: int, columns: dict[str, Any]) -
     if workout is None:
         workout = Workout(account_id=account_id)
         session.add(workout)
+    else:
+        clear_workout_metrics(session, workout.id)
     for name, value in columns.items():
         setattr(workout, name, value)
     session.flush()
