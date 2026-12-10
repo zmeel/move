@@ -26,7 +26,7 @@ function drawPlan(plan) {
   const style = { color: plan.color, weight: OVERVIEW_LINE_WEIGHT, opacity: 0.85, interactive: false };
   overview.lines.set(planId, plan.lines.map((line) => L.polyline(line, style).addTo(overview.map)));
   const hitArea = L.polyline(plan.lines, { opacity: 0, weight: OVERVIEW_HIT_WEIGHT });
-  hitArea.bindTooltip(`${plan.name} · ${plan.size}`, { sticky: true });
+  hitArea.bindTooltip(textElement(`${plan.name} · ${plan.size}`), { sticky: true });
   hitArea.on("click", () => { window.location.href = plan.url; });
   hitArea.on("mouseover", () => highlightPlan(planId, true));
   hitArea.on("mouseout", () => highlightPlan(planId, false));

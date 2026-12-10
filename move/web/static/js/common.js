@@ -16,3 +16,11 @@ async function fetchJson(url) {
 function addOpenStreetMapTiles(map) {
   return L.tileLayer(TILE_URL, { maxZoom: TILE_MAX_ZOOM, attribution: TILE_ATTRIBUTION }).addTo(map);
 }
+
+// Leaflet puts a string tooltip or popup into the page as HTML. Text typed by people (names
+// of plans, sports, workouts) goes in as a text node instead, so it can never run as script.
+function textElement(text) {
+  const element = document.createElement("span");
+  element.textContent = text;
+  return element;
+}

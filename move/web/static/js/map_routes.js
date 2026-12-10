@@ -65,7 +65,7 @@ function routeLayer(collection, zoom, closeWidth, colorBy) {
     style: (feature) => ({ weight, opacity: ROUTE_OPACITY, color: routeColor(feature, colorBy) }),
     onEachFeature: (feature, layer) => {
       layer.bindPopup(() => routePopup(feature.properties));
-      layer.bindTooltip(routeLabel(feature.properties), { sticky: true });
+      layer.bindTooltip(textElement(routeLabel(feature.properties)), { sticky: true });
       layer.on("mouseover", () => highlightRoute(group, layer, weight));
       layer.on("mouseout", () => group.resetStyle());
     },
