@@ -13,6 +13,7 @@ ADDED = "added"
 HIDDEN = "hidden"
 NEARBY_M = 2000.0  # workouts this close to a day's route are offered for adding
 MAX_CANDIDATES = 30
+MAX_OVERLAY_WORKOUTS = 100  # on the map, for the whole plan
 
 
 @dataclass(frozen=True)
@@ -68,6 +69,31 @@ def candidates(
         for overlap in nearby
         if not is_ridden(overlap) and overlap.workout_id not in linked_ids
     ]
+    offered.sort(key=lambda overlap: overlap.on_route_m, reverse=True)
+    return offered[:limit]
+
+
+def most_on_route(nearby: list[RouteOverlap], left_out: set[int]) -> dict[int, RouteOverlap]:
+    """Per workout not left out: its overlap with the day it lay most on (the first on a tie)."""
+    best: dict[int, RouteOverlap] = {}
+    for overlap in nearby:
+        current = best.get(overlap.workout_id)
+        if overlap.workout_id not in left_out and (
+            current is None or overlap.on_route_m > current.on_route_m
+        ):
+            best[overlap.workout_id] = overlap
+    return best
+
+
+def overlay_candidates(
+    nearby: list[RouteOverlap], linked_ids: set[int], limit: int = MAX_OVERLAY_WORKOUTS
+) -> list[RouteOverlap]:
+    """Nearby workouts not found on or chosen for any day, each with the day it suits best.
+
+    `nearby` comes in the order of the days; the most on the route first.
+    """
+    left_out = linked_ids | {overlap.workout_id for overlap in nearby if is_ridden(overlap)}
+    offered = list(most_on_route(nearby, left_out).values())
     offered.sort(key=lambda overlap: overlap.on_route_m, reverse=True)
     return offered[:limit]
 

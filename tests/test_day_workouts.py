@@ -9,6 +9,7 @@ from move.planning.day_workouts import (
     candidates,
     day_workouts,
     hidden_by_day,
+    overlay_candidates,
     parts_for_link,
 )
 from move.planning.ridden import RouteOverlap
@@ -67,3 +68,18 @@ def test_a_hidden_workout_stays_hidden_on_every_part_it_rode() -> None:
     assert parts_for_link(on_parts(HIDDEN, (0, 30))) == (False, True)
     assert parts_for_link(on_parts(HIDDEN, (30, 0))) == (True, False)
     assert parts_for_link(on_parts(HIDDEN, (0, 0))) == (True, False)
+
+
+def test_the_overlay_offers_each_workout_once_with_the_day_it_lay_most_on() -> None:
+    nearby = [
+        RouteOverlap(1, DAY_M, 12, 20_000.0, 2000.0),
+        RouteOverlap(2, DAY_M, 12, 20_000.0, 5000.0),  # more of it on day 2
+        RouteOverlap(1, DAY_M, 13, 9000.0, 0.0),
+        RouteOverlap(2, DAY_M, 13, 9000.0, 0.0),  # a tie: the first day
+        found(2, 14),  # found on day 2: shown there, so not offered for day 1 either
+        RouteOverlap(1, DAY_M, 14, DAY_M, 0.0),
+        RouteOverlap(1, DAY_M, 15, 9000.0, 100.0),  # already added or hidden somewhere
+    ]
+    offered = overlay_candidates(nearby, linked_ids={15})
+    assert [(item.day_id, item.workout_id) for item in offered] == [(2, 12), (1, 13)]
+    assert len(overlay_candidates(nearby, set(), limit=1)) == 1

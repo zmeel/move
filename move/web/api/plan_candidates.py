@@ -1,15 +1,17 @@
-"""JSON of the workouts near a day of a plan that a person may add to it by hand.
+"""JSON of the workouts near a plan that a person may add to a day by hand: per day for the
+list under it, and for the whole plan for the overlay on the map.
 
-Only workouts the viewer may see are offered; those already shown with the day, added or
-hidden are left out.
+Only workouts the viewer may see are offered; those already shown with the day (for the
+overlay: with any day), added or hidden are left out.
 """
 
 from fastapi import APIRouter, Depends
 
 from move.db.queries.plan_candidates import nearby_workouts
 from move.db.queries.plan_day_workouts import day_links
+from move.db.queries.plan_days import day_rows
 from move.db.queries.plan_ridden import ridden_workouts, workout_lines
-from move.planning.day_workouts import candidates
+from move.planning.day_workouts import candidates, overlay_candidates
 from move.planning.ridden import RouteOverlap
 from move.web.api.plans import lat_lon_pairs
 from move.web.dependencies import DatabaseSession
@@ -41,13 +43,13 @@ def linked_workout_ids(
 def candidate_features(
     session: DatabaseSession, offered: list[RouteOverlap], account_ids: frozenset[int] | None
 ) -> list[dict]:
-    """The offered workouts with their label, part on the route and simplified line."""
+    """The offered workouts with their label, part on the route, day and simplified line."""
     ids = {item.workout_id for item in offered}
     workouts = ridden_workouts(session, ids)
     lines = workout_lines(session, ids, account_ids, CANDIDATE_SIMPLIFY_DEG)
     return [
         {"id": item.workout_id, "label": workout_label(workouts[item.workout_id]),
-         "on_route": on_route_text(item.on_route_m),
+         "on_route": on_route_text(item.on_route_m), "day_id": item.day_id,
          "coordinates": lat_lon_pairs(lines[item.workout_id])}
         for item in offered
         if item.workout_id in workouts and item.workout_id in lines
@@ -60,5 +62,16 @@ def day_candidates(
 ) -> dict:
     """Workouts within reach of the day that are not shown with it, the most on the route first."""
     linked = linked_workout_ids(session, plan.id, day.id, account_ids)
-    offered = candidates(nearby_workouts(session, day.id, account_ids), linked)
+    offered = candidates(nearby_workouts(session, [day.id], account_ids), linked)
+    return {"workouts": candidate_features(session, offered, account_ids)}
+
+
+@router.get("/{plan_id}/candidates")
+def plan_candidates(
+    session: DatabaseSession, plan: VisiblePlan, account_ids: VisibleAccounts
+) -> dict:
+    """Workouts near the plan that no day shows yet, each with the day it lay most on."""
+    day_ids = [row.id for row in day_rows(session, plan.id)]
+    linked = {link.workout_id for link in day_links(session, plan.id, account_ids)}
+    offered = overlay_candidates(nearby_workouts(session, day_ids, account_ids), linked)
     return {"workouts": candidate_features(session, offered, account_ids)}

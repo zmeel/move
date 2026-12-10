@@ -46,12 +46,12 @@ def post(client: TestClient, plan_id: int, path: str, fields: dict | None = None
 
 def test_nearby_workouts_are_measured_on_the_route(session: Session) -> None:
     _plan_id, day_id, rides = plan_with_rides(session, tuple(RIDES))
-    nearby = {item.workout_id: item for item in nearby_workouts(session, day_id, None)}
+    nearby = {item.workout_id: item for item in nearby_workouts(session, [day_id], None)}
     assert rides["far"] not in nearby
     assert nearby[rides["parallel"]].on_route_m == 0
     assert nearby[rides["detour"]].on_route_m == pytest.approx(3000, rel=0.03)
     assert nearby[rides["along"]].on_route_m == pytest.approx(10_000, rel=0.01)
-    assert nearby_workouts(session, day_id, frozenset()) == []
+    assert nearby_workouts(session, [day_id], frozenset()) == []
 
 
 def test_candidates_are_the_nearby_workouts_not_found_on_the_day(session: Session) -> None:
@@ -62,6 +62,16 @@ def test_candidates_are_the_nearby_workouts_not_found_on_the_day(session: Sessio
     assert offered[0]["on_route"].endswith(" km op de route")
     assert offered[1]["on_route"] == "niet op de route"
     assert len(offered[0]["coordinates"]) == 4
+
+
+def test_the_overlay_offers_what_no_day_shows_yet(session: Session) -> None:
+    plan_id, day_id, rides = plan_with_rides(session, tuple(RIDES))
+    client = admin_client(session)
+    added = {f"workout_{rides['parallel']}": "on"}
+    assert post(client, plan_id, f"/days/{day_id}/workouts", added) == 303
+    offered = client.get(f"/api/plans/{plan_id}/candidates").json()["workouts"]
+    assert [(item["id"], item["day_id"]) for item in offered] == [(rides["detour"], day_id)]
+    assert offered[0]["label"] and offered[0]["coordinates"]
 
 
 def test_an_added_workout_counts_only_where_it_was_on_the_route(session: Session) -> None:

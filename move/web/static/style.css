@@ -1108,3 +1108,24 @@ nav.tabs a.active {
   gap: 0.4rem;
   align-items: baseline;
 }
+
+.nearby-control {
+  padding: 0.3rem 0.5rem;
+  background: #fff;
+  font-size: 0.85rem;
+}
+
+.nearby-control label {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+  cursor: pointer;
+}
+
+.nearby-add select {
+  max-width: 14rem;
+}
+
+.leaflet-nearbyRoutes-pane path:focus {
+  outline: none; /* the line itself turns orange */
+}
