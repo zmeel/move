@@ -18,6 +18,7 @@ from move.web.api import plan_overview as plan_overview_api
 from move.web.api import plans as plans_api
 from move.web.api import workouts as workouts_api
 from move.web.auth import SESSION_COOKIE, SESSION_MAX_AGE_S, LoginRequiredError, session_secret
+from move.web.body_limit import BodySizeLimitMiddleware
 from move.web.routes import (
     account_actions,
     accounts,
@@ -105,6 +106,7 @@ def create_app() -> FastAPI:
         same_site="lax",
         https_only=get_settings().secure_cookies,
     )
+    app.add_middleware(BodySizeLimitMiddleware)
     app.add_exception_handler(LoginRequiredError, redirect_to_login)
     app.add_exception_handler(PasswordChangeRequiredError, redirect_to_password)
     app.mount("/static", RevalidatedStaticFiles(directory=STATIC_DIR), name="static")

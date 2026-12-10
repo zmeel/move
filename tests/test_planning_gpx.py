@@ -70,3 +70,10 @@ def test_gpx_symbols_map_to_categories() -> None:
     assert category_from_symbol("Lodging") == "lodging"
     assert category_from_symbol("Shopping Center") == "supermarket"
     assert category_from_symbol("Flag, Blue") == "other"
+
+
+@pytest.mark.parametrize("elevation", ["nan", "inf", "-inf", "12000", "-800"])
+def test_impossible_elevations_are_dropped_but_the_point_is_kept(elevation: str) -> None:
+    points = [(50.0, 4.0, elevation), (50.0, 4.01, 20.0)]
+    track = parse_gpx(gpx_file(track_xml("dag", points)), "x").tracks[0]
+    assert [point.elevation_m for point in track.points] == [None, 20.0]

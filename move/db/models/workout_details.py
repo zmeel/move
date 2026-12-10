@@ -8,7 +8,6 @@ from sqlalchemy import (
     Computed,
     Double,
     ForeignKey,
-    Index,
     Integer,
     SmallInteger,
     String,
@@ -31,7 +30,6 @@ class WorkoutSample(Base):
     """One measurement (usually one per second) from the FIT file. REAL keeps the table small."""
 
     __tablename__ = "workout_samples"
-    __table_args__ = (Index("ix_workout_samples_position", "position", postgresql_using="gist"),)
 
     workout_id: Mapped[int] = mapped_column(
         ForeignKey(WORKOUT_FK, ondelete="CASCADE"), primary_key=True

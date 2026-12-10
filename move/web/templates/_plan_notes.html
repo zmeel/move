@@ -10,7 +10,7 @@
   {% endif %}
   <form method="post" action="/plans/{{ plan.id }}/notes" class="plan-form">
     {% include "_csrf.html" %}
-    <input type="hidden" name="notes_version" value="{{ plan.notes_version }}">
+    <input type="hidden" name="notes_version" value="{{ notes_version if notes_version is not none else plan.notes_version }}">
     <textarea name="notes" rows="10" aria-label="Notities"
               placeholder="Afspraken, paklijst, reserveringen…">{{ notes_draft if notes_draft is not none else plan.notes }}</textarea>
     {% with field = 'notes' %}{% include "_field_error.html" %}{% endwith %}

@@ -118,5 +118,9 @@ def render_plan(
     """The planning page; extra holds form errors or a notes conflict, with status 400/409."""
     extra = dict(extra or {})
     status = extra.pop("status_code", 200)
-    context = plan_context(session, viewer, plan) | {"errors": {}, "notes_draft": None} | extra
+    context = (
+        plan_context(session, viewer, plan)
+        | {"errors": {}, "notes_draft": None, "notes_version": None}
+        | extra
+    )
     return templates.TemplateResponse(request, "plan.html", context, status_code=status)

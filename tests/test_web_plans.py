@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from move.db.queries.plan_days import day_rows
 from move.db.queries.plan_waypoints import waypoint_rows
 from move.db.queries.plans import create_plan, visible_plans
+from move.web.plan_forms import MAX_NOTES_LENGTH
 from tests.gpx_helpers import TWO_DAYS
 from tests.user_helpers import admin_client, client_as, new_user
 from tests.web_helpers import csrf_from
@@ -101,6 +102,16 @@ def test_notes_of_someone_else_are_not_overwritten(session: Session) -> None:
     assert late.status_code == 409
     assert "intussen opgeslagen" in late.text
     assert "Tent mee" in late.text and "Geen tent" in late.text
+
+
+def test_a_too_long_text_keeps_the_version_that_was_read(session: Session) -> None:
+    client = admin_client(session)
+    plan_id = create_plan(session, "Notities", None).id
+    post(client, f"/plans/{plan_id}/notes", {"notes": "Tent mee", "notes_version": "0"})
+    too_long = {"notes": "x" * (MAX_NOTES_LENGTH + 1), "notes_version": "0"}
+    refused = post(client, f"/plans/{plan_id}/notes", too_long)
+    assert refused.status_code == 400
+    assert 'name="notes_version" value="0"' in refused.text
 
 
 def test_days_can_be_renamed_reordered_and_deleted(session: Session) -> None:

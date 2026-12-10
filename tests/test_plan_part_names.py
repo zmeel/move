@@ -1,6 +1,6 @@
 """Names of the parts of split routes, and elevations filled in where a GPX lacks them."""
 
-from move.planning.part_names import as_part, base_name, renumbered
+from move.planning.part_names import MAX_DAY_NAME_LENGTH, as_part, base_name, renumbered
 from move.planning.route_points import filled_elevations
 
 
@@ -24,3 +24,10 @@ def test_missing_elevations_take_the_nearest_earlier_value() -> None:
     assert filled_elevations([None, 10.0, None, 14.0, None]) == [10.0, 10.0, 10.0, 14.0, 14.0]
     assert filled_elevations([None, None]) is None
     assert filled_elevations([]) is None
+
+
+def test_parts_of_a_name_at_the_column_limit_still_fit() -> None:
+    long_name = "x" * MAX_DAY_NAME_LENGTH
+    names = renumbered([as_part(long_name), as_part(long_name)])
+    assert all(len(name) <= MAX_DAY_NAME_LENGTH for name in names)
+    assert names[1].endswith(" (deel 2)") and base_name(names[0]) == base_name(names[1])

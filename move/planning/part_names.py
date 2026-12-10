@@ -9,6 +9,9 @@ from collections import Counter
 
 PART_PATTERN = re.compile(r"(?P<base>.+) \(deel \d+\)")
 NEW_PART_NUMBER = 0  # replaced by renumbered()
+MAX_DAY_NAME_LENGTH = 200  # plan_days.name is String(200)
+LONGEST_SUFFIX = " (deel 9999)"
+MAX_BASE_LENGTH = MAX_DAY_NAME_LENGTH - len(LONGEST_SUFFIX)
 
 
 def base_name(name: str) -> str:
@@ -22,9 +25,14 @@ def is_part(name: str) -> bool:
     return PART_PATTERN.fullmatch(name) is not None
 
 
+def part_name(base: str, number: int) -> str:
+    """'Route (deel n)'; a long base is cut to one fixed length, so every part's name fits."""
+    return f"{base[:MAX_BASE_LENGTH]} (deel {number})"
+
+
 def as_part(name: str) -> str:
     """The name marked as a part; renumbered() gives it its number."""
-    return f"{base_name(name)} (deel {NEW_PART_NUMBER})"
+    return part_name(base_name(name), NEW_PART_NUMBER)
 
 
 def renumbered(names: list[str]) -> list[str]:
@@ -38,5 +46,5 @@ def renumbered(names: list[str]) -> list[str]:
             continue
         base = base_name(name)
         seen[base] += 1
-        result.append(base if part_counts[base] == 1 else f"{base} (deel {seen[base]})")
+        result.append(base if part_counts[base] == 1 else part_name(base, seen[base]))
     return result

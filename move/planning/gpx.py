@@ -5,11 +5,14 @@ becomes one track as well. Elevation is optional. Waypoints (<wpt>) keep their n
 description and symbol, so they can become waypoints of the plan.
 """
 
+import math
 from dataclasses import dataclass, field
 from xml.etree import ElementTree
 
 MIN_TRACK_POINTS = 2
 MAX_NAME_LENGTH = 100
+LOWEST_ELEVATION_M = -500.0  # below the Dead Sea shore (-430 m)
+HIGHEST_ELEVATION_M = 9000.0  # above Mount Everest (8849 m)
 
 
 class GpxError(ValueError):
@@ -67,12 +70,21 @@ def child_text(element: ElementTree.Element, name: str) -> str:
     return (found[0].text or "").strip() if found else ""
 
 
+def plausible_elevation(text: str) -> float | None:
+    """The <ele> value in metres; None when missing, not finite or outside the earth's range."""
+    if not text:
+        return None
+    elevation_m = float(text)
+    if not math.isfinite(elevation_m):
+        return None
+    return elevation_m if LOWEST_ELEVATION_M <= elevation_m <= HIGHEST_ELEVATION_M else None
+
+
 def read_point(element: ElementTree.Element) -> GpxPoint:
     """A trkpt, rtept or wpt as a point; refuses coordinates outside the earth."""
     try:
         lat, lon = float(element.attrib["lat"]), float(element.attrib["lon"])
-        elevation_text = child_text(element, "ele")
-        elevation_m = float(elevation_text) if elevation_text else None
+        elevation_m = plausible_elevation(child_text(element, "ele"))
     except (KeyError, ValueError) as error:
         raise GpxError("Een punt heeft geen geldige coördinaten.") from error
     if not (-90 <= lat <= 90 and -180 <= lon <= 180):

@@ -114,4 +114,6 @@ def save_plan_notes(on: OnPlan, form: FormFields) -> Response:
             return to_plan(on.plan.id, "#notes")
         status = HTTP_CONFLICT
     extra = {"errors": result.errors, "notes_draft": result.values["text"], "status_code": status}
+    if result.errors:  # keep the version that was read, so a later save still sees a conflict
+        extra["notes_version"] = result.values["read_version"]
     return render_plan(on.request, on.session, on.viewer, on.plan, extra)
