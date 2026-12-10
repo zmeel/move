@@ -886,6 +886,45 @@ nav.tabs a.active {
   grid-template-columns: minmax(0, 1fr) 25rem;
 }
 
+.plan-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.plan-main .overview-map {
+  flex: 1;
+}
+
+.plan-profile {
+  padding: 0.5rem 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.plan-profile-chart {
+  position: relative;
+  min-width: 0;
+  height: 11rem;
+}
+
+.plan-list {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+}
+
+.plan-list li {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.plan-list li.highlighted a {
+  font-weight: 700;
+}
+
 .plan-section h2 {
   margin: 0 0 0.5rem;
   font-size: 1.1rem;
@@ -898,8 +937,7 @@ nav.tabs a.active {
 
 .plan-form input:not([type="checkbox"]),
 .plan-form select,
-.plan-form textarea,
-.plan-picker select {
+.plan-form textarea {
   width: 100%;
   box-sizing: border-box;
 }
@@ -996,4 +1034,17 @@ nav.tabs a.active {
   .map-layout.plan-layout {
     grid-template-columns: 1fr;
   }
+
+  .map-layout.plan-detail {
+    grid-template-rows: auto auto;
+  }
+
+  .plan-main .overview-map {
+    flex: none;
+    height: 55vh;
+  }
+}
+
+.map-sidebar a {
+  color: var(--accent);
 }

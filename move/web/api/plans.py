@@ -1,12 +1,14 @@
-"""JSON for the map of a plan: the route of every day and the waypoints."""
+"""JSON for one plan: the route of every day and the waypoints, and the elevation profile."""
 
 import json
 
 from fastapi import APIRouter, Depends
 
 from move.db.queries.plan_days import day_lines, day_rows
+from move.db.queries.plan_profile import profile_points
 from move.db.queries.plan_waypoints import waypoint_rows
 from move.planning.categories import CATEGORY_LABELS, CATEGORY_SYMBOLS
+from move.planning.profile import profile_days
 from move.web.dependencies import DatabaseSession
 from move.web.plan_access import VisiblePlan
 from move.web.plan_page import day_views
@@ -14,6 +16,8 @@ from move.web.viewer import current_viewer
 
 # About 1 m: removes points on straight stretches without changing how the route looks.
 SIMPLIFY_TOLERANCE_DEG = 0.00001
+COORDINATE_DECIMALS = 5  # about 1 m
+ELEVATION_DECIMALS = 1
 
 router = APIRouter(prefix="/api/plans", tags=["plans"], dependencies=[Depends(current_viewer)])
 
@@ -55,3 +59,30 @@ def plan_map(session: DatabaseSession, plan: VisiblePlan) -> dict:
         for row in waypoint_rows(session, plan.id)
     ]
     return {"days": day_features(session, plan.id), "waypoints": waypoints}
+
+
+def profile_series(points: list, start_m: float) -> list[list[float]]:
+    """[distance from the start of the plan in m, elevation in m, lat, lon] per point."""
+    return [
+        [round(start_m + point.distance_m), round(point.elevation_m, ELEVATION_DECIMALS),
+         round(point.lat, COORDINATE_DECIMALS), round(point.lon, COORDINATE_DECIMALS)]
+        for point in points
+    ]  # fmt: skip
+
+
+@router.get("/{plan_id}/profile")
+def plan_profile(session: DatabaseSession, plan: VisiblePlan) -> dict:
+    """The elevation profile: the days one after the other, in their colours."""
+    views = day_views(day_rows(session, plan.id))
+    points_by_day: dict[int, list] = {}
+    for point in profile_points(session, plan.id):
+        points_by_day.setdefault(point.day_id, []).append(point)
+    lengths = [(view.day.id, view.day.distance_m) for view in views]
+    profile = profile_days(lengths, points_by_day)
+    days = [
+        {"number": view.number, "name": view.day.name, "color": view.color,
+         "start_m": round(part.start_m), "end_m": round(part.start_m + view.day.distance_m),
+         "points": profile_series(part.points, part.start_m)}
+        for view, part in zip(views, profile, strict=True)
+    ]  # fmt: skip
+    return {"days": days}

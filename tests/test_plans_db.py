@@ -6,6 +6,8 @@ import pytest
 from sqlalchemy.orm import Session
 
 from move.db.queries.plan_days import day_lines, day_rows, move_day, plan_day
+from move.db.queries.plan_overview import overview_lines, plan_sizes
+from move.db.queries.plan_profile import profile_points
 from move.db.queries.plan_waypoints import waypoint_rows
 from move.db.queries.plans import (
     NotesEdit,
@@ -89,3 +91,23 @@ def test_same_waypoint_is_not_added_twice_and_days_can_be_reordered(session) -> 
     move_day(session, plan_day(session, plan.id, days[1].id), -1)
     move_day(session, plan_day(session, plan.id, days[0].id), -5)  # beyond the start: nothing
     assert [day.name for day in day_rows(session, plan.id)][:2] == ["Dag 2", "Dag 1"]
+
+
+def test_profile_points_measure_the_distance_from_the_start_of_each_day(session) -> None:
+    plan = create_plan(session, "Profiel", None)
+    import_files(session, plan.id, [("reis.gpx", TWO_DAYS)], "admin")
+    first_day = profile_points(session, plan.id)[:3]
+    assert [point.elevation_m for point in first_day] == [10.0, 20.0, 12.0]
+    # Steps of 0.01 degree of longitude at 50 degrees north: about 716 m each.
+    assert [round(point.distance_m, -1) for point in first_day] == [0, 720, 1430]
+    assert (first_day[1].lat, first_day[1].lon) == (50.0, 4.01)
+
+
+def test_overview_has_the_size_and_lines_of_each_plan(session) -> None:
+    plan, empty = create_plan(session, "Twee dagen", None), create_plan(session, "Leeg", None)
+    import_files(session, plan.id, [("reis.gpx", TWO_DAYS)], "admin")
+    sizes = plan_sizes(session, [plan.id, empty.id])
+    assert list(sizes) == [plan.id]
+    assert sizes[plan.id].day_count == 2
+    assert sizes[plan.id].ascent_m == 10.0 + 18.0
+    assert [plan_id for plan_id, _ in overview_lines(session, [plan.id], 0.0002)] == [plan.id] * 2
