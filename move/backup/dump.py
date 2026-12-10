@@ -16,6 +16,8 @@ from move.backup.files import (
 from move.backup.pg_tools import dump_command, run_tool, target_from_url
 
 BYTES_PER_MB = 1024 * 1024
+# Only the owner may read a dump: it holds password hashes and the encrypted session keys.
+BACKUP_FILE_MODE = 0o600
 logger = logging.getLogger(__name__)
 
 
@@ -25,6 +27,8 @@ def make_backup(database_url: str, directory: Path, now: datetime) -> Backup:
     final_path = directory / backup_name(now)
     partial_path = final_path.with_name(final_path.name + PARTIAL_SUFFIX)
     target = target_from_url(database_url)
+    partial_path.touch(mode=BACKUP_FILE_MODE)  # pg_dump keeps the mode of an existing file
+    partial_path.chmod(BACKUP_FILE_MODE)  # touch() leaves the mode of a leftover file
     try:
         run_tool(dump_command(target, partial_path), target)
     except Exception:

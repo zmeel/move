@@ -4,9 +4,10 @@ import httpx
 import pytest
 import respx
 
+from move.importer.runner import build_client
 from move.sportstracker.client import BASE_URL, MAX_ATTEMPTS, SportsTrackerClient
 from move.sportstracker.errors import ApiError, AuthenticationError, NotFoundError
-from move.sportstracker.rate_limit import RateLimiter
+from move.sportstracker.rate_limit import RateLimiter, shared_rate_limiter
 
 SESSION_KEY = "test-session-key"
 WORKOUTS_URL = f"{BASE_URL}/workouts"
@@ -92,3 +93,25 @@ def test_rate_limiter_waits_the_rest_of_the_interval() -> None:
     now[0] += 1.0
     limiter.wait()  # enough time passed: no wait
     assert sleeps == [pytest.approx(0.3)]
+
+
+@respx.mock
+def test_a_longer_retry_after_of_the_server_is_respected(client, sleeps) -> None:
+    responses = [httpx.Response(429, headers={"Retry-After": "30"}), httpx.Response(200)]
+    respx.get(FIT_URL).mock(side_effect=responses)
+    client.download_fit("abc123")
+    assert 30.0 in sleeps  # instead of the 2 s backoff
+
+
+@respx.mock
+def test_a_retry_after_beyond_five_minutes_stops_the_attempts(client, sleeps) -> None:
+    respx.get(FIT_URL).mock(return_value=httpx.Response(503, headers={"Retry-After": "3600"}))
+    with pytest.raises(ApiError, match="wait too long"):
+        client.download_fit("abc123")
+    assert sleeps == []
+
+
+def test_every_client_of_the_process_shares_one_limiter() -> None:
+    first, second = build_client("key-a"), build_client("key-b")
+    assert first._rate_limiter is second._rate_limiter
+    assert shared_rate_limiter(1.0) is shared_rate_limiter(1.0)

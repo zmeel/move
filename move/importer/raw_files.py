@@ -23,12 +23,25 @@ def raw_file_path(account_id: int, workout_key: str, extension: str) -> Path:
     return Path(str(account_id)) / f"{workout_key}.{extension}"
 
 
+def sync_directory(directory: Path) -> None:
+    """Flush the directory entry, so a rename survives a power cut."""
+    descriptor = os.open(directory, os.O_RDONLY)
+    try:
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+
+
 def write_atomically(path: Path, content: bytes) -> None:
-    """Write via a temporary file, so a crash never leaves half a file behind."""
+    """Write via a flushed temporary file, so a crash never leaves half a file behind."""
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary_path = path.with_name(f".{path.name}.partial")
-    temporary_path.write_bytes(content)
+    with temporary_path.open("wb") as file:
+        file.write(content)
+        file.flush()
+        os.fsync(file.fileno())
     os.replace(temporary_path, path)
+    sync_directory(path.parent)
 
 
 def store_raw_file(

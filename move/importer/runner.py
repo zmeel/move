@@ -7,18 +7,25 @@ from datetime import UTC, datetime, timedelta
 from move.config import get_settings
 from move.db.advisory_locks import SYNC_LOCK_KEY, process_lock
 from move.db.models import SyncRun
-from move.db.queries.sync_runs import accounts_due, fail_interrupted_runs, queue_active_accounts
+from move.db.queries.sync_runs import (
+    accounts_due,
+    delete_old_runs,
+    fail_interrupted_runs,
+    queue_active_accounts,
+)
 from move.db.session import get_session_factory
 from move.importer.sync import sync_account
 from move.metrics.settings import sync_interval_minutes
 from move.sportstracker.client import SportsTrackerClient
+from move.sportstracker.rate_limit import shared_rate_limiter
 
 logger = logging.getLogger(__name__)
 
 
 def build_client(session_key: str) -> SportsTrackerClient:
-    """Create a Sports Tracker client with the configured rate limit."""
-    return SportsTrackerClient(session_key, get_settings().api_requests_per_second)
+    """Create a Sports Tracker client that shares the process-wide rate limit."""
+    limiter = shared_rate_limiter(get_settings().api_requests_per_second)
+    return SportsTrackerClient(session_key, rate_limiter=limiter)
 
 
 def sync_lock() -> AbstractContextManager[bool]:
@@ -27,9 +34,10 @@ def sync_lock() -> AbstractContextManager[bool]:
 
 
 def fail_runs_left_running() -> None:
-    """Mark runs left 'running' as failed; only safe while holding the sync lock."""
+    """Mark runs left 'running' as failed and drop old runs; only safe under the sync lock."""
     with get_session_factory()() as session:
         interrupted = fail_interrupted_runs(session)
+        delete_old_runs(session, datetime.now(UTC))
         session.commit()
     if interrupted:
         logger.warning("Marked %s interrupted synchronisation(s) as failed", interrupted)

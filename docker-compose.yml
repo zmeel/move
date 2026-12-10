@@ -52,6 +52,8 @@ services:
 
   # One-off step before the app starts: the app runs as user 'move' (uid 1000), so that
   # user must own the rawdata and back-up folders. Docker creates a missing folder as root.
+  # Only the two folders themselves, not what is in them: the paths come from .env, and a
+  # wrong path must not hand a whole share to uid 1000. Move creates its files as 'move'.
   rawdata-permissions:
     build:
       context: .
@@ -60,7 +62,7 @@ services:
     image: move:latest
     user: root
     restart: "no"
-    command: ["chown", "-R", "move:move", "/data/rawdata", "/data/backup"]
+    command: ["chown", "move:move", "/data/rawdata", "/data/backup"]
     volumes:
       - *rawdata-mount
       - *backup-mount

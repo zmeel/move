@@ -22,6 +22,7 @@ REQUEST_TIMEOUT_S = 60.0
 MAX_ATTEMPTS = 5
 FIRST_BACKOFF_S = 2.0
 RETRY_STATUS_CODES = frozenset({429, 500, 502, 503, 504})
+MAX_RETRY_AFTER_S = 300.0  # a longer Retry-After ends the attempts instead of blocking the worker
 AUTH_FAILURE_STATUS_CODES = frozenset({401, 403})
 ALL_WORKOUTS = 1_000_000
 
@@ -31,6 +32,20 @@ logger = logging.getLogger(__name__)
 def backoff_s(attempt: int) -> float:
     """Wait before retry number `attempt` (1, 2, ...): 2, 4, 8, 16 s."""
     return FIRST_BACKOFF_S * 2 ** (attempt - 1)
+
+
+def retry_after_s(response: httpx.Response | None) -> float | None:
+    """Seconds the server asks to wait (Retry-After in seconds, RFC 9110 10.2.3), or None."""
+    value = response.headers.get("Retry-After", "") if response is not None else ""
+    return float(value) if value.strip().isdecimal() else None
+
+
+def wait_before_retry_s(attempt: int, response: httpx.Response | None) -> float | None:
+    """The backoff, or the server's longer Retry-After; None when that is too long to wait."""
+    asked_s = retry_after_s(response)
+    if asked_s is not None and asked_s > MAX_RETRY_AFTER_S:
+        return None
+    return max(backoff_s(attempt), asked_s or 0.0)
 
 
 def raise_for_status(response: httpx.Response, path: str) -> None:
@@ -63,9 +78,10 @@ class SportsTrackerClient:
         session_key: str,
         requests_per_second: float = 1.0,
         sleep: Callable[[float], None] = time.sleep,
+        rate_limiter: RateLimiter | None = None,
     ) -> None:
         self._headers = {AUTH_HEADER: session_key}
-        self._rate_limiter = RateLimiter(requests_per_second, sleep=sleep)
+        self._rate_limiter = rate_limiter or RateLimiter(requests_per_second, sleep=sleep)
         self._sleep = sleep
         self._http = httpx.Client(
             base_url=BASE_URL, timeout=REQUEST_TIMEOUT_S, headers={"User-Agent": USER_AGENT}
@@ -95,9 +111,13 @@ class SportsTrackerClient:
 
     def _get(self, path: str, params: dict | None = None) -> httpx.Response:
         """GET with rate limiting; retry on 429, 5xx and network errors (5 attempts at most)."""
+        response = None
         for attempt in range(MAX_ATTEMPTS):
             if attempt:
-                self._sleep(backoff_s(attempt))
+                wait_s = wait_before_retry_s(attempt, response)
+                if wait_s is None:
+                    raise ApiError(f"Sports Tracker asks to wait too long: {path}")
+                self._sleep(wait_s)
             response = self._send_once(path, params)
             if response is not None and response.status_code not in RETRY_STATUS_CODES:
                 raise_for_status(response, path)

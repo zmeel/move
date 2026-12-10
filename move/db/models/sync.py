@@ -28,6 +28,7 @@ class SyncRun(Base):
             unique=True,
             postgresql_where=text("status IN ('queued', 'running')"),
         ),
+        Index("ix_sync_runs_account_id_started_at", "account_id", "started_at"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)

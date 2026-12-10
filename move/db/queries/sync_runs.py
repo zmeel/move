@@ -2,7 +2,8 @@
 
 from datetime import datetime, timedelta
 
-from sqlalchemy import exists, func, insert, select, update
+from sqlalchemy import delete, exists, func, select, update
+from sqlalchemy.dialects.postgresql import Insert
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -11,29 +12,45 @@ from move.db.models.sync import ACTIVE_SYNC_STATUSES
 
 ACTIVE_RUN_CONDITION = SyncRun.status.in_(ACTIVE_SYNC_STATUSES)
 INTERRUPTED_MESSAGE = "Onderbroken: de worker is gestopt tijdens de synchronisatie."
+RUN_RETENTION = timedelta(days=90)
+RUNS_KEPT_PER_ACCOUNT = 10  # what the account page shows, whatever their age
 
 
-def queue_sync(session: Session, account_id: int) -> bool:
-    """Ask the worker to synchronise an account; False when one is already queued or running."""
-    statement = (
+def queued_run_statement(account_id: int) -> Insert:
+    """INSERT of a queued run that does nothing when the account has an active run already."""
+    return (
         pg_insert(SyncRun)
         .values(account_id=account_id, status="queued")
         .on_conflict_do_nothing(index_elements=["account_id"], index_where=ACTIVE_RUN_CONDITION)
         .returning(SyncRun.id)
     )
-    return session.scalar(statement) is not None
+
+
+def queue_sync(session: Session, account_id: int) -> bool:
+    """Ask the worker to synchronise an account; False when one is already queued or running."""
+    return session.scalar(queued_run_statement(account_id)) is not None
+
+
+def active_run(session: Session, account_id: int) -> SyncRun | None:
+    """The queued or running run of the account, if any."""
+    query = select(SyncRun).where(SyncRun.account_id == account_id, ACTIVE_RUN_CONDITION)
+    return session.scalar(query)
+
+
+def active_or_new_run(session: Session, account_id: int) -> SyncRun | None:
+    """The active run, or a new queued one; a run the web app queues meanwhile is used."""
+    run = active_run(session, account_id)
+    if run is not None:
+        return run
+    run_id = session.scalar(queued_run_statement(account_id))
+    return session.get(SyncRun, run_id) if run_id else active_run(session, account_id)
 
 
 def start_run(session: Session, account_id: int) -> SyncRun | None:
     """Turn the queued run into a running one, or start a new run; None if one is running."""
-    run = session.scalar(
-        select(SyncRun).where(SyncRun.account_id == account_id, ACTIVE_RUN_CONDITION)
-    )
-    if run is not None and run.status == "running":
+    run = active_or_new_run(session, account_id)
+    if run is None or run.status == "running":
         return None
-    if run is None:
-        run_id = session.scalar(insert(SyncRun).values(account_id=account_id).returning(SyncRun.id))
-        run = session.get(SyncRun, run_id)
     run.status, run.started_at = "running", func.now()
     session.flush()
     return run
@@ -81,3 +98,17 @@ def queue_active_accounts(session: Session) -> int:
     """Queue a synchronisation for every active account; return how many were queued."""
     account_ids = session.scalars(select(Account.id).where(Account.is_active))
     return sum(queue_sync(session, account_id) for account_id in account_ids)
+
+
+def delete_old_runs(session: Session, now: datetime) -> int:
+    """Delete finished runs older than 90 days, keeping the ten newest of each account."""
+    newest_first = (SyncRun.started_at.desc(), SyncRun.id.desc())
+    rank = func.row_number().over(partition_by=SyncRun.account_id, order_by=newest_first)
+    ranked = select(SyncRun.id, rank.label("rank")).subquery()
+    beyond_kept = select(ranked.c.id).where(ranked.c.rank > RUNS_KEPT_PER_ACCOUNT)
+    statement = delete(SyncRun).where(
+        SyncRun.id.in_(beyond_kept),
+        SyncRun.started_at < now - RUN_RETENTION,
+        ~ACTIVE_RUN_CONDITION,
+    )
+    return session.execute(statement).rowcount

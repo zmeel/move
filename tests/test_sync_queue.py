@@ -7,10 +7,13 @@ from sqlalchemy.orm import Session
 
 from move.analysis.hr_max import tanaka_hr_max
 from move.db.models import Account, SyncRun, Workout
+from move.db.queries import sync_runs
 from move.db.queries.accounts import create_account
 from move.db.queries.profiles import profile_suggestions
 from move.db.queries.sync_runs import (
+    RUNS_KEPT_PER_ACCOUNT,
     accounts_due,
+    delete_old_runs,
     fail_interrupted_runs,
     queue_sync,
     start_run,
@@ -39,6 +42,34 @@ def test_an_account_can_be_queued_only_once(session: Session) -> None:
     assert run.status == "running"
     assert start_run(session, account.id) is None  # already running
     assert queue_sync(session, account.id) is False
+
+
+@pytest.mark.integration
+def test_a_run_queued_while_the_worker_starts_one_is_taken_over(
+    session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    account = create_account(session, "Tegelijk", "key")
+    queue_sync(session, account.id)
+    unseen = iter([None])  # the worker looked before the web app's run was committed
+    real_active_run = sync_runs.active_run
+    monkeypatch.setattr(sync_runs, "active_run", lambda *a: next(unseen, real_active_run(*a)))
+    run = start_run(session, account.id)
+    assert run is not None and run.status == "running"
+    assert session.query(SyncRun).filter_by(account_id=account.id).count() == 1
+
+
+@pytest.mark.integration
+def test_old_runs_are_deleted_but_the_newest_ten_stay(session: Session) -> None:
+    now = datetime.now(UTC)
+    busy, quiet = create_account(session, "Druk", "key"), create_account(session, "Stil", "key")
+    for days_ago in range(200, 200 - RUNS_KEPT_PER_ACCOUNT - 2, -1):
+        session.add(
+            SyncRun(account_id=busy.id, status="succeeded", started_at=now - timedelta(days_ago))
+        )
+    session.add(SyncRun(account_id=quiet.id, status="failed", started_at=now - timedelta(400)))
+    session.flush()
+    assert delete_old_runs(session, now) == 2  # the two oldest of the busy account
+    assert session.query(SyncRun).filter_by(account_id=quiet.id).count() == 1
 
 
 @pytest.mark.integration
