@@ -124,8 +124,9 @@ function connectListLinks() {
   }
 }
 
-async function loadPlan(planId) {
-  const data = await fetchJson(`/api/plans/${planId}/map`);
+async function loadPlan(planId, riddenIds) {
+  const ridden = encodeURIComponent(riddenIds || "");
+  const data = await fetchJson(`/api/plans/${planId}/map?ridden=${ridden}`);
   drawDays(data.days);
   drawRidden(data.ridden);
   drawWaypoints(data.waypoints);
@@ -143,7 +144,7 @@ function initPlanMap() {
   planView.map.on("click", chooseWaypointPlace);
   connectListLinks();
   restoreChosenPlace();
-  loadPlan(planView.planId).catch((error) => {
+  loadPlan(planView.planId, element.dataset.riddenIds).catch((error) => {
     console.error(error);
     document.getElementById("waypoint-hint").textContent = "De kaart kon niet laden.";
   });

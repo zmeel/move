@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from move.db.models import Plan
 from move.db.queries.plan_days import day_rows
-from move.db.queries.plan_ridden import route_overlaps
+from move.db.queries.plan_ridden import day_coverages, route_overlaps
 from move.db.queries.plans import create_plan, set_sharing
 from move.planning.import_gpx import import_files
 from move.planning.ridden import is_ridden
@@ -58,6 +58,28 @@ def test_rides_along_the_route_count_and_a_crossing_does_not(session: Session) -
     assert ridden == {rides["first_part"], rides["second_part"]}
 
 
+def ridden_on(session: Session, plan_id: int) -> list:
+    """The overlaps with the plan that count as riding a day."""
+    return [item for item in route_overlaps(session, plan_id, None) if is_ridden(item)]
+
+
+def test_coverage_counts_each_part_of_the_day_once(session: Session) -> None:
+    plan = ten_km_plan(session)
+    account_id = new_account(session)
+    for day in (1, 2):  # the same 5 km twice, as if recorded on two watches
+        add_route_workout(session, account_id, line((0, 10), (5000, 10)), day)
+    (day_id,) = {item.day_id for item in ridden_on(session, plan.id)}
+    coverage = day_coverages(session, ridden_on(session, plan.id))[day_id]
+    assert coverage == pytest.approx(0.5, abs=0.01)
+
+
+def test_two_parts_cover_the_whole_day(session: Session) -> None:
+    plan = ten_km_plan(session)
+    add_rides(session, new_account(session))
+    (coverage,) = day_coverages(session, ridden_on(session, plan.id)).values()
+    assert coverage == pytest.approx(1.0, abs=0.01)
+
+
 def test_only_workouts_of_the_given_accounts_are_considered(session: Session) -> None:
     plan = ten_km_plan(session)
     add_rides(session, new_account(session))
@@ -74,14 +96,18 @@ def test_plan_page_shows_the_ridden_day_only_to_who_may_see_the_workouts(session
     assert f'href="/workouts/{rides["crossing"]}"' not in page
     friend = client_as(session, "meefietser")
     assert "Gereden" not in friend.get(f"/plans/{plan.id}").text  # owns no accounts
-    assert friend.get(f"/api/plans/{plan.id}/map").json()["ridden"] == []
+    asked = f"/api/plans/{plan.id}/map?ridden={rides['first_part']}"
+    assert friend.get(asked).json()["ridden"] == []  # may not see the workout
 
 
 def test_map_has_the_ridden_workouts_as_lines(session: Session) -> None:
     plan = ten_km_plan(session)
     rides = add_rides(session, new_account(session))
     client: TestClient = admin_client(session)
-    ridden = client.get(f"/api/plans/{plan.id}/map").json()["ridden"]
+    page = client.get(f"/plans/{plan.id}").text
+    ids = sorted([rides["first_part"], rides["second_part"]])
+    assert f'data-ridden-ids="{ids[0]},{ids[1]}"' in page
+    ridden = client.get(f"/api/plans/{plan.id}/map?ridden={ids[0]},{ids[1]}").json()["ridden"]
     assert sorted(item["id"] for item in ridden) == sorted(
         [rides["first_part"], rides["second_part"]]
     )

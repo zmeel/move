@@ -6,7 +6,6 @@ it or shares a short stretch does not) and it covers a fair share of the day (so
 local ride on a bit of the route does not). A day ridden in two recordings still counts.
 """
 
-from collections.abc import Iterable
 from dataclasses import dataclass
 
 RIDDEN_BUFFER_M = 50.0  # GPS error plus planned routes drawn beside the road
@@ -32,13 +31,3 @@ def is_ridden(overlap: RouteOverlap) -> bool:
         return False
     follows_route = overlap.on_route_m / overlap.workout_m >= MIN_WORKOUT_SHARE
     return follows_route and overlap.on_route_m / overlap.day_m >= MIN_DAY_SHARE
-
-
-def day_coverage(overlaps: Iterable[RouteOverlap]) -> dict[int, float]:
-    """The share of each day covered by the workouts that rode it (at most 1)."""
-    covered_m: dict[int, float] = {}
-    day_lengths_m: dict[int, float] = {}
-    for overlap in overlaps:
-        covered_m[overlap.day_id] = covered_m.get(overlap.day_id, 0.0) + overlap.on_route_m
-        day_lengths_m[overlap.day_id] = overlap.day_m
-    return {day_id: min(1.0, covered_m[day_id] / day_lengths_m[day_id]) for day_id in covered_m}

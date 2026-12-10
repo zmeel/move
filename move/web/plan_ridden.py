@@ -7,8 +7,13 @@ from dataclasses import dataclass
 
 from sqlalchemy.orm import Session
 
-from move.db.queries.plan_ridden import RiddenWorkout, ridden_workouts, route_overlaps
-from move.planning.ridden import FULLY_RIDDEN_SHARE, RouteOverlap, day_coverage, is_ridden
+from move.db.queries.plan_ridden import (
+    RiddenWorkout,
+    day_coverages,
+    ridden_workouts,
+    route_overlaps,
+)
+from move.planning.ridden import FULLY_RIDDEN_SHARE, RouteOverlap, is_ridden
 from move.web.formatting import distance_km_text
 from move.web.templating import local_time
 from move.web.viewer import Viewer, visible_account_ids
@@ -49,7 +54,7 @@ def ridden_days(session: Session, matches: list[RouteOverlap]) -> dict[int, Ridd
     """Per day that was ridden: whether completely, the text and the workouts."""
     workouts = ridden_workouts(session, {match.workout_id for match in matches})
     days = {}
-    for day_id, coverage in day_coverage(matches).items():
+    for day_id, coverage in day_coverages(session, matches).items():
         labels = [
             (match.workout_id, workout_label(workouts[match.workout_id]))
             for match in matches

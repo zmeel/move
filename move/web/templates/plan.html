@@ -14,7 +14,8 @@
 {% block content %}
 <div class="map-layout plan-layout plan-detail">
   <div class="plan-main">
-    <div id="plan-map" class="overview-map" data-plan-id="{{ plan.id }}"></div>
+    <div id="plan-map" class="overview-map" data-plan-id="{{ plan.id }}"
+         data-ridden-ids="{{ ridden_ids | join(',') }}"></div>
     {% if days %}
     <section class="plan-profile" aria-label="Hoogteprofiel">
       <div class="plan-profile-chart"><canvas id="plan-profile"></canvas></div>

@@ -3,7 +3,8 @@
 Each day's route gets a zone of RIDDEN_BUFFER_M around it (a geography buffer, so in metres).
 The GiST index on workouts.route finds the workouts that touch a zone; for those the length of
 the workout inside the zone is estimated from evenly spaced samples. Which of them count is
-decided in move.planning.ridden.
+decided in move.planning.ridden. How much of a day they cover together is measured from the
+day's side: the share of samples of the day near any of them, so overlapping rides count once.
 """
 
 from dataclasses import dataclass
@@ -16,8 +17,9 @@ from move.db.models import Account, SportType, Workout
 from move.db.queries.workout_list import base_query
 from move.planning.ridden import MIN_DAY_SHARE, RIDDEN_BUFFER_M, RouteOverlap
 
-# The workout is sampled every SAMPLE_SPACING_M (at most MAX_SAMPLES points); the share of
-# samples inside the zone is the share of the workout on the route. Points in a polygon are
+# The workout is sampled every SAMPLE_SPACING_M along the geography (so in metres, whatever the
+# direction; at most MAX_SAMPLES points); the share of samples inside the zone is the share of
+# the workout on the route. Points in a polygon are
 # quick to test; an exact line-polygon overlay is slow on long tracks and, in GEOS 3.9, returns
 # nothing for a perfectly east-west line.
 SAMPLE_SPACING_M = 25.0  # half the zone's width
@@ -47,14 +49,53 @@ SELECT candidates.day_id, days.day_m, candidates.workout_id, candidates.workout_
        candidates.workout_m * (
            SELECT ST_NumGeometries(ST_Intersection(samples, days.zone))::float
                   / ST_NumGeometries(samples)
-           FROM ST_LineInterpolatePoints(workout.route, LEAST(1.0, GREATEST(
-                    :spacing_m / candidates.workout_m, 1.0 / :max_samples))) AS samples
+           FROM CAST(ST_LineInterpolatePoints(geography(ST_Force2D(workout.route)), LEAST(1.0,
+                    GREATEST(:spacing_m / candidates.workout_m, 1.0 / :max_samples)), false)
+                    AS geometry) AS samples
        )
 FROM candidates
 JOIN days ON days.day_id = candidates.day_id
 JOIN workouts AS workout ON workout.id = candidates.workout_id
 WHERE candidates.workout_m > 0 AND candidates.workout_m >= :min_day_share * days.day_m
 ORDER BY workout.start_time, candidates.day_id
+""")
+
+
+# Per day: samples of the day's route every SAMPLE_SPACING_M, and the share of them within
+# RIDDEN_BUFFER_M of any workout that rode the day. Distances are planar in the UTM zone of the
+# day (32600 + zone north of the equator, 32700 + zone south): exact to well under 1% near the
+# route, and many times faster than buffering the workouts or measuring on the sphere.
+DAY_COVERAGE = text("""
+WITH days AS MATERIALIZED (
+    SELECT day.id AS day_id, ST_Force2D(day.route) AS route,
+           ST_Length(geography(ST_Force2D(day.route)), false) AS day_m,
+           CASE WHEN ST_Y(ST_Centroid(day.route)) >= 0 THEN 32600 ELSE 32700 END
+               + floor((ST_X(ST_Centroid(day.route)) + 180) / 6)::integer + 1 AS utm_srid
+    FROM plan_days AS day
+    WHERE day.id = ANY(CAST(:day_ids AS integer[]))
+), matched AS MATERIALIZED (
+    SELECT pair.day_id,
+           ST_Transform(ST_Simplify(ST_Force2D(workout.route), :simplify_deg), days.utm_srid)
+               AS line
+    FROM unnest(CAST(:day_ids AS integer[]), CAST(:workout_ids AS integer[]))
+         AS pair(day_id, workout_id)
+    JOIN workouts AS workout ON workout.id = pair.workout_id
+    JOIN days ON days.day_id = pair.day_id
+), samples AS MATERIALIZED (
+    SELECT days.day_id, ST_Transform(sample.geom, days.utm_srid) AS point
+    FROM days
+    CROSS JOIN LATERAL ST_DumpPoints(CAST(ST_LineInterpolatePoints(geography(days.route),
+               LEAST(1.0, GREATEST(:spacing_m / days.day_m, 1.0 / :max_samples)), false)
+               AS geometry)) AS sample
+    WHERE days.day_m > 0
+)
+SELECT samples.day_id, avg(CAST(EXISTS (
+           SELECT 1 FROM matched
+           WHERE matched.day_id = samples.day_id
+             AND ST_DWithin(matched.line, samples.point, :buffer_m)
+       ) AS integer))
+FROM samples
+GROUP BY samples.day_id
 """)
 
 
@@ -81,6 +122,21 @@ def route_overlaps(
     return [RouteOverlap(*row) for row in session.execute(OVERLAPS, parameters)]
 
 
+def day_coverages(session: Session, matches: list[RouteOverlap]) -> dict[int, float]:
+    """The share (0..1) of each day within RIDDEN_BUFFER_M of the workouts that rode it."""
+    if not matches:
+        return {}
+    parameters = {
+        "day_ids": [match.day_id for match in matches],
+        "workout_ids": [match.workout_id for match in matches],
+        "buffer_m": RIDDEN_BUFFER_M,
+        "simplify_deg": ZONE_SIMPLIFY_DEG,
+        "spacing_m": SAMPLE_SPACING_M,
+        "max_samples": MAX_SAMPLES,
+    }
+    return {day_id: float(share) for day_id, share in session.execute(DAY_COVERAGE, parameters)}
+
+
 def ridden_workouts(session: Session, workout_ids: set[int]) -> dict[int, RiddenWorkout]:
     """Date, sport, distance and account of these workouts."""
     query = base_query(
@@ -89,8 +145,17 @@ def ridden_workouts(session: Session, workout_ids: set[int]) -> dict[int, Ridden
     return {row[0]: RiddenWorkout(*row) for row in session.execute(query)}
 
 
-def workout_lines(session: Session, workout_ids: set[int], tolerance_deg: float) -> dict[int, str]:
-    """A simplified GeoJSON line per workout, for the map of the plan."""
+def workout_lines(
+    session: Session,
+    workout_ids: set[int],
+    account_ids: frozenset[int] | None,
+    tolerance_deg: float,
+) -> dict[int, str]:
+    """A simplified GeoJSON line per workout of these accounts (None: all), for the plan's map."""
     simplified = func.ST_AsGeoJSON(func.ST_SimplifyPreserveTopology(Workout.route, tolerance_deg))
-    query = select(Workout.id, simplified).where(Workout.id.in_(sorted(workout_ids)))
+    query = select(Workout.id, simplified).where(
+        Workout.id.in_(sorted(workout_ids)), Workout.route.is_not(None)
+    )
+    if account_ids is not None:
+        query = query.where(Workout.account_id.in_(sorted(account_ids)))
     return {workout_id: line for workout_id, line in session.execute(query)}

@@ -1,8 +1,9 @@
 """JSON for one plan: the route of every day and the waypoints, and the elevation profile."""
 
 import json
+from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 
 from move.db.queries.plan_days import day_lines, day_rows
 from move.db.queries.plan_profile import profile_points
@@ -13,13 +14,15 @@ from move.planning.profile import profile_days
 from move.web.dependencies import DatabaseSession
 from move.web.plan_access import VisiblePlan
 from move.web.plan_page import day_views
-from move.web.plan_ridden import ridden_matches
-from move.web.viewer import CurrentViewer, Viewer, current_viewer
+from move.web.viewer import CurrentViewer, Viewer, current_viewer, visible_account_ids
 
 # About 1 m: removes points on straight stretches without changing how the route looks.
 SIMPLIFY_TOLERANCE_DEG = 0.00001
 COORDINATE_DECIMALS = 5  # about 1 m
+MAX_RIDDEN_IDS = 200
 ELEVATION_DECIMALS = 1
+
+RiddenIds = Annotated[str, Query(max_length=4000)]
 
 router = APIRouter(prefix="/api/plans", tags=["plans"], dependencies=[Depends(current_viewer)])
 
@@ -45,20 +48,28 @@ def day_features(session: DatabaseSession, plan_id: int) -> list[dict]:
     ]
 
 
-def ridden_features(session: DatabaseSession, plan_id: int, viewer: Viewer) -> list[dict]:
-    """The viewer's workouts that rode a day of the plan, as lines for the map."""
-    workout_ids = {match.workout_id for match in ridden_matches(session, plan_id, viewer)}
-    lines = workout_lines(session, workout_ids, SIMPLIFY_TOLERANCE_DEG)
+def workout_ids_from(text: str) -> set[int]:
+    """'12,15' as {12, 15}; anything that is not a number is left out."""
+    parts = [part.strip() for part in text.split(",")[:MAX_RIDDEN_IDS]]
+    return {int(part) for part in parts if part.isdigit()}
+
+
+def ridden_features(session: DatabaseSession, ridden: str, viewer: Viewer) -> list[dict]:
+    """The workouts the plan page found as ridden, as lines; only those the viewer may see.
+
+    The page passes their ids, so the detection (a heavy query) runs once per visit.
+    """
+    account_ids = visible_account_ids(viewer, session)
+    lines = workout_lines(session, workout_ids_from(ridden), account_ids, SIMPLIFY_TOLERANCE_DEG)
     return [
         {"id": workout_id, "url": f"/workouts/{workout_id}", "coordinates": lat_lon_pairs(line)}
         for workout_id, line in sorted(lines.items())
     ]
 
 
-@router.get("/{plan_id}/map")
-def plan_map(session: DatabaseSession, plan: VisiblePlan, viewer: CurrentViewer) -> dict:
-    """Days and waypoints of a plan the viewer may see."""
-    waypoints = [
+def waypoint_features(session: DatabaseSession, plan_id: int) -> list[dict]:
+    """Every waypoint with its place, texts and category."""
+    return [
         {
             "id": row.id,
             "lat": row.lat,
@@ -68,13 +79,19 @@ def plan_map(session: DatabaseSession, plan: VisiblePlan, viewer: CurrentViewer)
             "label": CATEGORY_LABELS[row.category],
             "symbol": CATEGORY_SYMBOLS[row.category],
         }
-        for row in waypoint_rows(session, plan.id)
+        for row in waypoint_rows(session, plan_id)
     ]
-    days = day_features(session, plan.id)
+
+
+@router.get("/{plan_id}/map")
+def plan_map(
+    session: DatabaseSession, plan: VisiblePlan, viewer: CurrentViewer, ridden: RiddenIds = ""
+) -> dict:
+    """Days and waypoints of a plan the viewer may see, and the ridden workouts asked for."""
     return {
-        "days": days,
-        "waypoints": waypoints,
-        "ridden": ridden_features(session, plan.id, viewer),
+        "days": day_features(session, plan.id),
+        "waypoints": waypoint_features(session, plan.id),
+        "ridden": ridden_features(session, ridden, viewer),
     }
 
 
