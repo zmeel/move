@@ -3,7 +3,9 @@
 Every minute the worker checks which accounts are due: those the web app queued
 ("Nu synchroniseren") and those not synchronised for the interval set on the settings
 screen (default MOVE_SYNC_INTERVAL_MINUTES). A second job calculates the derived values
-(TRIMP, zones, guideline minutes) of workouts that miss them.
+(TRIMP, zones, guideline minutes) of workouts that miss them. A third job makes the nightly
+database back-up at 03:30 local time and restores a back-up chosen on the settings screen;
+sync and metrics pause while a back-up is restored.
 
 Usage:
     python -m move.worker                    keep running and check every minute
@@ -17,6 +19,8 @@ from datetime import UTC, datetime
 
 from apscheduler.schedulers.blocking import BlockingScheduler
 
+from move.backup.gate import MaintenanceGate
+from move.backup.jobs import BackupJob, recover_interrupted_restore
 from move.config import get_settings
 from move.importer.runner import recover_interrupted_runs, sync_all_now, sync_due_accounts
 from move.metrics.compute import compute_metrics_job
@@ -24,7 +28,9 @@ from move.metrics.compute import compute_metrics_job
 LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
 SYNC_JOB_ID = "sync"
 METRICS_JOB_ID = "metrics"
+BACKUP_JOB_ID = "backup"
 CHECK_INTERVAL_S = 60
+BACKUP_CHECK_INTERVAL_S = 15
 
 logger = logging.getLogger("move.worker")
 
@@ -36,19 +42,26 @@ class SkippedCheckFilter(logging.Filter):
         return "maximum number of running instances" not in record.getMessage()
 
 
+def add_interval_job(scheduler: BlockingScheduler, job, job_id: str, interval_s: int) -> None:
+    """Run the job now and every interval, never twice at the same time."""
+    scheduler.add_job(
+        job,
+        "interval",
+        seconds=interval_s,
+        next_run_time=datetime.now(UTC),
+        id=job_id,
+        max_instances=1,
+        coalesce=True,
+    )
+
+
 def build_scheduler(check_interval_s: int = CHECK_INTERVAL_S) -> BlockingScheduler:
-    """Create a scheduler that runs the sync check and the metrics job now and every interval."""
+    """Create a scheduler with the sync check, the metrics job and the back-up job."""
     scheduler = BlockingScheduler(timezone="UTC")
+    gate = MaintenanceGate()
     for job, job_id in ((sync_due_accounts, SYNC_JOB_ID), (compute_metrics_job, METRICS_JOB_ID)):
-        scheduler.add_job(
-            job,
-            "interval",
-            seconds=check_interval_s,
-            next_run_time=datetime.now(UTC),
-            id=job_id,
-            max_instances=1,
-            coalesce=True,
-        )
+        add_interval_job(scheduler, gate.guarded(job), job_id, check_interval_s)
+    add_interval_job(scheduler, BackupJob(gate), BACKUP_JOB_ID, BACKUP_CHECK_INTERVAL_S)
     return scheduler
 
 
@@ -74,12 +87,16 @@ def main(argv: list[str] | None = None) -> None:
     arguments = parse_arguments(argv)
     configure_logging()
     recover_interrupted_runs()
+    recover_interrupted_restore(get_settings())
     if arguments.sync_now or arguments.compute_metrics:
         if arguments.sync_now:
             sync_all_now()
         compute_metrics_job()
         return
-    logger.info("Worker started: checking for due accounts and missing metrics every minute")
+    logger.info(
+        "Worker started: checking for due accounts and missing metrics every minute, "
+        "back-up of the database daily at 03:30"
+    )
     build_scheduler().start()
 
 

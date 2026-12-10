@@ -12,6 +12,7 @@ from move.db.models import Account, SyncRun
 from move.db.queries.accounts import create_account
 from move.importer import runner
 from move.worker import (
+    BACKUP_JOB_ID,
     METRICS_JOB_ID,
     SYNC_JOB_ID,
     SkippedCheckFilter,
@@ -43,6 +44,18 @@ def test_scheduler_checks_every_minute_and_never_runs_twice_at_once() -> None:
     for job in (scheduler.get_job(SYNC_JOB_ID), scheduler.get_job(METRICS_JOB_ID)):
         assert job.trigger.interval.total_seconds() == 60
         assert job.max_instances == 1
+
+
+def test_scheduler_checks_for_back_ups_and_restores_every_fifteen_seconds() -> None:
+    job = build_scheduler().get_job(BACKUP_JOB_ID)
+    assert job.trigger.interval.total_seconds() == 15
+    assert job.max_instances == 1
+
+
+def test_backup_settings_default_to_the_container_folder_and_no_auto_restore() -> None:
+    settings = Settings(_env_file=None)
+    assert str(settings.backup_dir) == "/data/backup"
+    assert settings.auto_restore is False
 
 
 def test_skip_notice_of_the_scheduler_is_hidden() -> None:

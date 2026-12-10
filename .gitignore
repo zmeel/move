@@ -14,4 +14,4 @@ __pycache__/
 *.egg-info/
 build/
 data/
-backup/
+/backup/

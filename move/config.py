@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     admin_username: str = "admin"
     admin_password_hash: SecretStr | None = None
     rawdata_dir: Path = Path("/data/rawdata")
+    backup_dir: Path = Path("/data/backup")
+    auto_restore: bool = False
     sync_interval_minutes: int = DEFAULT_SYNC_INTERVAL_MINUTES
     api_requests_per_second: float = DEFAULT_REQUESTS_PER_SECOND
     display_timezone: str = "Europe/Amsterdam"
