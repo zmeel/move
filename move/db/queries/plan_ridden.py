@@ -7,6 +7,7 @@ decided in move.planning.ridden. How much of a day they cover together is measur
 day's side: the share of samples of the day near any of them, so overlapping rides count once.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -15,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from move.db.models import Account, SportType, Workout
 from move.db.queries.workout_list import base_query
+from move.planning.day_workouts import DayWorkout
 from move.planning.ridden import MIN_DAY_SHARE, RIDDEN_BUFFER_M, RouteOverlap
 
 # The workout is sampled every SAMPLE_SPACING_M along the geography (so in metres, whatever the
@@ -122,8 +124,10 @@ def route_overlaps(
     return [RouteOverlap(*row) for row in session.execute(OVERLAPS, parameters)]
 
 
-def day_coverages(session: Session, matches: list[RouteOverlap]) -> dict[int, float]:
-    """The share (0..1) of each day within RIDDEN_BUFFER_M of the workouts that rode it."""
+def day_coverages(
+    session: Session, matches: Sequence[RouteOverlap | DayWorkout]
+) -> dict[int, float]:
+    """The share (0..1) of each day within RIDDEN_BUFFER_M of the workouts shown with it."""
     if not matches:
         return {}
     parameters = {

@@ -1070,3 +1070,41 @@ nav.tabs a.active {
   padding: 0.1rem 0;
   border-bottom: none;
 }
+
+.ridden-action {
+  display: inline;
+  margin-left: 0.3rem;
+}
+
+.ridden-action button.link {
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.manual-label {
+  font-style: italic;
+}
+
+.plan-days .candidate-list {
+  margin: 0.25rem 0;
+  padding-left: 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+
+.plan-days .candidate-list li {
+  padding: 0.15rem 0.25rem;
+  border-bottom: none;
+  border-radius: 3px;
+}
+
+.plan-days .candidate-list li.highlighted {
+  background: var(--line);
+}
+
+.candidate-list label {
+  display: flex;
+  font-weight: normal;
+  gap: 0.4rem;
+  align-items: baseline;
+}

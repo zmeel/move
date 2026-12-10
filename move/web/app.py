@@ -14,6 +14,7 @@ from move import __version__
 from move.config import get_settings
 from move.web.api import analyses as analyses_api
 from move.web.api import map as map_api
+from move.web.api import plan_candidates as plan_candidates_api
 from move.web.api import plan_overview as plan_overview_api
 from move.web.api import plans as plans_api
 from move.web.api import workouts as workouts_api
@@ -31,6 +32,7 @@ from move.web.routes import (
     home,
     map,
     password,
+    plan_day_workouts,
     plan_edits,
     plan_items,
     plans,
@@ -65,8 +67,10 @@ ROUTERS = (
     plans.form_router,
     plan_items.router,
     plan_edits.router,
+    plan_day_workouts.router,
     plan_overview_api.router,
     plans_api.router,
+    plan_candidates_api.router,
     analyses.router,
     analyses_api.router,
     competition.router,

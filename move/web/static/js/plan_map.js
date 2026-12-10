@@ -14,6 +14,8 @@ const WAYPOINT_ZOOM = 15;
 const ICON_SIZE_PX = 28;
 // Workouts that rode the plan: dark dashes over the coloured days, so both stay visible.
 const RIDDEN_STYLE = { color: "#1f2933", weight: 3, opacity: 0.9, dashArray: "6 6", interactive: false };
+// Workouts added by hand: dotted instead of dashed, so they stand apart from those found.
+const ADDED_STYLE = { dashArray: "1 7", lineCap: "round" };
 const planView = { planId: null, map: null, dayLines: new Map(), markers: new Map(), newMarker: null };
 
 function symbolIcon(symbol, extraClass = "") {
@@ -52,9 +54,11 @@ function drawDays(days) {
   }
 }
 
-function drawRidden(workouts) {
+function drawRidden(workouts, addedIds) {
+  const added = new Set((addedIds || "").split(",").filter(Boolean));
   for (const workout of workouts) {
-    L.polyline(workout.coordinates, RIDDEN_STYLE).addTo(planView.map);
+    const style = added.has(String(workout.id)) ? { ...RIDDEN_STYLE, ...ADDED_STYLE } : RIDDEN_STYLE;
+    L.polyline(workout.coordinates, style).addTo(planView.map);
   }
 }
 
@@ -124,11 +128,11 @@ function connectListLinks() {
   }
 }
 
-async function loadPlan(planId, riddenIds) {
-  const ridden = encodeURIComponent(riddenIds || "");
+async function loadPlan(planId, dataset) {
+  const ridden = encodeURIComponent(dataset.riddenIds || "");
   const data = await fetchJson(`/api/plans/${planId}/map?ridden=${ridden}`);
   drawDays(data.days);
-  drawRidden(data.ridden);
+  drawRidden(data.ridden, dataset.addedIds);
   drawWaypoints(data.waypoints);
   fitPlan();
 }
@@ -144,7 +148,7 @@ function initPlanMap() {
   planView.map.on("click", chooseWaypointPlace);
   connectListLinks();
   restoreChosenPlace();
-  loadPlan(planView.planId, element.dataset.riddenIds).catch((error) => {
+  loadPlan(planView.planId, element.dataset).catch((error) => {
     console.error(error);
     document.getElementById("waypoint-hint").textContent = "De kaart kon niet laden.";
   });

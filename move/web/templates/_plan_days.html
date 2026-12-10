@@ -10,15 +10,46 @@
         <span class="day-swatch" style="background: {{ view.color }}"></span>{{ view.day.name -}}</button>
       <span class="muted">{{ view.distance_text }}{% if view.day.ascent_m is not none %} · ↑ {{ view.ascent_text }}{% endif %}</span>
       {% with done = ridden.get(view.day.id) %}{% if done %}
+      {% set workouts_url = "/plans/%d/days/%d/workouts/" % (plan.id, view.day.id) %}
       <div class="ridden{% if done.is_complete %} ridden-complete{% endif %}">
-        <span>✓ {{ done.status_text }}</span>
+        {% if done.status_text %}<span>✓ {{ done.status_text }}</span>{% endif %}
+        {% if done.workouts %}
         <ul>
-          {% for workout_id, label in done.workouts %}
-          <li><a href="/workouts/{{ workout_id }}">{{ label }}</a></li>
+          {% for workout in done.workouts %}
+          <li><a href="/workouts/{{ workout.id }}">{{ workout.label }}</a>
+            {%- if workout.is_manual %} <span class="manual-label">· handmatig toegevoegd</span>{% endif %}
+            <form method="post" action="{{ workouts_url }}{{ workout.id }}/{{ 'remove' if workout.is_manual else 'hide' }}" class="ridden-action">
+              {% include "_csrf.html" %}
+              <button type="submit" class="link" title="Niet bij deze dag" aria-label="{{ workout.label }}: niet bij deze dag">×</button>
+            </form></li>
           {% endfor %}
         </ul>
+        {% endif %}
+        {% if done.hidden %}
+        <details class="ridden-hidden">
+          <summary>Verborgen ({{ done.hidden | length }})</summary>
+          <ul>
+            {% for workout in done.hidden %}
+            <li><a href="/workouts/{{ workout.id }}">{{ workout.label }}</a>
+              <form method="post" action="{{ workouts_url }}{{ workout.id }}/restore" class="ridden-action">
+                {% include "_csrf.html" %}
+                <button type="submit" class="link">Terugzetten</button>
+              </form></li>
+            {% endfor %}
+          </ul>
+        </details>
+        {% endif %}
       </div>
       {% endif %}{% endwith %}
+      <details class="day-candidates" data-day-id="{{ view.day.id }}">
+        <summary>Workout toevoegen</summary>
+        <form method="post" action="/plans/{{ plan.id }}/days/{{ view.day.id }}/workouts" class="candidate-form">
+          {% include "_csrf.html" %}
+          <p class="muted candidate-status">Workouts binnen 2 km van de route die nog niet bij deze dag staan.</p>
+          <ul class="candidate-list"></ul>
+          <button type="submit" hidden>Toevoegen</button>
+        </form>
+      </details>
       <details>
         <summary>Wijzigen</summary>
         <form method="post" action="/plans/{{ plan.id }}/days/{{ view.day.id }}/name" class="inline-form">

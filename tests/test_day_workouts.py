@@ -1,0 +1,48 @@
+"""Combining the workouts found on a day with those added or hidden by hand."""
+
+from move.planning.day_workouts import (
+    ADDED,
+    HIDDEN,
+    DayLink,
+    DayWorkout,
+    candidates,
+    day_workouts,
+    hidden_by_day,
+)
+from move.planning.ridden import RouteOverlap
+
+DAY_M = 10_000.0
+
+
+def found(day_id: int, workout_id: int) -> RouteOverlap:
+    """A workout that rode the whole day."""
+    return RouteOverlap(day_id, DAY_M, workout_id, DAY_M, DAY_M)
+
+
+def test_hidden_workouts_drop_out_and_added_ones_follow_the_found_ones() -> None:
+    links = [DayLink(1, 11, HIDDEN), DayLink(1, 13, ADDED), DayLink(2, 11, ADDED)]
+    shown = day_workouts([found(1, 11), found(1, 12)], links)
+    assert shown == [DayWorkout(1, 12, False), DayWorkout(1, 13, True), DayWorkout(2, 11, True)]
+
+
+def test_an_added_workout_that_is_also_found_is_shown_once_as_found() -> None:
+    shown = day_workouts([found(1, 11)], [DayLink(1, 11, ADDED)])
+    assert shown == [DayWorkout(1, 11, False)]
+
+
+def test_hidden_workouts_are_listed_per_day() -> None:
+    links = [DayLink(1, 11, HIDDEN), DayLink(1, 12, ADDED), DayLink(2, 14, HIDDEN)]
+    assert hidden_by_day(links) == {1: [11], 2: [14]}
+
+
+def test_candidates_leave_out_ridden_and_linked_workouts_and_sort_by_part_on_route() -> None:
+    nearby = [
+        found(1, 11),  # found automatically: already shown
+        RouteOverlap(1, DAY_M, 12, 20_000.0, 3000.0),  # mostly off the route
+        RouteOverlap(1, DAY_M, 13, 9000.0, 0.0),  # parallel, never on the route
+        RouteOverlap(1, DAY_M, 14, 20_000.0, 6000.0),
+        RouteOverlap(1, DAY_M, 15, 20_000.0, 7000.0),  # already added or hidden
+    ]
+    offered = candidates(nearby, linked_ids={15})
+    assert [item.workout_id for item in offered] == [14, 12, 13]
+    assert [item.workout_id for item in candidates(nearby, set(), limit=1)] == [15]

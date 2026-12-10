@@ -95,3 +95,26 @@ class PlanWaypoint(Base):
     position: Mapped[object] = mapped_column(Geometry("POINT", srid=4326, spatial_index=False))
     created_by: Mapped[str] = mapped_column(String(50))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+PLAN_DAY_WORKOUT_KINDS = ("added", "hidden")
+
+
+class PlanDayWorkout(Base):
+    """A choice made by hand about a workout on a day: added to the day, or hidden from it.
+
+    Workouts found automatically are not stored; a 'hidden' row only removes one of them.
+    """
+
+    __tablename__ = "plan_day_workouts"
+    __table_args__ = (allowed_values("kind", PLAN_DAY_WORKOUT_KINDS),)
+
+    plan_day_id: Mapped[int] = mapped_column(
+        ForeignKey("plan_days.id", ondelete="CASCADE"), primary_key=True
+    )
+    workout_id: Mapped[int] = mapped_column(
+        ForeignKey("workouts.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    kind: Mapped[str] = mapped_column(String(10))
+    created_by: Mapped[str] = mapped_column(String(50))
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())

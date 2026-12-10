@@ -15,7 +15,7 @@ from move.db.queries.users import get_user, user_choices
 from move.planning.categories import CATEGORY_LABELS, CATEGORY_SYMBOLS, category_choices
 from move.web.formatting import dutch_decimal, whole_text
 from move.web.plan_access import is_owner
-from move.web.plan_ridden import RiddenDay, ridden_days, ridden_matches
+from move.web.plan_ridden import RiddenDay, day_choices, ridden_days
 from move.web.templating import templates
 from move.web.viewer import Viewer
 
@@ -85,17 +85,19 @@ def share_options(session: Session, plan: Plan) -> list[ShareOption]:
 
 def ridden_context(ridden: dict[int, RiddenDay]) -> dict:
     """The ridden days, how many are complete, and the workout ids the map draws."""
+    shown = [entry for day in ridden.values() for entry in day.workouts]
     return {
         "ridden": ridden,
         "ridden_count": sum(day.is_complete for day in ridden.values()),
-        "ridden_ids": sorted({id_ for day in ridden.values() for id_, _label in day.workouts}),
+        "ridden_ids": sorted({entry.id for entry in shown}),
+        "added_ids": sorted({entry.id for entry in shown if entry.is_manual}),
     }
 
 
 def plan_context(session: Session, viewer: Viewer, plan: Plan) -> dict:
     """Everything plan.html needs about one plan."""
     days = day_views(day_rows(session, plan.id))
-    ridden = ridden_days(session, ridden_matches(session, plan.id, viewer))
+    ridden = ridden_days(session, day_choices(session, plan.id, viewer))
     return {
         **ridden_context(ridden),
         "plan": plan,

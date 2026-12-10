@@ -16,6 +16,7 @@ from move.db.queries.plan_day_edits import (
     route_elevations,
     route_part,
 )
+from move.db.queries.plan_day_workouts import move_links
 from move.planning.part_names import as_part, renumbered
 
 MIN_PART_M = 100.0
@@ -77,6 +78,7 @@ def join_with_next(session: Session, day: PlanDay) -> None:
     climbs = (day.ascent_m, second.ascent_m, day.descent_m, second.descent_m)
     day.route = joined_route(session, day.id, second.id)
     day.has_elevation = day.has_elevation and second.has_elevation
+    move_links(session, second.id, day.id)
     session.delete(second)
     update_climbing(session, day)
     if not day.has_elevation and None not in climbs:  # older days: add up what is known

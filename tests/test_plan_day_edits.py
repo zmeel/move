@@ -4,11 +4,14 @@ import pytest
 from sqlalchemy.orm import Session
 
 from move.db.models import Plan
+from move.db.queries.plan_day_workouts import day_links, save_links
 from move.db.queries.plan_days import day_rows, plan_day
 from move.db.queries.plan_waypoints import add_waypoint, delete_waypoints, waypoint_rows
 from move.db.queries.plans import create_plan
 from move.planning.day_edits import DayEditError, join_with_next, split_day
+from move.planning.day_workouts import ADDED, HIDDEN, DayLink
 from move.planning.import_gpx import import_files
+from tests.geo_helpers import add_route_workout, east_line, new_account
 from tests.gpx_helpers import TWO_DAYS
 
 pytestmark = pytest.mark.integration
@@ -78,3 +81,17 @@ def test_selected_waypoints_are_deleted_only_from_their_own_plan(session: Sessio
     assert delete_waypoints(session, plan.id, {*own, elsewhere.id}) == 1
     assert waypoint_rows(session, plan.id) == []
     assert len(waypoint_rows(session, other.id)) == 1
+
+
+def test_joining_keeps_the_workouts_chosen_for_the_second_day(session: Session) -> None:
+    plan = two_day_plan(session)
+    first, second = day_rows(session, plan.id)
+    account_id = new_account(session)
+    added, hidden = (add_route_workout(session, account_id, east_line(100), n) for n in (1, 2))
+    save_links(session, second.id, {added}, ADDED, "admin")
+    save_links(session, second.id, {hidden}, HIDDEN, "admin")
+    save_links(session, first.id, {hidden}, ADDED, "admin")  # the first day's choice stays
+    join_with_next(session, first_day(session, plan))
+    session.flush()
+    links = set(day_links(session, plan.id, None))
+    assert links == {DayLink(first.id, added, ADDED), DayLink(first.id, hidden, ADDED)}
