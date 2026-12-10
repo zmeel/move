@@ -1,0 +1,38 @@
+<h2 id="backups">Back-ups van de database</h2>
+<p class="muted">De worker maakt elke nacht om 03:30 een back-up in de back-upmap
+  (<code>MOVE_BACKUP_PATH</code>). Stond de worker op dat moment uit, dan maakt hij de back-up
+  zodra hij weer draait. Back-ups ouder dan twee dagen worden verwijderd, maar de twee nieuwste
+  blijven altijd staan.</p>
+{% if backup.too_old %}
+<p class="flash flash-error">{% if backup.backups %}De nieuwste back-up is ouder dan 36 uur
+  ({{ backup.backups[0].created_at | local_time }}). Kijk in de logboeken van de worker.{% else %}Er is
+  nog geen back-up. Kijk in de logboeken van de worker als dit zo blijft.{% endif %}</p>
+{% else %}
+<p>Laatste back-up: {{ backup.backups[0].created_at | local_time }}.</p>
+{% endif %}
+{% if backup.restore_status %}
+<p class="{% if backup.restore_status.state == 'failed' %}flash flash-error{% else %}muted{% endif %}">
+  Terugzetten van {{ backup.restore_status.backup_name }} ({{ backup.restore_status.updated_at | local_time }}):
+  {{ backup.restore_status | restore_state }} {{ backup.restore_status.message }}</p>
+{% endif %}
+{% if backup.backups %}
+<p class="muted">Terugzetten vervangt de hele database door de back-up. De worker bewaart eerst de
+  huidige database als nieuwe back-up en vervangt haar pas als het terugzetten helemaal gelukt is.
+  Synchronisatie en berekeningen wachten zolang.</p>
+<table class="plain">
+  <thead><tr><th>Gemaakt</th><th>Bestand</th><th>Grootte</th><th></th></tr></thead>
+  <tbody>
+  {% for item in backup.backups %}
+    <tr><td>{{ item.created_at | local_time }}</td><td>{{ item.name }}</td>
+      <td class="number">{{ item.size_bytes | backup_size }}</td>
+      <td><form method="post" action="/settings/backups/restore"
+            data-confirm="De hele database vervangen door de back-up van {{ item.created_at | local_time }}?"
+            onsubmit="return confirm(this.dataset.confirm)">
+        {% include "_csrf.html" %}
+        <input type="hidden" name="backup" value="{{ item.name }}">
+        <button type="submit" {% if backup.restore_busy %}disabled{% endif %}>Terugzetten</button>
+      </form></td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}

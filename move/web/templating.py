@@ -13,6 +13,7 @@ from jinja2.runtime import Context
 from move import __version__
 from move.config import get_settings
 from move.web.auth import csrf_token, pop_flashes
+from move.web.backup_view import size_text, state_label
 from move.web.formatting import (
     distance_km_text,
     duration_text,
@@ -71,6 +72,8 @@ templates.env.globals["static_url"] = static_url
 templates.env.globals["viewer_of"] = viewer_of
 templates.env.filters["local_time"] = local_time
 templates.env.filters["run_status"] = run_status_label
+templates.env.filters["backup_size"] = size_text
+templates.env.filters["restore_state"] = state_label
 templates.env.filters.update(
     duration=duration_text,
     km=distance_km_text,

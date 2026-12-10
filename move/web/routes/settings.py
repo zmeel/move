@@ -1,13 +1,16 @@
-"""Settings screen (admin only): users, zones, cycling model, sync interval, sports, activities.
+"""Settings screen (admin only): users, zones, cycling model, sync interval, sports, activities
+and the database back-ups.
 
 Changing the zone or cycling model deletes all derived values; the worker recalculates them.
 """
 
 from dataclasses import replace
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
+from move.config import get_settings
 from move.db.queries.filter_options import sport_choices
 from move.db.queries.metrics import clear_metrics
 from move.db.queries.sport_settings import (
@@ -25,6 +28,7 @@ from move.metrics.settings import (
 )
 from move.web import settings_forms
 from move.web.auth import flash, verify_csrf
+from move.web.backup_view import backup_section
 from move.web.dependencies import DatabaseSession, FormFields
 from move.web.forms import FormResult
 from move.web.templating import templates
@@ -49,6 +53,7 @@ def settings_context(session: DatabaseSession) -> dict:
         "sports": sport_settings(session),
         "activities": activity_settings(session),
         "sport_choices": sport_choices(session),
+        "backup": backup_section(get_settings().backup_dir, datetime.now(UTC)),
     }
 
 

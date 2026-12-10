@@ -21,6 +21,7 @@ from move.web.routes import (
     accounts,
     analyses,
     auth,
+    backups,
     competition,
     health,
     home,
@@ -58,6 +59,7 @@ ROUTERS = (
     settings.router,
     sql_console.router,
     settings.form_router,
+    backups.router,
     users.router,
     password.router,
 )
