@@ -7,21 +7,22 @@ PERCENT = 100.0
 
 
 def efficiency_factor(
-    outputs: Sequence[float | None], heart_rates_bpm: Sequence[float | None]
+    outputs: Sequence[float | None],
+    heart_rates_bpm: Sequence[float | None],
+    durations_s: Sequence[float],
 ) -> float | None:
-    """EF = mean output (speed in m/s or power in W) / mean heart rate, over samples with both.
+    """EF = time-weighted mean output (m/s or W) / time-weighted mean heart rate.
 
-    Source: Allen & Coggan (2019), Training and Racing with a Power Meter, 3rd ed., ch. 7.
+    Over samples with both values; each counts for its duration, and a caller gives standing
+    still a duration of 0. Source: Allen & Coggan (2019), Training and Racing with a Power
+    Meter, 3rd ed., ch. 7.
     """
-    pairs = [
-        (output, hr)
-        for output, hr in zip(outputs, heart_rates_bpm, strict=True)
-        if output is not None and hr
-    ]
-    if not pairs:
-        return None
-    mean_output = sum(output for output, _ in pairs) / len(pairs)
-    return mean_output / (sum(hr for _, hr in pairs) / len(pairs))
+    output_sum = hr_sum = 0.0
+    for output, hr, duration_s in zip(outputs, heart_rates_bpm, durations_s, strict=True):
+        if output is not None and hr and duration_s > 0:
+            output_sum += output * duration_s
+            hr_sum += hr * duration_s
+    return output_sum / hr_sum if hr_sum else None
 
 
 def half_index(durations_s: Sequence[float]) -> int:
@@ -41,14 +42,15 @@ def aerobic_decoupling_pct(
 ) -> float | None:
     """Pa:Hr = (EF first half - EF second half) / EF first half x 100; below 5 % is good.
 
-    Only for workouts over 30 minutes. Source: Friel (2016), The Triathlete's Training Bible,
+    Halves and the 30-minute minimum count the durations given, so time standing still
+    (duration 0) does not count. Source: Friel (2016), The Triathlete's Training Bible,
     4th ed.; TrainingPeaks, "Aerobic decoupling".
     """
     if sum(durations_s) <= MIN_DECOUPLING_DURATION_S:
         return None
     middle = half_index(durations_s)
-    first = efficiency_factor(outputs[:middle], heart_rates_bpm[:middle])
-    second = efficiency_factor(outputs[middle:], heart_rates_bpm[middle:])
+    first = efficiency_factor(outputs[:middle], heart_rates_bpm[:middle], durations_s[:middle])
+    second = efficiency_factor(outputs[middle:], heart_rates_bpm[middle:], durations_s[middle:])
     if not first or second is None:
         return None
     return (first - second) / first * PERCENT

@@ -6,7 +6,14 @@ from datetime import UTC, date, datetime
 import pytest
 
 from move.analysis.workout_intensity import ZoneModel
-from move.web.analyses import guideline_tab, intensity_tab, load_tab, records_tab, volume_tab
+from move.web.analyses import (
+    condition_tab,
+    guideline_tab,
+    intensity_tab,
+    load_tab,
+    records_tab,
+    volume_tab,
+)
 from move.web.analyses.counts import source_counts
 from move.web.analyses.request import parse_analysis_request
 from tests.analysis_helpers import ZONE, tab_inputs, workout
@@ -130,3 +137,13 @@ def test_records_link_to_the_workout_that_set_them() -> None:
     (sport,) = records_tab.build(tab_inputs(workouts, MARCH))["sports"]
     longest = next(row for row in sport["rows"] if row["label"] == "Langste afstand")
     assert longest["workout_id"] == 2 and longest["value"] == "8,00 km"
+
+
+def test_condition_averages_a_month_by_duration() -> None:
+    rides = [
+        workout(date(2026, 5, 2), sport_code="cycling", avg_speed_ms=5.0, duration_s=3 * 3600),
+        workout(date(2026, 5, 9), sport_code="cycling", avg_speed_ms=8.0, duration_s=3600),
+    ]
+    speed_chart = condition_tab.cycling_charts(rides)[0]
+    # (5 x 3 + 8 x 1) / 4 h = 5.75 m/s = 20.7 km/h; unweighted it would be 23.4 km/h
+    assert speed_chart["datasets"][0]["data"] == [20.7]

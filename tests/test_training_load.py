@@ -6,6 +6,7 @@ import pytest
 
 from move.analysis.three_zone import (
     HIGH_INTENSITY,
+    MIXED,
     NO_DATA,
     POLARIZED,
     PYRAMIDAL,
@@ -71,6 +72,8 @@ def test_polarization_index() -> None:
     [
         (ThreeZones(0.8, 0.05, 0.15), POLARIZED),
         (ThreeZones(0.7, 0.2, 0.1), PYRAMIDAL),
+        # Z3 > Z2, so not pyramidal; PI = log10(0.5 / 0.2 x 0.3 x 100) = log10(75) = 1.88 <= 2
+        (ThreeZones(0.5, 0.2, 0.3), MIXED),
         (ThreeZones(0.3, 0.5, 0.2), THRESHOLD),
         (ThreeZones(0.3, 0.1, 0.6), HIGH_INTENSITY),
         (None, NO_DATA),

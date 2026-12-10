@@ -16,6 +16,7 @@ SECONDS_PER_HOUR = 3600
 DISTRIBUTION_LABELS = {
     three_zone.POLARIZED: "gepolariseerd: veel laag, weinig drempel, wat hoog",
     three_zone.PYRAMIDAL: "piramidaal: vooral laag, minder drempel, het minst hoog",
+    three_zone.MIXED: "gemengd: vooral laag, meer hoog dan drempel, maar niet gepolariseerd",
     three_zone.THRESHOLD: "drempelgericht: de meeste tijd rond de drempel",
     three_zone.HIGH_INTENSITY: "vooral hoge intensiteit",
     three_zone.NO_DATA: "geen gegevens",

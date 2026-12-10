@@ -130,7 +130,7 @@ Bij **wandelen en fietsen wordt geen hartslag gemeten** (bevestigd door de gebru
 |---|---|---|
 | `heart_rate` | `hr_coverage` ≥ 0,8 | Gemeten hartslag (8.2, 8.3) |
 | `speed_model` | Geen hartslag, wel snelheid en hoogte (wandelen, fietsen) | Geschatte zuurstofopname uit snelheid en helling (8.0.1) |
-| `met_table` | Geen hartslag en geen snelheid | Vaste MET-waarde per sport uit het Compendium of Physical Activities (Ainsworth et al., 2011) |
+| `met_table` | Geen hartslag en geen snelheid | Vaste MET-waarde per sport uit het Compendium of Physical Activities (Ainsworth et al., 2011); een activiteit kan een eigen waarde hebben die voorgaat (`activity_types.default_met`, bijvoorbeeld hardlopen en zwemmen onder *Overig*) |
 
 De regel is datagedreven, niet sportgedreven: een wandeling mét hartslag gebruikt gewoon `heart_rate`. De UI toont bij elke analyse hoeveel workouts gemeten en hoeveel geschat zijn, en markeert schattingen.
 
@@ -155,7 +155,7 @@ Uit VO2 volgen:
 - Tijd per zone, per workout en per periode. Alleen voor workouts met `intensity_source = heart_rate`.
 - Voor `speed_model`-workouts: dezelfde zonegrenzen, apart getoond en gemarkeerd als schatting. Bij Karvonen toegepast op de geschatte %VO2R (≈ %HRR); bij % HRmax op de hartslag die bij de geschatte VO2 hoort (met rusthartslag via %HRR ≈ %VO2R, zonder via %HRmax = 0,64 × %VO2max + 37, Swain e.a. 1994).
 - Karvonen zonder rusthartslag in het profiel valt terug op % HRmax; de app zegt hoeveel workouts dat betreft (`workout_metrics.zone_method`).
-- Intensiteitsverdeling volgens het 3-zonemodel van Seiler (2010): laag onder ~82 % HRmax, drempel 82–87 %, hoog vanaf 87 % (`workout_metrics.seiler_zones_s`, los van de vijf zones), om te zien of de training gepolariseerd of piramidaal is.
+- Intensiteitsverdeling volgens het 3-zonemodel van Seiler (2010): laag onder ~82 % HRmax, drempel 82–87 %, hoog vanaf 87 % (`workout_metrics.seiler_zones_s`, los van de vijf zones), om te zien of de training gepolariseerd (Z1 > Z3 > Z2 en PI > 2), gemengd (Z1 > Z3 > Z2 en PI ≤ 2) of piramidaal (Z1 > Z2 ≥ Z3) is.
 
 ### 8.3 Trainingsbelasting
 - **Banister TRIMP** per workout, als som over de meetpunten:
@@ -172,14 +172,14 @@ Uit VO2 volgen:
 - Toetsing aan de Beweegrichtlijn/WHO per week: ≥ 150 min matig-intensief (of ≥ 75 min zwaar-intensief, waarbij zwaar dubbel telt) **en** ≥ 2 dagen spierversterkende activiteit.
 - Met hartslag: matig = 64–76 % HRmax, zwaar = ≥ 77 % HRmax (ACSM).
 - Met het snelheidsmodel: matig = 3,0–5,9 MET, zwaar = ≥ 6,0 MET (WHO, absolute intensiteit), per meetpunt.
-- Met de MET-tabel: de MET-waarde van de sport over de hele duur.
+- Met de MET-tabel: de MET-waarde van de activiteit of anders de sport, over de hele duur.
 
 ### 8.5 Prestatie en conditie
 - **VO2max-trend** uit de Suunto-waarden in de workoutlijst. Dit is de belangrijkste conditiemaat, omdat er bij wandelen en fietsen geen hartslag is.
 - **Wandelen**: trend van de **hellingsgecorrigeerde snelheid** (de vlakke snelheid met dezelfde VO2 volgens ACSM) en van de afstand, per maand.
 - **Fietsen**: trend van de snelheid en het geschatte vermogen (indicatief, zie 8.0.1).
 - **Spinnen**: gemiddelde hartslag en tijd per zone per sessie. Zonder vermogen is dit een indicatie van inspanning, geen conditiemaat. Leg dat uit in de UI.
-- **Efficiency factor** (snelheid of vermogen ÷ hartslag) en **aerobic decoupling** (Pa:Hr, eerste tegenover tweede helft van workouts > 30 min, < 5 % is goed) alleen voor workouts die zowel gemeten hartslag als snelheid of vermogen hebben. Bij de huidige data is dat zelden zo, maar de functies bestaan voor als dat verandert.
+- **Efficiency factor** (snelheid of vermogen ÷ hartslag, beide naar tijd gewogen en alleen tijdens bewegen) en **aerobic decoupling** (Pa:Hr, eerste tegenover tweede helft van de beweegtijd bij workouts > 30 min, < 5 % is goed) alleen voor workouts die zowel gemeten hartslag als snelheid of vermogen hebben. Bij de huidige data is dat zelden zo, maar de functies bestaan voor als dat verandert.
 - Ontwikkeling van de rusthartslag (als die in het profiel wordt bijgehouden).
 
 ### 8.6 Records

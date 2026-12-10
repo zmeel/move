@@ -25,7 +25,11 @@ class SportType(Base):
 
 
 class ActivityType(Base):
-    """A Sports Tracker activityId, with the sport the watch records in the FIT file."""
+    """A Sports Tracker activityId, with the sport the watch records in the FIT file.
+
+    `default_met` overrides the MET of the Move sport for activities that share a sport with
+    very different ones, such as running and swimming under 'other' (migration 0017).
+    """
 
     __tablename__ = "activity_types"
 
@@ -34,3 +38,4 @@ class ActivityType(Base):
     fit_sport: Mapped[str | None] = mapped_column(String(50))
     fit_sub_sport: Mapped[str | None] = mapped_column(String(50))
     sport_type_id: Mapped[int] = mapped_column(ForeignKey("sport_types.id"))
+    default_met: Mapped[float | None]

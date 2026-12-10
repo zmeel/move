@@ -13,8 +13,9 @@ from statistics import median
 DEFAULT_ZONE_LIMITS_PCT = (50.0, 60.0, 70.0, 80.0, 90.0, 100.0)
 # Zone analyses need heart rate for most of the workout (SPEC section 8.0).
 MIN_HEART_RATE_COVERAGE = 0.8
-# A sample stands for the time until the next one, at most 10 s or twice the usual interval
-# (watches that record every 30 or 60 s); a longer gap is a pause.
+# A sample stands for the time until the next one, up to 10 s or twice the usual interval
+# (watches that record every 30 or 60 s). A longer gap is a pause: the sample before it
+# counts the usual interval only, not the pause.
 MAX_SAMPLE_INTERVAL_S = 10.0
 PAUSE_FACTOR = 2.0
 PERCENT = 100.0
@@ -38,21 +39,28 @@ def zone_limits_karvonen(
     return [hr_rest_bpm + pct / PERCENT * reserve_bpm for pct in limits_pct]
 
 
+def usual_interval_s(intervals_s: Sequence[float]) -> float:
+    """The median of the positive intervals between samples; 0 without any."""
+    positive = [interval for interval in intervals_s if interval > 0]
+    return median(positive) if positive else 0.0
+
+
 def longest_sample_interval_s(intervals_s: Sequence[float]) -> float:
     """The longest gap that still counts fully: 10 s, or twice the median interval if longer."""
-    positive = [interval for interval in intervals_s if interval > 0]
-    usual_s = median(positive) if positive else 0.0
-    return max(MAX_SAMPLE_INTERVAL_S, PAUSE_FACTOR * usual_s)
+    return max(MAX_SAMPLE_INTERVAL_S, PAUSE_FACTOR * usual_interval_s(intervals_s))
 
 
 def sample_durations_s(timestamps: Sequence[datetime]) -> list[float]:
-    """Seconds each sample stands for: until the next sample, capped as above; the last gets 0."""
+    """Seconds each sample stands for: until the next sample; before a pause the usual interval.
+
+    The last sample gets 0.
+    """
     intervals_s = [
         (following - current).total_seconds()
         for current, following in zip(timestamps, timestamps[1:], strict=False)
     ]
-    cap_s = longest_sample_interval_s(intervals_s)
-    durations = [min(interval_s, cap_s) for interval_s in intervals_s]
+    cap_s, usual_s = longest_sample_interval_s(intervals_s), usual_interval_s(intervals_s)
+    durations = [interval_s if interval_s <= cap_s else usual_s for interval_s in intervals_s]
     return [*durations, 0.0] if timestamps else []
 
 

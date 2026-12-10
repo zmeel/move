@@ -27,7 +27,7 @@ from move.db.session import get_session_factory
 from move.metrics.settings import load_analysis_settings, settings_for_account
 
 # 2: Seiler zones on 82/87 % HRmax, estimated zones on the %HRmax equivalent, zone_method.
-ALGORITHM_VERSION = 3
+ALGORITHM_VERSION = 4
 BATCH_SIZE = 50
 RESULT_COLUMNS = (
     "intensity_source",
@@ -69,7 +69,9 @@ def athlete_for(workout: Workout, profile: AthleteProfile, year: int) -> Athlete
     if hr_max is None:
         return None
     vo2max = profile.vo2max or workout.vo2max
-    return Athlete(profile.sex, profile.weight_kg, hr_max.bpm, profile.hr_rest, vo2max)
+    # An estimated HRmax can still fall below the resting heart rate: then no reserve exists.
+    hr_rest = profile.hr_rest if profile.hr_rest and profile.hr_rest < hr_max.bpm else None
+    return Athlete(profile.sex, profile.weight_kg, hr_max.bpm, hr_rest, vo2max)
 
 
 def metrics_values(workout_id: int, profile_id: int, result: WorkoutMetricsResult) -> dict:
@@ -92,9 +94,8 @@ def compute_workout(
         return False
     account_settings = settings_for_account(session, settings, workout.account_id)
     sport = queries.sport_of(session, workout)
-    facts = WorkoutFacts(
-        sport.code, workout.duration_s, workout.hr_coverage or 0.0, sport.default_met
-    )
+    met = queries.activity_met(session, workout) or sport.default_met
+    facts = WorkoutFacts(sport.code, workout.duration_s, workout.hr_coverage or 0.0, met)
     series = series_from(queries.metric_samples(session, workout.id))
     result = calculate_workout_metrics(series, facts, athlete, account_settings)
     queries.save_metrics(session, metrics_values(workout.id, profile.id, result))

@@ -23,6 +23,7 @@ POLARIZED = "polarized"
 PYRAMIDAL = "pyramidal"
 THRESHOLD = "threshold"
 HIGH_INTENSITY = "high_intensity"
+MIXED = "mixed"  # mostly low, more high than threshold, but PI <= 2: not polarized
 NO_DATA = "no_data"
 
 
@@ -63,14 +64,15 @@ def polarization_index(zones: ThreeZones) -> float | None:
 
 
 def classify_distribution(zones: ThreeZones | None) -> str:
-    """polarized (Z1 > Z3 > Z2, PI > 2), pyramidal (Z1 > Z2 > Z3), threshold or high_intensity."""
+    """polarized (Z1 > Z3 > Z2, PI > 2), mixed (Z1 > Z3 > Z2, PI <= 2), pyramidal
+    (Z1 > Z2 >= Z3), threshold (Z2 largest) or high_intensity (Z3 > Z1)."""
     if zones is None:
         return NO_DATA
     if zones.threshold >= max(zones.low, zones.high):
         return THRESHOLD
     if zones.high > zones.low:
         return HIGH_INTENSITY
+    if zones.threshold >= zones.high:
+        return PYRAMIDAL
     index = polarization_index(zones)
-    if zones.high > zones.threshold and index is not None and index > POLARIZED_INDEX:
-        return POLARIZED
-    return PYRAMIDAL
+    return POLARIZED if index is not None and index > POLARIZED_INDEX else MIXED

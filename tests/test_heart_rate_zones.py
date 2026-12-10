@@ -34,17 +34,17 @@ def test_zone_index_includes_the_lower_limit(heart_rate, zone) -> None:
     assert zone_index(heart_rate, LIMITS_180) == zone
 
 
-def test_durations_run_to_the_next_sample_and_cap_pauses() -> None:
-    seconds = [0, 1, 3, 63]
+def test_durations_run_to_the_next_sample_and_skip_pauses() -> None:
+    seconds = [0, 1, 3, 63]  # intervals 1, 2, 60: median 2 s, so 60 s is a pause
     timestamps = [FIXTURE_START + timedelta(seconds=second) for second in seconds]
-    assert sample_durations_s(timestamps) == [1.0, 2.0, 10.0, 0.0]
+    assert sample_durations_s(timestamps) == [1.0, 2.0, 2.0, 0.0]
     assert sample_durations_s([]) == []
 
 
 def test_a_watch_that_records_every_minute_keeps_its_minutes() -> None:
     seconds = [0, 60, 120, 180, 600]  # median interval 60 s: gaps up to 120 s count fully
     timestamps = [FIXTURE_START + timedelta(seconds=second) for second in seconds]
-    assert sample_durations_s(timestamps) == [60.0, 60.0, 60.0, 120.0, 0.0]
+    assert sample_durations_s(timestamps) == [60.0, 60.0, 60.0, 60.0, 0.0]  # 420 s: a pause
 
 
 def test_time_in_zones_adds_durations_and_skips_missing_heart_rates() -> None:

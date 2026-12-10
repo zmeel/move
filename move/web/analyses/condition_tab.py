@@ -31,24 +31,32 @@ def vo2max_chart(workouts: list[AnalysisWorkout]) -> tuple[dict, float | None]:
 
 def per_month(
     workouts: list[AnalysisWorkout], value: Callable[[AnalysisWorkout], float | None]
-) -> dict[date, list[float]]:
-    """Known values per month."""
-    values: dict[date, list[float]] = defaultdict(list)
+) -> dict[date, list[tuple[float, float]]]:
+    """Known values per month, each with the duration of its workout as weight."""
+    values: dict[date, list[tuple[float, float]]] = defaultdict(list)
     for workout in workouts:
         number = value(workout)
         if number is not None:
-            values[workout.day.replace(day=1)].append(number)
+            values[workout.day.replace(day=1)].append((number, workout.duration_s))
     return values
 
 
-def mean_per_month(values: dict[date, list[float]]) -> dict[date, float]:
-    """Average of the values in each month."""
-    return {month: sum(numbers) / len(numbers) for month, numbers in values.items()}
+def weighted_mean(pairs: list[tuple[float, float]]) -> float:
+    """Mean of the values weighted by duration; a plain mean when no duration is known."""
+    total_s = sum(duration_s for _, duration_s in pairs)
+    if total_s <= 0:
+        return sum(number for number, _ in pairs) / len(pairs)
+    return sum(number * duration_s for number, duration_s in pairs) / total_s
 
 
-def sum_per_month(values: dict[date, list[float]]) -> dict[date, float]:
+def mean_per_month(values: dict[date, list[tuple[float, float]]]) -> dict[date, float]:
+    """Duration-weighted average of each month: a two-hour ride counts more than a short one."""
+    return {month: weighted_mean(pairs) for month, pairs in values.items()}
+
+
+def sum_per_month(values: dict[date, list[tuple[float, float]]]) -> dict[date, float]:
     """Total of the values in each month."""
-    return {month: sum(numbers) for month, numbers in values.items()}
+    return {month: sum(number for number, _ in pairs) for month, pairs in values.items()}
 
 
 def month_chart(title: str, values: dict[date, float], unit: str, color: str) -> dict:

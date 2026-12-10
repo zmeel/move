@@ -91,8 +91,9 @@ def correct_watch_clock(workout: Workout, parsed: ParsedFit) -> None:
 
 
 def profile_hr_max(context: ImportContext, workout: Workout) -> int | None:
-    """HRmax of the profile valid on the workout's date (the earliest profile for older ones)."""
-    profile = profile_for_metrics(context.session, context.account_id, workout.start_time.date())
+    """HRmax of the profile valid on the workout's local date, as the metrics use it."""
+    local_date = workout.start_time.astimezone(ZoneInfo(get_settings().display_timezone)).date()
+    profile = profile_for_metrics(context.session, context.account_id, local_date)
     return profile.hr_max if profile is not None else None
 
 

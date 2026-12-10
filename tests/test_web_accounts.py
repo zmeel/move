@@ -85,6 +85,9 @@ def test_profile_is_validated_and_hr_max_estimated_when_empty(client, session) -
     bad = {"valid_from": "2024-01-01", "sex": "male", "birth_year": "1974", "hr_max": "300"}
     response = post_form(client, f"{page}/profiles", bad, page)
     assert response.status_code == 422 and "HRmax moet tussen 100 en 230" in response.text
+    no_reserve = {**bad, "hr_max": "110", "hr_rest": "110"}
+    response = post_form(client, f"{page}/profiles", no_reserve, page)
+    assert response.status_code == 422 and "lager zijn dan HRmax" in response.text
     good = {**bad, "hr_max": "", "weight_kg": "78,5"}
     post_form(client, f"{page}/profiles", good, page)
     profile = session.scalar(select(AthleteProfile).where(AthleteProfile.account_id == account_id))

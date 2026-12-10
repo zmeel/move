@@ -71,6 +71,12 @@ def profile_for_metrics(session: Session, account_id: int, on_date: date) -> Ath
     return profile or session.scalar(profiles.order_by(AthleteProfile.valid_from).limit(1))
 
 
+def activity_met(session: Session, workout: Workout) -> float | None:
+    """The MET of the workout's Sports Tracker activity, when it has its own."""
+    activity = session.get(ActivityType, workout.activity_id)
+    return None if activity is None else activity.default_met
+
+
 def sport_of(session: Session, workout: Workout) -> SportType:
     """The Move sport of a workout, through its Sports Tracker activity."""
     query = select(SportType).join(ActivityType, ActivityType.sport_type_id == SportType.id)

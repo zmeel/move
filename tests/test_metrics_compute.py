@@ -63,7 +63,9 @@ def test_each_workout_gets_the_source_its_data_allows(session: Session, account_
     assert stored[52].intensity_source == "heart_rate" and stored[52].trimp > 0
     assert stored[52].time_in_zones_s[2] == 39  # zone 2 with Suunto HRmax 182, as on the page
     assert stored[0].intensity_source == "speed_model" and stored[0].flat_speed_ms > 1.4
-    assert stored[21].intensity_source == "met_table" and stored[21].met_minutes > 0
+    assert stored[21].intensity_source == "met_table"
+    swim_minutes = session.scalar(select(Workout.duration_s).where(Workout.activity_id == 21)) / 60
+    assert stored[21].met_minutes == pytest.approx(5.8 * swim_minutes)  # swimming laps, not 4.0
     assert {metrics.algorithm_version for metrics in stored.values()} == {compute.ALGORITHM_VERSION}
 
 

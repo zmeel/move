@@ -85,7 +85,15 @@ def parse_profile_form(form: Mapping[str, str], today: date) -> FormResult:
     add_number(result, form, "birth_year", birth_year)
     for name, rule in PROFILE_NUMBERS.items():
         add_number(result, form, name, rule)
+    check_heart_rate_reserve(result)
     return result
+
+
+def check_heart_rate_reserve(result: FormResult) -> None:
+    """The resting heart rate must lie below HRmax, or the heart rate reserve is zero or less."""
+    hr_rest, hr_max = result.values.get("hr_rest"), result.values.get("hr_max")
+    if hr_rest is not None and hr_max is not None and hr_rest >= hr_max:
+        result.errors["hr_rest"] = "De rusthartslag moet lager zijn dan HRmax."
 
 
 def clean_session_key(raw: str) -> str:

@@ -58,7 +58,10 @@ def test_active_days_and_longest_streak() -> None:
 
 
 def test_efficiency_factor_and_decoupling() -> None:
-    assert efficiency_factor([2.0, 3.0, None], [100, 150, 120]) == pytest.approx(2.5 / 125)
+    # (2 x 10 + 3 x 30) / (100 x 10 + 150 x 30) = 110 / 5500 = 0.02; no output, standing: out
+    assert efficiency_factor(
+        [2.0, 3.0, None, 0.0], [100, 150, 120, 90], [10.0, 30.0, 10.0, 0.0]
+    ) == pytest.approx(0.02)
     speeds, heart_rates = [3.0] * 40, [120] * 20 + [126] * 20
     # EF 3/120 = 0.025, then 3/126 = 0.0238: (0.025 - 0.0238) / 0.025 = 4.76 %
     assert aerobic_decoupling_pct(speeds, heart_rates, [60.0] * 40) == pytest.approx(
