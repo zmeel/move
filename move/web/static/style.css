@@ -973,6 +973,25 @@ nav.tabs a.active {
   border-style: dashed;
 }
 
+.waypoint-bulk {
+  margin-top: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: end;
+  margin-bottom: 0.5rem;
+}
+
+.waypoint-check {
+  margin-right: 0.35rem;
+}
+
+.popup-actions {
+  display: flex;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+
 @media (max-width: 50rem) {
   .map-layout.plan-layout {
     grid-template-columns: 1fr;

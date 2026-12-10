@@ -1,5 +1,6 @@
 // Planning page: the route of every day and the waypoints on a map. A click on the map
 // chooses the place of a new waypoint; the lists in the sidebar zoom to a day or waypoint.
+// A click on a route itself is handled in plan_actions.js.
 // Needs common.js (fetchJson, addOpenStreetMapTiles).
 "use strict";
 
@@ -11,7 +12,7 @@ const PLAN_ROUTE_OPACITY = 0.85;
 const PLAN_COORDINATE_DECIMALS = 6; // about 10 cm
 const WAYPOINT_ZOOM = 15;
 const ICON_SIZE_PX = 28;
-const planView = { map: null, dayLines: new Map(), markers: new Map(), newMarker: null };
+const planView = { planId: null, map: null, dayLines: new Map(), markers: new Map(), newMarker: null };
 
 function symbolIcon(symbol, extraClass = "") {
   const icon = document.createElement("span");
@@ -45,6 +46,7 @@ function drawDays(days) {
     line.bindPopup(popupContent([["strong", `${day.number}. ${day.name}`], ["div", day.distance]]));
     line.addTo(planView.map);
     planView.dayLines.set(String(day.id), line);
+    addRouteActions(day);
   }
 }
 
@@ -126,12 +128,13 @@ function initPlanMap() {
   if (!element) {
     return;
   }
+  planView.planId = element.dataset.planId;
   planView.map = L.map(element).setView(PLAN_DEFAULT_CENTER, PLAN_DEFAULT_ZOOM);
   addOpenStreetMapTiles(planView.map);
   planView.map.on("click", chooseWaypointPlace);
   connectListLinks();
   restoreChosenPlace();
-  loadPlan(element.dataset.planId).catch((error) => {
+  loadPlan(planView.planId).catch((error) => {
     console.error(error);
     document.getElementById("waypoint-hint").textContent = "De kaart kon niet laden.";
   });

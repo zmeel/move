@@ -1,0 +1,83 @@
+"""Split a day of a plan where someone clicked on its route, or join it with the next day.
+
+Each part gets its own distance and, when the route has real elevations, its own climbing.
+"""
+
+from sqlalchemy.orm import Session
+
+from move.analysis.elevation import elevation_change
+from move.db.models import PlanDay
+from move.db.queries.plan_day_edits import (
+    days_in_order,
+    joined_route,
+    locate_on_route,
+    make_room_after,
+    next_day,
+    route_elevations,
+    route_part,
+)
+from move.planning.part_names import as_part, renumbered
+
+MIN_PART_M = 100.0
+MAX_CLICK_DISTANCE_M = 500.0
+
+
+class DayEditError(ValueError):
+    """The split or join is not possible; the message says why, in Dutch."""
+
+
+def update_climbing(session: Session, day: PlanDay) -> None:
+    """Calculate ascent and descent again from the route's elevations, if it has them."""
+    session.flush()
+    change = elevation_change(route_elevations(session, day.id)) if day.has_elevation else None
+    day.ascent_m = change.ascent_m if change else None
+    day.descent_m = change.descent_m if change else None
+
+
+def renumber_parts(session: Session, plan_id: int) -> None:
+    """Number the parts of split routes again, in the order of the days."""
+    days = days_in_order(session, plan_id)
+    for day, name in zip(days, renumbered([day.name for day in days]), strict=True):
+        day.name = name
+
+
+def split_fraction(session: Session, day: PlanDay, lat: float, lon: float) -> float:
+    """Where along the route to split; refuses clicks far from it or near either end."""
+    position = locate_on_route(session, day.id, lat, lon)
+    if position.distance_from_route_m > MAX_CLICK_DISTANCE_M:
+        raise DayEditError("Klik op de route om hem te splitsen.")
+    first_part_m = position.fraction * position.route_length_m
+    if min(first_part_m, position.route_length_m - first_part_m) < MIN_PART_M:
+        raise DayEditError("Splits minstens 100 m van het begin of het eind van de route.")
+    return position.fraction
+
+
+def split_day(session: Session, day: PlanDay, lat: float, lon: float) -> PlanDay:
+    """Cut the day in two at the clicked point; the second part becomes the next day."""
+    fraction = split_fraction(session, day, lat, lon)
+    first_route = route_part(session, day.id, 0.0, fraction)
+    second_route = route_part(session, day.id, fraction, 1.0)
+    make_room_after(session, day)
+    second = PlanDay(plan_id=day.plan_id, position=day.position + 1, name=as_part(day.name))
+    second.source_file, second.has_elevation = day.source_file, day.has_elevation
+    second.route, day.route, day.name = second_route, first_route, as_part(day.name)
+    session.add(second)
+    for part in (day, second):
+        update_climbing(session, part)
+    renumber_parts(session, day.plan_id)
+    return second
+
+
+def join_with_next(session: Session, day: PlanDay) -> None:
+    """Glue the next day to the end of this one and remove it."""
+    second = next_day(session, day)
+    if second is None:
+        raise DayEditError("Dit is de laatste dag: er is niets om mee samen te voegen.")
+    climbs = (day.ascent_m, second.ascent_m, day.descent_m, second.descent_m)
+    day.route = joined_route(session, day.id, second.id)
+    day.has_elevation = day.has_elevation and second.has_elevation
+    session.delete(second)
+    update_climbing(session, day)
+    if not day.has_elevation and None not in climbs:  # older days: add up what is known
+        day.ascent_m, day.descent_m = climbs[0] + climbs[1], climbs[2] + climbs[3]
+    renumber_parts(session, day.plan_id)

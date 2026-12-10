@@ -2,6 +2,7 @@
   <h2>Dagen</h2>
   {% if days %}
   <p>{{ days | length }} {{ 'dag' if days | length == 1 else 'dagen' }} · {{ total_distance }} · {{ total_ascent }} klimmen</p>
+  <p class="muted">Klik op een route op de kaart om hem daar te splitsen.</p>
   <ol class="plan-days">
     {% for view in days %}
     <li>
@@ -20,6 +21,13 @@
           <button type="submit" name="direction" value="up" {% if loop.first %}disabled{% endif %}>Eerder</button>
           <button type="submit" name="direction" value="down" {% if loop.last %}disabled{% endif %}>Later</button>
         </form>
+        {% if not loop.last %}
+        <form method="post" action="/plans/{{ plan.id }}/days/{{ view.day.id }}/join" class="inline-form"
+              data-confirm="{{ view.day.name }} en {{ loop.nextitem.day.name }} samenvoegen?" onsubmit="return confirm(this.dataset.confirm)">
+          {% include "_csrf.html" %}
+          <button type="submit">Samenvoegen met volgende</button>
+        </form>
+        {% endif %}
         <form method="post" action="/plans/{{ plan.id }}/days/{{ view.day.id }}/delete" class="inline-form"
               data-confirm="{{ view.day.name }} verwijderen?" onsubmit="return confirm(this.dataset.confirm)">
           {% include "_csrf.html" %}

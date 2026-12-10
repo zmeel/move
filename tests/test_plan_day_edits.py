@@ -1,0 +1,80 @@
+"""Splitting a day where its route was clicked and joining it with the next one, in PostGIS."""
+
+import pytest
+from sqlalchemy.orm import Session
+
+from move.db.models import Plan
+from move.db.queries.plan_days import day_rows, plan_day
+from move.db.queries.plan_waypoints import add_waypoint, delete_waypoints, waypoint_rows
+from move.db.queries.plans import create_plan
+from move.planning.day_edits import DayEditError, join_with_next, split_day
+from move.planning.import_gpx import import_files
+from tests.gpx_helpers import TWO_DAYS
+
+pytestmark = pytest.mark.integration
+MIDDLE_OF_DAY_ONE = (50.0, 4.01)  # the second of its three points, at 20 m
+
+
+def two_day_plan(session: Session) -> Plan:
+    """A plan with 'Dag 1' (10 -> 20 -> 12 m, about 1431 m long) and 'Dag 2'."""
+    plan = create_plan(session, "Splitsen", None)
+    import_files(session, plan.id, [("reis.gpx", TWO_DAYS)], "admin")
+    return plan
+
+
+def first_day(session: Session, plan: Plan):
+    """The PlanDay in first position."""
+    return plan_day(session, plan.id, day_rows(session, plan.id)[0].id)
+
+
+def test_split_gives_each_part_its_own_distance_and_climbing(session: Session) -> None:
+    plan = two_day_plan(session)
+    split_day(session, first_day(session, plan), *MIDDLE_OF_DAY_ONE)
+    first, second, third = day_rows(session, plan.id)
+    assert [first.name, second.name, third.name] == ["Dag 1 (deel 1)", "Dag 1 (deel 2)", "Dag 2"]
+    # Half of 0.02 degree of longitude at 50 degrees north: about 716 m each.
+    assert first.distance_m == pytest.approx(716, abs=3)
+    assert second.distance_m == pytest.approx(716, abs=3)
+    assert (first.ascent_m, first.descent_m) == (10.0, 0.0)  # 10 -> 20 m
+    assert (second.ascent_m, second.descent_m) == (0.0, 8.0)  # 20 -> 12 m
+
+
+def test_joining_the_parts_gives_back_the_original_day(session: Session) -> None:
+    plan = two_day_plan(session)
+    split_day(session, first_day(session, plan), *MIDDLE_OF_DAY_ONE)
+    join_with_next(session, first_day(session, plan))
+    first, second = day_rows(session, plan.id)
+    assert (first.name, second.name) == ("Dag 1", "Dag 2")
+    assert first.distance_m == pytest.approx(1431, abs=5)
+    assert (first.ascent_m, first.descent_m) == (10.0, 8.0)
+
+
+def test_split_refuses_clicks_beside_the_route_or_at_its_ends(session: Session) -> None:
+    plan = two_day_plan(session)
+    day = first_day(session, plan)
+    with pytest.raises(DayEditError, match="Klik op de route"):
+        split_day(session, day, 50.1, 4.01)  # about 11 km north of it
+    with pytest.raises(DayEditError, match="100 m"):
+        split_day(session, day, 50.0, 4.0005)  # about 36 m after the start
+    last = plan_day(session, plan.id, day_rows(session, plan.id)[-1].id)
+    with pytest.raises(DayEditError, match="laatste dag"):
+        join_with_next(session, last)
+
+
+def test_join_without_elevations_adds_up_the_known_climbing(session: Session) -> None:
+    plan = two_day_plan(session)
+    first = first_day(session, plan)
+    first.has_elevation = False  # a day imported before elevations were kept per point
+    join_with_next(session, first)
+    assert (first.ascent_m, first.descent_m) == (10.0 + 18.0, 8.0 + 0.0)
+    assert not first.has_elevation
+
+
+def test_selected_waypoints_are_deleted_only_from_their_own_plan(session: Session) -> None:
+    plan, other = two_day_plan(session), create_plan(session, "Ander", None)
+    values = {"category": "water", "name": "Kraan", "note": "", "lat": 50.0, "lon": 4.0}
+    elsewhere = add_waypoint(session, other.id, values, "admin")
+    own = [point.id for point in waypoint_rows(session, plan.id)]
+    assert delete_waypoints(session, plan.id, {*own, elsewhere.id}) == 1
+    assert waypoint_rows(session, plan.id) == []
+    assert len(waypoint_rows(session, other.id)) == 1

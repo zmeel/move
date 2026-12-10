@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 from geoalchemy2 import Geography
 from geoalchemy2.elements import WKTElement
-from sqlalchemy import cast, func, select
+from sqlalchemy import cast, delete, func, select
 from sqlalchemy.orm import Session
 
 from move.db.models import PlanWaypoint
@@ -76,3 +76,11 @@ def has_waypoint_near(session: Session, plan_id: int, name: str, lat: float, lon
         PlanWaypoint.plan_id == plan_id, PlanWaypoint.name == name, near
     )
     return session.scalar(query.limit(1)) is not None
+
+
+def delete_waypoints(session: Session, plan_id: int, waypoint_ids: set[int]) -> int:
+    """Delete these waypoints of the plan (ids of other plans are ignored); return how many."""
+    statement = delete(PlanWaypoint).where(
+        PlanWaypoint.plan_id == plan_id, PlanWaypoint.id.in_(sorted(waypoint_ids))
+    )
+    return session.execute(statement).rowcount

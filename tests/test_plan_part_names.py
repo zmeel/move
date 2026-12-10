@@ -1,0 +1,26 @@
+"""Names of the parts of split routes, and elevations filled in where a GPX lacks them."""
+
+from move.planning.part_names import as_part, base_name, renumbered
+from move.planning.route_points import filled_elevations
+
+
+def test_parts_of_a_route_are_numbered_in_order() -> None:
+    names = [as_part("Ardèche"), as_part("Ardèche"), "Dag 2"]
+    assert renumbered(names) == ["Ardèche (deel 1)", "Ardèche (deel 2)", "Dag 2"]
+    assert renumbered(["A (deel 1)", "B", "A (deel 3)"]) == ["A (deel 1)", "B", "A (deel 2)"]
+
+
+def test_a_route_with_one_part_left_gets_its_name_back() -> None:
+    assert renumbered(["A (deel 1)", "B (deel 2)", "B (deel 3)"]) == [
+        "A",
+        "B (deel 1)",
+        "B (deel 2)",
+    ]
+    assert base_name("Lus (deel 2)") == "Lus"
+    assert base_name("Deel 2") == "Deel 2"
+
+
+def test_missing_elevations_take_the_nearest_earlier_value() -> None:
+    assert filled_elevations([None, 10.0, None, 14.0, None]) == [10.0, 10.0, 10.0, 14.0, 14.0]
+    assert filled_elevations([None, None]) is None
+    assert filled_elevations([]) is None

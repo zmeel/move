@@ -13,6 +13,7 @@ MAX_NOTES_LENGTH = 50_000
 MAX_LATITUDE = 90.0
 MAX_LONGITUDE = 180.0
 MEMBER_PREFIX = "member_"
+WAYPOINT_PREFIX = "waypoint_"
 
 
 def parse_name(form: Mapping[str, str], max_length: int, label: str = "Naam") -> FormResult:
@@ -59,14 +60,26 @@ def parse_waypoint_form(form: Mapping[str, str], is_new: bool) -> FormResult:
     return result
 
 
+def ticked_ids(form: Mapping[str, str], prefix: str) -> set[int]:
+    """The ids of the ticked boxes named '<prefix><id>'."""
+    ids = set()
+    for name in form:
+        suffix = name.removeprefix(prefix)
+        if name.startswith(prefix) and suffix.isdigit():
+            ids.add(int(suffix))
+    return ids
+
+
 def parse_sharing(form: Mapping[str, str], user_ids: set[int]) -> tuple[set[int], bool]:
     """The ticked users (only existing ones) and whether the admin was ticked."""
-    ticked = set()
-    for name in form:
-        suffix = name.removeprefix(MEMBER_PREFIX)
-        if name.startswith(MEMBER_PREFIX) and suffix.isdigit() and int(suffix) in user_ids:
-            ticked.add(int(suffix))
-    return ticked, "admin" in form
+    return ticked_ids(form, MEMBER_PREFIX) & user_ids, "admin" in form
+
+
+def parse_point(form: Mapping[str, str]) -> tuple[float, float] | None:
+    """(lat, lon) of a place clicked on the map, or None if either is missing or invalid."""
+    lat = parse_coordinate(form.get("lat", ""), MAX_LATITUDE)
+    lon = parse_coordinate(form.get("lon", ""), MAX_LONGITUDE)
+    return None if lat is None or lon is None else (lat, lon)
 
 
 def parse_notes_form(form: Mapping[str, str]) -> FormResult:

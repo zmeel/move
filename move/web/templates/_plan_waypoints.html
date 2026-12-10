@@ -22,9 +22,25 @@
     <button type="submit">Waypoint toevoegen</button>
   </form>
   {% if waypoints %}
+  {% set present = waypoints | map(attribute='category') | list %}
+  <form method="post" action="/plans/{{ plan.id }}/waypoint-selection/delete" id="waypoint-bulk" class="waypoint-bulk">
+    {% include "_csrf.html" %}
+    <label>Selecteren
+      <select id="waypoint-select">
+        <option value="">Kies…</option>
+        <option value="all">Alle waypoints</option>
+        <option value="none">Niets</option>
+        {% for code, label in categories if code in present %}
+        <option value="{{ code }}">{{ category_symbols[code] }} Alle van soort {{ label | lower }}</option>
+        {% endfor %}
+      </select></label>
+    <button type="submit" class="danger">Geselecteerde verwijderen (<span id="waypoint-bulk-count">0</span>)</button>
+  </form>
   <ul class="plan-waypoints">
     {% for point in waypoints %}
     <li>
+      <input type="checkbox" form="waypoint-bulk" name="waypoint_{{ point.id }}" class="waypoint-check"
+             data-category="{{ point.category }}" aria-label="{{ point.name }} selecteren">
       <button type="button" class="link waypoint-link" data-waypoint-id="{{ point.id }}">
         {{- category_symbols[point.category] }} {{ point.name -}}</button>
       <span class="muted">{{ category_labels[point.category] }}</span>
