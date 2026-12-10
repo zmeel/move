@@ -65,7 +65,7 @@ def ticked_ids(form: Mapping[str, str], prefix: str) -> set[int]:
     ids = set()
     for name in form:
         suffix = name.removeprefix(prefix)
-        if name.startswith(prefix) and suffix.isdigit():
+        if name.startswith(prefix) and suffix.isdecimal():
             ids.add(int(suffix))
     return ids
 
@@ -87,7 +87,7 @@ def parse_notes_form(form: Mapping[str, str]) -> FormResult:
     text = form.get("notes", "").replace("\r\n", "\n")
     version = form.get("notes_version", "")
     result = FormResult(
-        values={"text": text, "read_version": int(version) if version.isdigit() else -1}
+        values={"text": text, "read_version": int(version) if version.isdecimal() else -1}
     )
     if len(text) > MAX_NOTES_LENGTH:
         result.errors["notes"] = f"De notities mogen hoogstens {MAX_NOTES_LENGTH} tekens zijn."

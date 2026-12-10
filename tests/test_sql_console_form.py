@@ -22,3 +22,15 @@ def test_an_empty_field_or_a_second_statement_is_refused() -> None:
 def test_transaction_control_and_connection_settings_are_refused() -> None:
     for statement in ("COMMIT", "rollback", "BEGIN", "SET statement_timeout = 0", "RESET ALL"):
         assert "regelt Move zelf" in parse_sql_form({"sql": statement}).errors["sql"]
+
+
+def test_comments_before_the_command_do_not_hide_it() -> None:
+    hidden = (
+        "-- even\nCOMMIT",
+        "/* a /* nested */ comment */ SET role = x",
+        "/**/begin",
+        "COMMIT/**/",
+    )
+    for statement in hidden:
+        assert "regelt Move zelf" in parse_sql_form({"sql": statement}).errors["sql"]
+    assert parse_sql_form({"sql": "-- telling\nSELECT 1"}).errors == {}

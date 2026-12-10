@@ -81,6 +81,7 @@ def test_separate_files_are_added_in_natural_order_and_bad_ones_reported(session
     assert [day.name for day in day_rows(session, plan.id)] == ["Dag 1", "Dag 2", "Tien"]
     assert result.errors == ["kapot.gpx: Dit is geen geldig GPX-bestand."]
     assert natural_key("dag 2") < natural_key("dag 10")
+    assert sorted(["dag².gpx", "dag 1.gpx"], key=natural_key) == ["dag 1.gpx", "dag².gpx"]
 
 
 def test_same_waypoint_is_not_added_twice_and_days_can_be_reordered(session) -> None:

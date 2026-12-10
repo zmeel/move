@@ -35,7 +35,7 @@ class ImportResult:
 def natural_key(file_name: str) -> list[object]:
     """Sort key that compares numbers by value: 'dag 2' < 'dag 10'."""
     parts = DIGITS.split(file_name.lower())
-    return [int(part) if part.isdigit() else part for part in parts]
+    return [int(part) if part.isdecimal() else part for part in parts]
 
 
 def new_day(track: GpxTrack, file_name: str) -> NewDay:

@@ -23,6 +23,7 @@ from move.web.routes import (
     account_actions,
     accounts,
     analyses,
+    api_docs,
     auth,
     backups,
     competition,
@@ -39,6 +40,7 @@ from move.web.routes import (
     users,
     workouts,
 )
+from move.web.security_headers import SecurityHeadersMiddleware
 from move.web.static_files import RevalidatedStaticFiles
 from move.web.templating import STATIC_DIR
 from move.web.viewer import PasswordChangeRequiredError
@@ -49,6 +51,7 @@ HTTP_FORBIDDEN = 403
 API_PREFIX = "/api/"
 ROUTERS = (
     health.router,
+    api_docs.router,
     auth.router,
     home.router,
     accounts.router,
@@ -94,10 +97,8 @@ def redirect_to_password(request: Request, _error: Exception) -> Response:
     return RedirectResponse("/password", status_code=HTTP_SEE_OTHER)
 
 
-def create_app() -> FastAPI:
-    """Build the Move web application with its session cookie and all routes."""
-    logging.basicConfig(level=get_settings().log_level)
-    app = FastAPI(title="Move", version=__version__)
+def add_middleware(app: FastAPI) -> None:
+    """Signed session cookie, a limit on request bodies and security headers."""
     app.add_middleware(
         SessionMiddleware,
         secret_key=session_secret(),
@@ -107,6 +108,16 @@ def create_app() -> FastAPI:
         https_only=get_settings().secure_cookies,
     )
     app.add_middleware(BodySizeLimitMiddleware)
+    app.add_middleware(SecurityHeadersMiddleware)
+
+
+def create_app() -> FastAPI:
+    """Build the Move web application with its session cookie and all routes."""
+    logging.basicConfig(level=get_settings().log_level)
+    app = FastAPI(
+        title="Move", version=__version__, docs_url=None, redoc_url=None, openapi_url=None
+    )
+    add_middleware(app)
     app.add_exception_handler(LoginRequiredError, redirect_to_login)
     app.add_exception_handler(PasswordChangeRequiredError, redirect_to_password)
     app.mount("/static", RevalidatedStaticFiles(directory=STATIC_DIR), name="static")

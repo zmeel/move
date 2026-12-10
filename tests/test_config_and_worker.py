@@ -4,10 +4,11 @@ import logging
 
 import pytest
 import respx
+from pydantic import ValidationError
 from sqlalchemy import Engine, select
 from sqlalchemy.orm import sessionmaker
 
-from move.config import Settings
+from move.config import MAX_USERNAME_LENGTH, Settings
 from move.db.models import Account, SyncRun
 from move.db.queries.accounts import create_account
 from move.db.queries.sync_runs import start_run
@@ -30,6 +31,14 @@ def test_settings_are_read_from_environment(monkeypatch: pytest.MonkeyPatch) -> 
     settings = Settings(_env_file=None)
     assert settings.sync_interval_minutes == 30
     assert "not-a-real-key" not in repr(settings)
+
+
+def test_an_admin_name_longer_than_a_username_column_is_refused(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("MOVE_ADMIN_USERNAME", "b" * (MAX_USERNAME_LENGTH + 1))
+    with pytest.raises(ValidationError, match="admin_username"):
+        Settings(_env_file=None)
 
 
 def test_settings_have_safe_defaults(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -2,10 +2,10 @@
 
 from collections.abc import Mapping
 
+from move.config import MAX_USERNAME_LENGTH
 from move.web.forms import FormResult
 
 MIN_PASSWORD_LENGTH = 10
-MAX_USERNAME_LENGTH = 50
 SEE_ALL_PREFIX = "see_all_"  # checkbox see_all_<user id> on the settings page
 USERNAME_RULE = "Een gebruikersnaam mag geen onzichtbare tekens bevatten, zoals een tab."
 
@@ -63,6 +63,6 @@ def users_who_see_all(form: Mapping[str, str]) -> set[int]:
     user_ids = set()
     for name in form:
         suffix = name.removeprefix(SEE_ALL_PREFIX)
-        if name.startswith(SEE_ALL_PREFIX) and suffix.isdigit():
+        if name.startswith(SEE_ALL_PREFIX) and suffix.isdecimal():
             user_ids.add(int(suffix))
     return user_ids

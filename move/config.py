@@ -3,12 +3,14 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEFAULT_DATABASE_URL = "postgresql+psycopg://move:move@db:5432/move"
 DEFAULT_SYNC_INTERVAL_MINUTES = 360
 DEFAULT_REQUESTS_PER_SECOND = 1.0
+# users.username, plans.notes_updated_by and plan_waypoints.created_by are String(50)
+MAX_USERNAME_LENGTH = 50
 
 
 class Settings(BaseSettings):
@@ -21,7 +23,7 @@ class Settings(BaseSettings):
 
     database_url: str = DEFAULT_DATABASE_URL
     encryption_key: SecretStr | None = None
-    admin_username: str = "admin"
+    admin_username: str = Field("admin", min_length=1, max_length=MAX_USERNAME_LENGTH)
     admin_password_hash: SecretStr | None = None
     secure_cookies: bool = False  # true when Move is only reached over HTTPS
     rawdata_dir: Path = Path("/data/rawdata")

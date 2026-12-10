@@ -16,7 +16,7 @@ FILTER_PARAMETERS = ("account", "sport", "from", "to", "sort", "order", "page")
 
 def positive_int_or_none(text: str | None) -> int | None:
     """Return a positive whole number from text, or None."""
-    return int(text) if text and text.isdigit() and int(text) > 0 else None
+    return int(text) if text and text.isdecimal() and int(text) > 0 else None
 
 
 def date_or_none(text: str | None) -> date | None:

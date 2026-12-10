@@ -80,6 +80,6 @@ def activity_mapping(form: Mapping[str, str]) -> dict[int, str]:
     mapping = {}
     for name, sport_code in form.items():
         suffix = name.removeprefix(ACTIVITY_PREFIX)
-        if name.startswith(ACTIVITY_PREFIX) and suffix.isdigit():
+        if name.startswith(ACTIVITY_PREFIX) and suffix.isdecimal():
             mapping[int(suffix)] = sport_code
     return mapping

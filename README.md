@@ -73,7 +73,7 @@ Ontbreekt na het bijwerken een verplichte instelling in `.env`, dan toont de inl
 | `POSTGRES_MAJOR` | `16` | Hoofdversie van PostgreSQL. `pg_dump` in het Move-image heeft dezelfde versie; verander hem alleen samen met het database-image. |
 | `MOVE_PORT` | `8000` | Poort waarop Move bereikbaar is. |
 | `MOVE_ENCRYPTION_KEY` | (verplicht) | Zie [Beveiliging](#beveiliging). |
-| `MOVE_ADMIN_USERNAME` | `admin` | Gebruikersnaam om in te loggen. |
+| `MOVE_ADMIN_USERNAME` | `admin` | Gebruikersnaam om in te loggen (hoogstens 50 tekens). |
 | `MOVE_ADMIN_PASSWORD_HASH` | (verplicht) | Zie [Beveiliging](#beveiliging). |
 | `MOVE_SECURE_COOKIES` | `false` | `true` als Move alleen via HTTPS bereikbaar is: de browser stuurt het inlogcookie dan nooit over gewoon HTTP. |
 | `MOVE_SYNC_INTERVAL_MINUTES` | `360` | Hoe vaak de worker elk account synchroniseert. Het interval bij *Instellingen* gaat hiervoor. |

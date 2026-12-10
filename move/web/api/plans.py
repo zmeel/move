@@ -51,7 +51,7 @@ def day_features(session: DatabaseSession, plan_id: int) -> list[dict]:
 def workout_ids_from(text: str) -> set[int]:
     """'12,15' as {12, 15}; anything that is not a number is left out."""
     parts = [part.strip() for part in text.split(",")[:MAX_RIDDEN_IDS]]
-    return {int(part) for part in parts if part.isdigit()}
+    return {int(part) for part in parts if part.isdecimal()}
 
 
 def ridden_features(session: DatabaseSession, ridden: str, viewer: Viewer) -> list[dict]:

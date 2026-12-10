@@ -28,6 +28,10 @@ def test_invalid_values_fall_back_to_defaults() -> None:
     )
 
 
+def test_superscript_digits_are_not_a_page_number() -> None:
+    assert parse_workout_filter({"page": "²", "account": "³"}, AMSTERDAM, None).page == 1
+
+
 def test_links_keep_the_filters() -> None:
     parameters = {"sport": "walking", "page": "3"}
     assert list_url(parameters, page=4) == "/workouts?sport=walking&page=4"

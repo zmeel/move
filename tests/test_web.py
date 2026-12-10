@@ -150,3 +150,22 @@ def test_pages_show_the_logo_and_link_the_favicons() -> None:
 def test_logo_files_are_served_as_images(path: str, media_type: str) -> None:
     response = client_for().get(f"/static/{path}")
     assert response.status_code == 200 and response.headers["content-type"] == media_type
+
+
+@pytest.mark.usefixtures("configured")
+def test_api_documentation_needs_a_login(session: Session) -> None:
+    anonymous = client_for()
+    assert anonymous.get("/docs", follow_redirects=False).status_code == 303
+    assert anonymous.get("/openapi.json", follow_redirects=False).status_code == 303
+    assert anonymous.get("/redoc").status_code == 404
+    client = client_for(session)
+    log_in(client)
+    assert "/api/workouts" in client.get("/openapi.json").json()["paths"]
+    assert "swagger" in client.get("/docs").text.lower()
+
+
+@pytest.mark.usefixtures("configured")
+def test_pages_may_not_be_shown_in_a_frame_of_another_site() -> None:
+    response = client_for().get("/login")
+    assert response.headers["x-frame-options"] == "DENY"
+    assert response.headers["x-content-type-options"] == "nosniff"

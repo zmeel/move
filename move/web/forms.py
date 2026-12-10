@@ -101,7 +101,7 @@ def parse_owner(form: Mapping[str, str], owner_ids: set[int]) -> tuple[int | Non
     owner = form.get("owner", "")
     if not owner:
         return None, None
-    if owner.isdigit() and int(owner) in owner_ids:
+    if owner.isdecimal() and int(owner) in owner_ids:
         return int(owner), None
     return None, "Kies een bestaande gebruiker."
 
