@@ -4,6 +4,7 @@
 const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 const TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-bijdragers';
 const TILE_MAX_ZOOM = 19;
+const TILE_REFERRER_POLICY = "strict-origin-when-cross-origin";
 
 async function fetchJson(url) {
   const response = await fetch(url, { credentials: "same-origin" });
@@ -14,7 +15,9 @@ async function fetchJson(url) {
 }
 
 function addOpenStreetMapTiles(map) {
-  return L.tileLayer(TILE_URL, { maxZoom: TILE_MAX_ZOOM, attribution: TILE_ATTRIBUTION }).addTo(map);
+  // The tile usage policy requires a Referer; send the origin, whatever the page's policy.
+  const options = { maxZoom: TILE_MAX_ZOOM, attribution: TILE_ATTRIBUTION, referrerPolicy: TILE_REFERRER_POLICY };
+  return L.tileLayer(TILE_URL, options).addTo(map);
 }
 
 // Leaflet puts a string tooltip or popup into the page as HTML. Text typed by people (names

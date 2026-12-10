@@ -169,3 +169,5 @@ def test_pages_may_not_be_shown_in_a_frame_of_another_site() -> None:
     response = client_for().get("/login")
     assert response.headers["x-frame-options"] == "DENY"
     assert response.headers["x-content-type-options"] == "nosniff"
+    # Not 'same-origin': OpenStreetMap refuses tile requests without a Referer (403).
+    assert response.headers["referrer-policy"] == "strict-origin-when-cross-origin"

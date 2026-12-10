@@ -2,6 +2,8 @@
 
 X-Frame-Options stops another site from showing Move in a frame and tricking a logged-in user
 into clicking (clickjacking); nosniff stops a browser from running a file as a script.
+The referrer policy keeps paths (with workout and plan ids) within Move, but still sends the
+origin to other sites: the OpenStreetMap tile servers refuse requests without a Referer.
 """
 
 from starlette.datastructures import MutableHeaders
@@ -10,7 +12,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 SECURITY_HEADERS = {
     "X-Frame-Options": "DENY",
     "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "same-origin",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
 }
 
 
