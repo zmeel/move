@@ -5,9 +5,11 @@ from move.planning.day_workouts import (
     HIDDEN,
     DayLink,
     DayWorkout,
+    LinkOnParts,
     candidates,
     day_workouts,
     hidden_by_day,
+    parts_for_link,
 )
 from move.planning.ridden import RouteOverlap
 
@@ -46,3 +48,22 @@ def test_candidates_leave_out_ridden_and_linked_workouts_and_sort_by_part_on_rou
     offered = candidates(nearby, linked_ids={15})
     assert [item.workout_id for item in offered] == [14, 12, 13]
     assert [item.workout_id for item in candidates(nearby, set(), limit=1)] == [15]
+
+
+def on_parts(kind: str, samples: tuple[int, int], distances_m=(0.0, 0.0)) -> LinkOnParts:
+    """A choice measured on both parts of a split day."""
+    return LinkOnParts(1, kind, *samples, *distances_m)
+
+
+def test_an_added_workout_goes_to_the_part_it_rode_most_else_the_nearer_one() -> None:
+    assert parts_for_link(on_parts(ADDED, (3, 40))) == (False, True)
+    assert parts_for_link(on_parts(ADDED, (40, 3))) == (True, False)
+    assert parts_for_link(on_parts(ADDED, (0, 0), (900.0, 200.0))) == (False, True)
+    assert parts_for_link(on_parts(ADDED, (0, 0), (200.0, 200.0))) == (True, False)
+
+
+def test_a_hidden_workout_stays_hidden_on_every_part_it_rode() -> None:
+    assert parts_for_link(on_parts(HIDDEN, (10, 30))) == (True, True)
+    assert parts_for_link(on_parts(HIDDEN, (0, 30))) == (False, True)
+    assert parts_for_link(on_parts(HIDDEN, (30, 0))) == (True, False)
+    assert parts_for_link(on_parts(HIDDEN, (0, 0))) == (True, False)

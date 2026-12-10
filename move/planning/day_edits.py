@@ -17,6 +17,7 @@ from move.db.queries.plan_day_edits import (
     route_part,
 )
 from move.db.queries.plan_day_workouts import move_links
+from move.db.queries.plan_link_parts import split_links
 from move.planning.part_names import as_part, renumbered
 
 MIN_PART_M = 100.0
@@ -66,6 +67,7 @@ def split_day(session: Session, day: PlanDay, lat: float, lon: float) -> PlanDay
     session.add(second)
     for part in (day, second):
         update_climbing(session, part)
+    split_links(session, day.id, second.id)
     renumber_parts(session, day.plan_id)
     return second
 

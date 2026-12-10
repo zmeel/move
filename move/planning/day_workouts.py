@@ -70,3 +70,35 @@ def candidates(
     ]
     offered.sort(key=lambda overlap: overlap.on_route_m, reverse=True)
     return offered[:limit]
+
+
+@dataclass(frozen=True)
+class LinkOnParts:
+    """A choice for a day that is being split, measured against both parts of the route.
+
+    on_first and on_second count the workout's samples within RIDDEN_BUFFER_M of each part;
+    the distances (m) decide for a workout that never came that close to either part.
+    """
+
+    workout_id: int
+    kind: str
+    on_first: int
+    on_second: int
+    first_distance_m: float
+    second_distance_m: float
+
+
+def parts_for_link(link: LinkOnParts) -> tuple[bool, bool]:
+    """(stays on the first part, goes to the second part) for a choice of a split day.
+
+    An added workout goes to the part it rode most, else to the nearer one; ties stay first.
+    A hidden workout stays hidden on every part it rode, so it shows up on neither.
+    """
+    if link.kind == HIDDEN:
+        on_second = link.on_second > 0
+        return link.on_first > 0 or not on_second, on_second
+    if link.on_first != link.on_second:
+        to_second = link.on_second > link.on_first
+    else:
+        to_second = link.second_distance_m < link.first_distance_m
+    return not to_second, to_second

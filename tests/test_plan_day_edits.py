@@ -95,3 +95,34 @@ def test_joining_keeps_the_workouts_chosen_for_the_second_day(session: Session) 
     session.flush()
     links = set(day_links(session, plan.id, None))
     assert links == {DayLink(first.id, added, ADDED), DayLink(first.id, hidden, ADDED)}
+
+
+def east_of(start_lon: float, end_lon: float, lat: float = 50.0) -> str:
+    """WKT of a workout going east along latitude `lat` (day one runs along 50.0)."""
+    return f"SRID=4326;LINESTRING({start_lon} {lat}, {end_lon} {lat})"
+
+
+SPLIT_ROUTES = {
+    "first": east_of(4.001, 4.008),
+    "second": east_of(4.012, 4.019),
+    "beside_second": east_of(4.013, 4.019, lat=50.002),  # about 220 m north: never on it
+    "both": east_of(4.002, 4.018),
+}
+
+
+def test_splitting_gives_the_second_part_the_workouts_chosen_for_it(session: Session) -> None:
+    plan = two_day_plan(session)
+    day = first_day(session, plan)
+    account_id = new_account(session)
+    ids = {name: add_route_workout(session, account_id, wkt, n) for n, (name, wkt) in
+           enumerate(SPLIT_ROUTES.items())}  # fmt: skip
+    save_links(session, day.id, {ids["first"], ids["second"], ids["beside_second"]}, ADDED, "a")
+    save_links(session, day.id, {ids["both"]}, HIDDEN, "admin")
+    second = split_day(session, day, *MIDDLE_OF_DAY_ONE)
+    assert set(day_links(session, plan.id, None)) == {
+        DayLink(day.id, ids["first"], ADDED),
+        DayLink(second.id, ids["second"], ADDED),
+        DayLink(second.id, ids["beside_second"], ADDED),
+        DayLink(day.id, ids["both"], HIDDEN),
+        DayLink(second.id, ids["both"], HIDDEN),
+    }
