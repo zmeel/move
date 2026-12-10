@@ -1,5 +1,6 @@
 // Planning page, actions: a click on a route offers to split the day there or to put a
 // waypoint there; the waypoint list can select several waypoints to delete them at once.
+// Hovering a route shows the place in the elevation profile (plan_profile.js).
 // Uses planView, popupContent and chooseWaypointPlace from plan_map.js.
 "use strict";
 
@@ -60,6 +61,8 @@ function addRouteActions(day) {
     const place = nearestOnLine(hitLine, event.latlng);
     L.popup().setLatLng(place).setContent(routeActions(day, place)).openOn(planView.map);
   });
+  hitLine.on("mousemove", (event) => showRoutePlaceOnProfile(day.id, event.latlng));
+  hitLine.on("mouseout", clearRoutePlace);
   hitLine.addTo(planView.map);
 }
 

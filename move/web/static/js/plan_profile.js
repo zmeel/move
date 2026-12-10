@@ -1,5 +1,6 @@
 // Plan page: the elevation profile under the map, every day in its own colour along the
-// distance of the whole plan. Hovering the profile shows the place on the map.
+// distance of the whole plan. Hovering the profile shows the place on the map, and hovering
+// a route on the map shows the place in the profile.
 // Uses planView from plan_map.js; needs Chart.js and common.js (fetchJson).
 "use strict";
 
@@ -7,7 +8,10 @@ const METRES_PER_KM = 1000;
 const PROFILE_FILL_ALPHA_HEX = "33";
 const PROFILE_LINE_WIDTH = 1.5;
 const PROFILE_MARKER_RADIUS_PX = 6;
-const profileView = { marker: null };
+const PROFILE_HOVER_RADIUS_PX = 5;
+const DEGREES_TO_RADIANS = Math.PI / 180;
+const NO_TOOLTIP_POSITION = { x: 0, y: 0 }; // the tooltip places itself at the active point
+const profileView = { chart: null, marker: null };
 
 function kmText(km) {
   return `${km.toLocaleString("nl-NL", { maximumFractionDigits: 1 })} km`;
@@ -20,27 +24,75 @@ function profilePoint([distanceM, elevationM, lat, lon]) {
 function profileDataset(day) {
   return {
     label: `${day.number}. ${day.name}`,
+    dayId: day.id,
     data: day.points.map(profilePoint),
     borderColor: day.color,
     backgroundColor: day.color + PROFILE_FILL_ALPHA_HEX,
     borderWidth: PROFILE_LINE_WIDTH,
     fill: "start",
     pointRadius: 0,
+    pointHoverRadius: PROFILE_HOVER_RADIUS_PX,
+    pointHoverBackgroundColor: day.color,
+    pointHoverBorderColor: "#ffffff",
+    pointHoverBorderWidth: 2,
   };
 }
 
-function showProfilePlace(elements, chart) {
-  if (elements.length === 0 || !planView.map) {
-    return;
-  }
-  const { datasetIndex, index } = elements[0];
-  const point = chart.data.datasets[datasetIndex].data[index];
+function showMapPlace(point) {
   if (!profileView.marker) {
     const style = { radius: PROFILE_MARKER_RADIUS_PX, color: "#ffffff", weight: 2, fillColor: "#222222" };
-    profileView.marker = L.circleMarker([point.lat, point.lon], { ...style, fillOpacity: 1 });
+    // Not interactive: under the mouse it would otherwise take the hover from the route.
+    profileView.marker = L.circleMarker([point.lat, point.lon], { ...style, fillOpacity: 1, interactive: false });
     profileView.marker.addTo(planView.map);
   }
   profileView.marker.setLatLng([point.lat, point.lon]);
+}
+
+function showProfilePlace(elements, chart) {
+  if (elements.length > 0 && planView.map) {
+    const { datasetIndex, index } = elements[0];
+    showMapPlace(chart.data.datasets[datasetIndex].data[index]);
+  }
+}
+
+function nearestPointIndex(points, latlng) {
+  // Flat-earth distance: good enough to pick the nearest of points a few metres apart.
+  const lonScale = Math.cos(latlng.lat * DEGREES_TO_RADIANS);
+  let nearest = -1;
+  let nearestDistance = Infinity;
+  points.forEach((point, index) => {
+    const distance = (point.lat - latlng.lat) ** 2 + ((point.lon - latlng.lng) * lonScale) ** 2;
+    if (distance < nearestDistance) {
+      nearest = index;
+      nearestDistance = distance;
+    }
+  });
+  return nearest;
+}
+
+function setActivePoints(chart, active) {
+  chart.setActiveElements(active);
+  chart.tooltip.setActiveElements(active, NO_TOOLTIP_POSITION);
+  chart.update("none");
+}
+
+function showRoutePlaceOnProfile(dayId, latlng) {
+  const chart = profileView.chart;
+  const datasetIndex = chart ? chart.data.datasets.findIndex((dataset) => dataset.dayId === dayId) : -1;
+  if (datasetIndex < 0) {
+    return;
+  }
+  const points = chart.data.datasets[datasetIndex].data;
+  const index = nearestPointIndex(points, latlng);
+  setActivePoints(chart, [{ datasetIndex, index }]);
+  showMapPlace(points[index]);
+}
+
+function clearRoutePlace() {
+  if (profileView.chart) {
+    setActivePoints(profileView.chart, []);
+  }
+  hideProfilePlace();
 }
 
 function hideProfilePlace() {
@@ -93,7 +145,7 @@ function drawProfile(canvas, days) {
   }
   const totalKm = days[days.length - 1].end_m / METRES_PER_KM;
   const datasets = days.filter((day) => day.points.length > 0).map(profileDataset);
-  new Chart(canvas, { type: "line", data: { datasets }, options: profileOptions(totalKm) });
+  profileView.chart = new Chart(canvas, { type: "line", data: { datasets }, options: profileOptions(totalKm) });
   canvas.addEventListener("mouseleave", hideProfilePlace);
 }
 

@@ -158,7 +158,7 @@ Dezelfde gegevens zijn als JSON op te vragen onder `/api/...`. De documentatie s
 
 ## Planning
 
-*Planning* is voor tochten die je nog gaat maken, bijvoorbeeld een fietsvakantie of een meerdaagse wandeling. Je begint op een kaart met al je planningen, elk in een eigen kleur. Klik op een route of op een naam in de lijst om die planning te openen; daar werk je eraan. Onder de kaart staat het hoogteprofiel van de hele tocht: beweeg erover en een stip op de kaart wijst de plek aan.
+*Planning* is voor tochten die je nog gaat maken, bijvoorbeeld een fietsvakantie of een meerdaagse wandeling. Je begint op een kaart met al je planningen, elk in een eigen kleur. Klik op een route of op een naam in de lijst om die planning te openen; daar werk je eraan. Onder de kaart staat het hoogteprofiel van de hele tocht: beweeg erover en een stip op de kaart wijst de plek aan. Andersom kan ook: beweeg over een route op de kaart en een punt in het profiel toont afstand en hoogte.
 
 - **Nieuwe planning.** Op het overzicht: geef een naam en kies meteen een of meer GPX-bestanden; dat mag ook later. Eén GPX met meerdere tracks wordt één dag per track. Losse GPX-bestanden (bijvoorbeeld één per dag) komen op volgorde van bestandsnaam, dus `dag 2` vóór `dag 10`.
 - **Dagen.** Elke dag krijgt een eigen kleur op de kaart, met afstand en hoogtemeters. Klik op een dag om erheen te zoomen. Onder *Wijzigen* geef je hem een andere naam, verschuif je hem, voeg je hem samen met de volgende dag of verwijder je hem.

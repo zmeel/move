@@ -80,7 +80,7 @@ def plan_profile(session: DatabaseSession, plan: VisiblePlan) -> dict:
     lengths = [(view.day.id, view.day.distance_m) for view in views]
     profile = profile_days(lengths, points_by_day)
     days = [
-        {"number": view.number, "name": view.day.name, "color": view.color,
+        {"id": view.day.id, "number": view.number, "name": view.day.name, "color": view.color,
          "start_m": round(part.start_m), "end_m": round(part.start_m + view.day.distance_m),
          "points": profile_series(part.points, part.start_m)}
         for view, part in zip(views, profile, strict=True)
