@@ -1,0 +1,81 @@
+"""Checking the forms of the planning page: names, waypoints, sharing and notes."""
+
+from collections.abc import Mapping
+
+from move.db.models.plans import WAYPOINT_CATEGORIES
+from move.web.forms import FormResult
+
+MAX_PLAN_NAME_LENGTH = 100
+MAX_DAY_NAME_LENGTH = 200
+MAX_WAYPOINT_NAME_LENGTH = 100
+MAX_WAYPOINT_NOTE_LENGTH = 2000
+MAX_NOTES_LENGTH = 50_000
+MAX_LATITUDE = 90.0
+MAX_LONGITUDE = 180.0
+MEMBER_PREFIX = "member_"
+
+
+def parse_name(form: Mapping[str, str], max_length: int, label: str = "Naam") -> FormResult:
+    """A required name of at most max_length characters, in values['name']."""
+    name = " ".join(form.get("name", "").split())
+    result = FormResult(values={"name": name})
+    if not name:
+        result.errors["name"] = f"{label} is verplicht."
+    elif len(name) > max_length:
+        result.errors["name"] = f"{label} mag hoogstens {max_length} tekens zijn."
+    return result
+
+
+def parse_coordinate(raw: str, limit: float) -> float | None:
+    """A latitude or longitude within ±limit, or None."""
+    try:
+        value = float(raw)
+    except ValueError:
+        return None
+    return value if -limit <= value <= limit else None
+
+
+def add_position(result: FormResult, form: Mapping[str, str]) -> None:
+    """lat and lon of a new waypoint, chosen by clicking the map."""
+    lat = parse_coordinate(form.get("lat", ""), MAX_LATITUDE)
+    lon = parse_coordinate(form.get("lon", ""), MAX_LONGITUDE)
+    if lat is None or lon is None:
+        result.errors["position"] = "Klik eerst op de kaart om de plek te kiezen."
+    result.values |= {"lat": lat, "lon": lon}
+
+
+def parse_waypoint_form(form: Mapping[str, str], is_new: bool) -> FormResult:
+    """Category, name and note of a waypoint; a new one also needs its place."""
+    result = parse_name(form, MAX_WAYPOINT_NAME_LENGTH)
+    category = form.get("category", "")
+    if category not in WAYPOINT_CATEGORIES:
+        result.errors["category"] = "Kies een soort."
+    note = form.get("note", "").strip()
+    if len(note) > MAX_WAYPOINT_NOTE_LENGTH:
+        result.errors["note"] = f"De notitie mag hoogstens {MAX_WAYPOINT_NOTE_LENGTH} tekens zijn."
+    result.values |= {"category": category, "note": note}
+    if is_new:
+        add_position(result, form)
+    return result
+
+
+def parse_sharing(form: Mapping[str, str], user_ids: set[int]) -> tuple[set[int], bool]:
+    """The ticked users (only existing ones) and whether the admin was ticked."""
+    ticked = set()
+    for name in form:
+        suffix = name.removeprefix(MEMBER_PREFIX)
+        if name.startswith(MEMBER_PREFIX) and suffix.isdigit() and int(suffix) in user_ids:
+            ticked.add(int(suffix))
+    return ticked, "admin" in form
+
+
+def parse_notes_form(form: Mapping[str, str]) -> FormResult:
+    """The notes text and the version the page showed."""
+    text = form.get("notes", "").replace("\r\n", "\n")
+    version = form.get("notes_version", "")
+    result = FormResult(
+        values={"text": text, "read_version": int(version) if version.isdigit() else -1}
+    )
+    if len(text) > MAX_NOTES_LENGTH:
+        result.errors["notes"] = f"De notities mogen hoogstens {MAX_NOTES_LENGTH} tekens zijn."
+    return result

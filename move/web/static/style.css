@@ -85,7 +85,7 @@ table.plain td {
   display: none;
 }
 
-@media (max-width: 56rem) {
+@media (max-width: 62rem) {
   .topbar {
     flex-wrap: wrap;
     gap: 0.5rem;
@@ -879,4 +879,102 @@ nav.tabs a.active {
   display: inline-flex;
   align-items: baseline;
   gap: 0.4rem;
+}
+
+/* Planning: map on the left, a wider sidebar with days, waypoints, notes and sharing */
+.map-layout.plan-layout {
+  grid-template-columns: minmax(0, 1fr) 25rem;
+}
+
+.plan-section h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+}
+
+.plan-form {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.plan-form input:not([type="checkbox"]),
+.plan-form select,
+.plan-form textarea,
+.plan-picker select {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.plan-form textarea {
+  font: inherit;
+  resize: vertical;
+}
+
+.inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}
+
+.inline-form input {
+  flex: 1;
+  min-width: 8rem;
+}
+
+.plan-days,
+.plan-waypoints {
+  margin: 0 0 0.75rem;
+  padding-left: 0;
+  list-style: none;
+}
+
+.plan-days li,
+.plan-waypoints li {
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.plan-days details,
+.plan-waypoints details {
+  margin-top: 0.25rem;
+}
+
+.day-swatch {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  margin-right: 0.4rem;
+  border-radius: 2px;
+  vertical-align: -0.1rem;
+}
+
+.waypoint-note {
+  margin: 0.25rem 0 0;
+  white-space: pre-wrap;
+}
+
+.notes-other {
+  white-space: pre-wrap;
+  font: inherit;
+}
+
+.waypoint-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  background: #fff;
+  border: 2px solid #333;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 35%);
+}
+
+.waypoint-icon.waypoint-new {
+  border-style: dashed;
+}
+
+@media (max-width: 50rem) {
+  .map-layout.plan-layout {
+    grid-template-columns: 1fr;
+  }
 }

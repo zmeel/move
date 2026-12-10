@@ -1,0 +1,57 @@
+{% set result = {"errors": errors} %}
+{% set new_form = waypoint_form | default({}) %}
+<section id="waypoints" class="plan-section">
+  <h2>Waypoints</h2>
+  <form method="post" action="/plans/{{ plan.id }}/waypoints" class="plan-form" id="waypoint-form">
+    {% include "_csrf.html" %}
+    <p class="muted" id="waypoint-hint">Klik op de kaart om een plek te kiezen.</p>
+    {% with field = 'position' %}{% include "_field_error.html" %}{% endwith %}
+    <input type="hidden" name="lat" id="waypoint-lat" value="{{ new_form.lat | default('') }}">
+    <input type="hidden" name="lon" id="waypoint-lon" value="{{ new_form.lon | default('') }}">
+    <label>Soort
+      <select name="category">
+        {% for code, label in categories %}
+        <option value="{{ code }}" {% if code == new_form.category | default('camping') %}selected{% endif %}>{{ category_symbols[code] }} {{ label }}</option>
+        {% endfor %}
+      </select></label>
+    <label>Naam
+      <input name="name" id="waypoint-name" maxlength="100" value="{{ new_form.name | default('') }}">
+      {% with field = 'name' %}{% include "_field_error.html" %}{% endwith %}</label>
+    <label>Notitie (optioneel)
+      <textarea name="note" rows="2" maxlength="2000">{{ new_form.note | default('') }}</textarea></label>
+    <button type="submit">Waypoint toevoegen</button>
+  </form>
+  {% if waypoints %}
+  <ul class="plan-waypoints">
+    {% for point in waypoints %}
+    <li>
+      <button type="button" class="link waypoint-link" data-waypoint-id="{{ point.id }}">
+        {{- category_symbols[point.category] }} {{ point.name -}}</button>
+      <span class="muted">{{ category_labels[point.category] }}</span>
+      {% if point.note %}<p class="waypoint-note">{{ point.note }}</p>{% endif %}
+      <details>
+        <summary>Wijzigen</summary>
+        <form method="post" action="/plans/{{ plan.id }}/waypoints/{{ point.id }}" class="plan-form">
+          {% include "_csrf.html" %}
+          <label>Soort
+            <select name="category">
+              {% for code, label in categories %}
+              <option value="{{ code }}" {% if code == point.category %}selected{% endif %}>{{ category_symbols[code] }} {{ label }}</option>
+              {% endfor %}
+            </select></label>
+          <label>Naam <input name="name" maxlength="100" value="{{ point.name }}"></label>
+          <label>Notitie <textarea name="note" rows="2" maxlength="2000">{{ point.note }}</textarea></label>
+          <button type="submit">Opslaan</button>
+        </form>
+        <form method="post" action="/plans/{{ plan.id }}/waypoints/{{ point.id }}/delete" class="inline-form"
+              data-confirm="{{ point.name }} verwijderen?" onsubmit="return confirm(this.dataset.confirm)">
+          {% include "_csrf.html" %}
+          <button type="submit" class="danger">Verwijderen</button>
+        </form>
+        <p class="muted">Toegevoegd door {{ point.created_by }}</p>
+      </details>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>

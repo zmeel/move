@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ plan.name }} · Planning · Move{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{{ static_url('vendor/leaflet/leaflet.css') }}">
+  <script src="{{ static_url('vendor/leaflet/leaflet.js') }}" defer></script>
+  <script src="{{ static_url('js/common.js') }}" defer></script>
+  <script src="{{ static_url('js/plan_map.js') }}" defer></script>
+{% endblock %}
+{% block body_class %}full-screen{% endblock %}
+{% block flashes %}{% endblock %}{# shown in the sidebar #}
+{% block content %}
+<div class="map-layout plan-layout">
+  <div id="plan-map" class="overview-map" data-plan-id="{{ plan.id }}"></div>
+  <aside class="map-sidebar">
+    {% for message in pop_flashes(request) %}
+    <p class="flash flash-{{ message.kind }}">{{ message.message }}</p>
+    {% endfor %}
+    <form method="get" action="/plans" class="plan-picker">
+      <label>Planning
+        <select name="plan" onchange="this.form.submit()">
+          {% for other in plans %}
+          <option value="{{ other.id }}" {% if other.id == plan.id %}selected{% endif %}>{{ other.name }}</option>
+          {% endfor %}
+        </select></label>
+      <noscript><button type="submit">Openen</button></noscript>
+    </form>
+    <h1>{{ plan.name }}</h1>
+    <details>
+      <summary>Naam wijzigen of nieuwe planning</summary>
+      <form method="post" action="/plans/{{ plan.id }}/name" class="inline-form">
+        {% include "_csrf.html" %}
+        <input name="name" maxlength="100" value="{{ plan.name }}" aria-label="Naam van de planning">
+        <button type="submit">Naam opslaan</button>
+      </form>
+      <h2>Nieuwe planning</h2>
+      {% with name = '', result = {'errors': {}} %}{% include "_plan_new.html" %}{% endwith %}
+    </details>
+    {% include "_plan_days.html" %}
+    {% include "_plan_waypoints.html" %}
+    {% include "_plan_notes.html" %}
+    {% include "_plan_owner.html" %}
+    <noscript><p>De kaart heeft JavaScript nodig.</p></noscript>
+  </aside>
+</div>
+{% endblock %}

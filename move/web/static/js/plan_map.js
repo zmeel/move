@@ -1,0 +1,140 @@
+// Planning page: the route of every day and the waypoints on a map. A click on the map
+// chooses the place of a new waypoint; the lists in the sidebar zoom to a day or waypoint.
+// Needs common.js (fetchJson, addOpenStreetMapTiles).
+"use strict";
+
+const PLAN_DEFAULT_CENTER = [52.2, 5.3]; // the Netherlands, while the plan has no routes
+const PLAN_DEFAULT_ZOOM = 7;
+const PLAN_FIT_PADDING_PX = [30, 30];
+const PLAN_ROUTE_WEIGHT = 4;
+const PLAN_ROUTE_OPACITY = 0.85;
+const PLAN_COORDINATE_DECIMALS = 6; // about 10 cm
+const WAYPOINT_ZOOM = 15;
+const ICON_SIZE_PX = 28;
+const planView = { map: null, dayLines: new Map(), markers: new Map(), newMarker: null };
+
+function symbolIcon(symbol, extraClass = "") {
+  const icon = document.createElement("span");
+  icon.textContent = symbol;
+  const half = ICON_SIZE_PX / 2;
+  return L.divIcon({
+    className: `waypoint-icon ${extraClass}`.trim(),
+    html: icon.outerHTML,
+    iconSize: [ICON_SIZE_PX, ICON_SIZE_PX],
+    iconAnchor: [half, half],
+  });
+}
+
+function popupContent(parts) {
+  // Text through textContent, so names and notes typed by people are never read as HTML.
+  const box = document.createElement("div");
+  for (const [tag, text] of parts) {
+    if (text) {
+      const element = document.createElement(tag);
+      element.textContent = text;
+      box.appendChild(element);
+    }
+  }
+  return box;
+}
+
+function drawDays(days) {
+  for (const day of days) {
+    const style = { color: day.color, weight: PLAN_ROUTE_WEIGHT, opacity: PLAN_ROUTE_OPACITY };
+    const line = L.polyline(day.coordinates, style);
+    line.bindPopup(popupContent([["strong", `${day.number}. ${day.name}`], ["div", day.distance]]));
+    line.addTo(planView.map);
+    planView.dayLines.set(String(day.id), line);
+  }
+}
+
+function drawWaypoints(waypoints) {
+  for (const point of waypoints) {
+    const options = { icon: symbolIcon(point.symbol), title: point.name };
+    const marker = L.marker([point.lat, point.lon], options);
+    marker.bindPopup(popupContent([["strong", point.name], ["div", point.label], ["p", point.note]]));
+    marker.addTo(planView.map);
+    planView.markers.set(String(point.id), marker);
+  }
+}
+
+function fitPlan() {
+  const layers = [...planView.dayLines.values(), ...planView.markers.values()];
+  if (layers.length > 0) {
+    planView.map.fitBounds(L.featureGroup(layers).getBounds(), { padding: PLAN_FIT_PADDING_PX });
+  }
+}
+
+function showNewPlace(latLng) {
+  if (planView.newMarker) {
+    planView.newMarker.setLatLng(latLng);
+  } else {
+    planView.newMarker = L.marker(latLng, { icon: symbolIcon("➕", "waypoint-new") });
+    planView.newMarker.addTo(planView.map);
+  }
+}
+
+function chooseWaypointPlace(event) {
+  const { lat, lng } = event.latlng;
+  document.getElementById("waypoint-lat").value = lat.toFixed(PLAN_COORDINATE_DECIMALS);
+  document.getElementById("waypoint-lon").value = lng.toFixed(PLAN_COORDINATE_DECIMALS);
+  showNewPlace(event.latlng);
+  const hint = document.getElementById("waypoint-hint");
+  hint.textContent = "Plek gekozen. Vul een naam in en voeg het waypoint toe.";
+  document.getElementById("waypoint-name").focus();
+}
+
+function restoreChosenPlace() {
+  // After a refused form the chosen place comes back from the server.
+  const lat = parseFloat(document.getElementById("waypoint-lat").value);
+  const lon = parseFloat(document.getElementById("waypoint-lon").value);
+  if (Number.isFinite(lat) && Number.isFinite(lon)) {
+    showNewPlace([lat, lon]);
+  }
+}
+
+function showOnMap(layer, zoomTo) {
+  document.getElementById("plan-map").scrollIntoView({ block: "nearest" });
+  zoomTo(layer);
+  layer.openPopup();
+}
+
+function connectListLinks() {
+  const fitLine = (line) => planView.map.fitBounds(line.getBounds(), { padding: PLAN_FIT_PADDING_PX });
+  const zoomMarker = (marker) => {
+    planView.map.setView(marker.getLatLng(), Math.max(planView.map.getZoom(), WAYPOINT_ZOOM));
+  };
+  for (const button of document.querySelectorAll(".day-link")) {
+    const line = () => planView.dayLines.get(button.dataset.dayId);
+    button.addEventListener("click", () => line() && showOnMap(line(), fitLine));
+  }
+  for (const button of document.querySelectorAll(".waypoint-link")) {
+    const marker = () => planView.markers.get(button.dataset.waypointId);
+    button.addEventListener("click", () => marker() && showOnMap(marker(), zoomMarker));
+  }
+}
+
+async function loadPlan(planId) {
+  const data = await fetchJson(`/api/plans/${planId}/map`);
+  drawDays(data.days);
+  drawWaypoints(data.waypoints);
+  fitPlan();
+}
+
+function initPlanMap() {
+  const element = document.getElementById("plan-map");
+  if (!element) {
+    return;
+  }
+  planView.map = L.map(element).setView(PLAN_DEFAULT_CENTER, PLAN_DEFAULT_ZOOM);
+  addOpenStreetMapTiles(planView.map);
+  planView.map.on("click", chooseWaypointPlace);
+  connectListLinks();
+  restoreChosenPlace();
+  loadPlan(element.dataset.planId).catch((error) => {
+    console.error(error);
+    document.getElementById("waypoint-hint").textContent = "De kaart kon niet laden.";
+  });
+}
+
+document.addEventListener("DOMContentLoaded", initPlanMap);

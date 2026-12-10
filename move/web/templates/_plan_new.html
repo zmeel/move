@@ -1,0 +1,11 @@
+<form method="post" action="/plans" enctype="multipart/form-data" class="plan-form">
+  {% include "_csrf.html" %}
+  <label>Naam
+    <input name="name" maxlength="100" required value="{{ name | default('') }}" placeholder="Bijvoorbeeld: Fietsvakantie Dordogne">
+    {% with field = 'name' %}{% include "_field_error.html" %}{% endwith %}</label>
+  <label>GPX-bestanden (mag later ook)
+    <input type="file" name="gpx" accept=".gpx,application/gpx+xml" multiple></label>
+  <p class="muted">Eén GPX met meerdere tracks wordt één dag per track. Losse GPX-bestanden
+    (bijvoorbeeld per dag) komen op volgorde van bestandsnaam.</p>
+  <button type="submit">Planning maken</button>
+</form>

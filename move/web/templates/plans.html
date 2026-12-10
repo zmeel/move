@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Planning · Move{% endblock %}
+{% block content %}
+<h1>Planning</h1>
+<p>Hier plan je tochten die je nog gaat maken: routes per dag, plekken onderweg en
+  gezamenlijke notities. Jij kiest wie de planning mag zien.</p>
+<h2>Nieuwe planning</h2>
+{% set result = {"errors": errors} %}
+{% include "_plan_new.html" %}
+{% endblock %}

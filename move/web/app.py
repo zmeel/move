@@ -14,6 +14,7 @@ from move import __version__
 from move.config import get_settings
 from move.web.api import analyses as analyses_api
 from move.web.api import map as map_api
+from move.web.api import plans as plans_api
 from move.web.api import workouts as workouts_api
 from move.web.auth import SESSION_COOKIE, SESSION_MAX_AGE_S, LoginRequiredError, session_secret
 from move.web.routes import (
@@ -27,6 +28,8 @@ from move.web.routes import (
     home,
     map,
     password,
+    plan_items,
+    plans,
     settings,
     spinning,
     sql_console,
@@ -52,6 +55,10 @@ ROUTERS = (
     workouts_api.router,
     map.router,
     map_api.router,
+    plans.router,
+    plans.form_router,
+    plan_items.router,
+    plans_api.router,
     analyses.router,
     analyses_api.router,
     competition.router,

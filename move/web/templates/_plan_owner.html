@@ -1,0 +1,26 @@
+<section id="sharing" class="plan-section">
+  <h2>Wie ziet deze planning</h2>
+  {% if is_owner %}
+  <p class="muted">Wie je aanvinkt, kan alles in deze planning zien en wijzigen. Alleen jij kiest
+    wie er meekijkt en kunt de planning verwijderen.</p>
+  {% if share_options %}
+  <form method="post" action="/plans/{{ plan.id }}/sharing" class="plan-form">
+    {% include "_csrf.html" %}
+    {% for option in share_options %}
+    <label class="checkbox"><input type="checkbox" name="{{ option.field }}" {% if option.checked %}checked{% endif %}> {{ option.label }}</label>
+    {% endfor %}
+    <button type="submit">Opslaan</button>
+  </form>
+  {% else %}
+  <p class="muted">Er zijn nog geen andere gebruikers.</p>
+  {% endif %}
+  <form method="post" action="/plans/{{ plan.id }}/delete" class="inline-form"
+        data-confirm="Planning {{ plan.name }} met alle dagen, waypoints en notities verwijderen?"
+        onsubmit="return confirm(this.dataset.confirm)">
+    {% include "_csrf.html" %}
+    <button type="submit" class="danger">Planning verwijderen</button>
+  </form>
+  {% else %}
+  <p class="muted">Gemaakt door {{ owner_name }}. Die kiest wie de planning ziet.</p>
+  {% endif %}
+</section>

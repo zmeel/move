@@ -1,0 +1,42 @@
+<section id="days" class="plan-section">
+  <h2>Dagen</h2>
+  {% if days %}
+  <p>{{ days | length }} {{ 'dag' if days | length == 1 else 'dagen' }} · {{ total_distance }} · {{ total_ascent }} klimmen</p>
+  <ol class="plan-days">
+    {% for view in days %}
+    <li>
+      <button type="button" class="link day-link" data-day-id="{{ view.day.id }}">
+        <span class="day-swatch" style="background: {{ view.color }}"></span>{{ view.day.name -}}</button>
+      <span class="muted">{{ view.distance_text }}{% if view.day.ascent_m is not none %} · ↑ {{ view.ascent_text }}{% endif %}</span>
+      <details>
+        <summary>Wijzigen</summary>
+        <form method="post" action="/plans/{{ plan.id }}/days/{{ view.day.id }}/name" class="inline-form">
+          {% include "_csrf.html" %}
+          <input name="name" maxlength="200" value="{{ view.day.name }}" aria-label="Naam van de dag">
+          <button type="submit">Naam opslaan</button>
+        </form>
+        <form method="post" action="/plans/{{ plan.id }}/days/{{ view.day.id }}/move" class="inline-form">
+          {% include "_csrf.html" %}
+          <button type="submit" name="direction" value="up" {% if loop.first %}disabled{% endif %}>Eerder</button>
+          <button type="submit" name="direction" value="down" {% if loop.last %}disabled{% endif %}>Later</button>
+        </form>
+        <form method="post" action="/plans/{{ plan.id }}/days/{{ view.day.id }}/delete" class="inline-form"
+              data-confirm="{{ view.day.name }} verwijderen?" onsubmit="return confirm(this.dataset.confirm)">
+          {% include "_csrf.html" %}
+          <button type="submit" class="danger">Verwijderen</button>
+        </form>
+        <p class="muted">Uit {{ view.day.source_file }}</p>
+      </details>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p class="muted">Nog geen routes.</p>
+  {% endif %}
+  <form method="post" action="/plans/{{ plan.id }}/days" enctype="multipart/form-data" class="plan-form">
+    {% include "_csrf.html" %}
+    <label>Routes toevoegen (GPX)
+      <input type="file" name="gpx" accept=".gpx,application/gpx+xml" multiple></label>
+    <button type="submit">Toevoegen</button>
+  </form>
+</section>

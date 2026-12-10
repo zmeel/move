@@ -1,0 +1,22 @@
+{% set result = {"errors": errors} %}
+<section id="notes" class="plan-section">
+  <h2>Notities</h2>
+  {% if notes_draft is not none and not errors %}
+  <div class="flash flash-error">
+    <p>{{ plan.notes_updated_by }} heeft de notities intussen opgeslagen ({{ plan.notes_updated_at | local_time }}).
+      Jouw tekst staat in het vak; hun tekst staat hieronder. Voeg ze samen en sla opnieuw op.</p>
+    <pre class="notes-other">{{ plan.notes }}</pre>
+  </div>
+  {% endif %}
+  <form method="post" action="/plans/{{ plan.id }}/notes" class="plan-form">
+    {% include "_csrf.html" %}
+    <input type="hidden" name="notes_version" value="{{ plan.notes_version }}">
+    <textarea name="notes" rows="10" aria-label="Notities"
+              placeholder="Afspraken, paklijst, reserveringen…">{{ notes_draft if notes_draft is not none else plan.notes }}</textarea>
+    {% with field = 'notes' %}{% include "_field_error.html" %}{% endwith %}
+    <button type="submit">Notities opslaan</button>
+  </form>
+  {% if plan.notes_updated_by %}
+  <p class="muted">Laatst opgeslagen door {{ plan.notes_updated_by }} op {{ plan.notes_updated_at | local_time }}.</p>
+  {% endif %}
+</section>

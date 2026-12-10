@@ -23,6 +23,7 @@
     <nav class="menu" id="main-menu" aria-label="Hoofdmenu">
       <a href="/workouts">Workouts</a>
       <a href="/map">Kaart</a>
+      <a href="/plans">Planning</a>
       <a href="/analyses">Analyses</a>
       {% set viewer = viewer_of(request) %}
       {% if viewer and viewer.can_see_all %}
@@ -43,9 +44,11 @@
     {% endif %}
   </header>
   <main class="content">
+    {% block flashes %}
     {% for item in pop_flashes(request) %}
     <p class="flash flash-{{ item.kind }}">{{ item.message }}</p>
     {% endfor %}
+    {% endblock %}
     {% block content %}{% endblock %}
   </main>
   <footer class="footer">Move {{ version }}</footer>
