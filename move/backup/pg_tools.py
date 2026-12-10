@@ -13,6 +13,7 @@ from sqlalchemy.engine import URL, make_url
 
 DEFAULT_PORT = 5432
 MAX_ERROR_LENGTH = 500
+TOOL_TIMEOUT_S = 3 * 3600  # a dump or restore of years of one-second samples takes minutes
 
 
 class BackupError(RuntimeError):
@@ -69,10 +70,17 @@ def run_tool(command: list[str], target: DatabaseTarget) -> None:
     environment = os.environ | {"PGPASSWORD": target.password}
     try:
         result = subprocess.run(
-            command, env=environment, capture_output=True, text=True, check=False
+            command,
+            env=environment,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=TOOL_TIMEOUT_S,
         )
     except FileNotFoundError as error:
         raise BackupError(f"{command[0]} is not installed") from error
+    except subprocess.TimeoutExpired as error:
+        raise BackupError(f"{command[0]} took longer than {TOOL_TIMEOUT_S} s") from error
     if result.returncode != 0:
         message = " ".join(result.stderr.split())[:MAX_ERROR_LENGTH]
         raise BackupError(f"{command[0]} failed: {message or result.returncode}")

@@ -68,17 +68,36 @@ def rename_database(connection: Connection, old_name: str, new_name: str) -> Non
             time.sleep(RENAME_RETRY_S)
 
 
+def move_live_aside(connection: Connection, live_name: str, previous_name: str) -> None:
+    """Close the live database for the app and rename it; reopen it when that fails."""
+    set_connections_allowed(connection, live_name, False)
+    try:
+        rename_database(connection, live_name, previous_name)
+    except Exception:
+        set_connections_allowed(connection, live_name, True)
+        raise
+
+
+def put_back(connection: Connection, previous_name: str, live_name: str) -> None:
+    """Give the old live database its name back and let the app connect to it again."""
+    rename_database(connection, previous_name, live_name)
+    set_connections_allowed(connection, live_name, True)
+
+
 def swap_in_database(engine: Engine, live_name: str, new_name: str) -> None:
-    """Give the new database the live name and drop the old live database."""
+    """Give the new database the live name and drop the old live database.
+
+    If the second rename fails, the old database gets its name back: there is always a
+    database under the live name.
+    """
     previous_name = live_name + PREVIOUS_SUFFIX
     drop_database(engine, previous_name)
     with engine.connect() as connection:
-        set_connections_allowed(connection, live_name, False)
+        move_live_aside(connection, live_name, previous_name)
         try:
-            rename_database(connection, live_name, previous_name)
+            rename_database(connection, new_name, live_name)
         except Exception:
-            set_connections_allowed(connection, live_name, True)
+            put_back(connection, previous_name, live_name)
             raise
-        rename_database(connection, new_name, live_name)
     drop_database(engine, previous_name)
     logger.info("Database %s replaced by the restored back-up", live_name)

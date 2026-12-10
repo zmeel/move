@@ -12,10 +12,11 @@ from pathlib import Path
 
 STATUS_FILE = "restore-status.json"
 REQUESTED = "requested"
+WAITING = "waiting"  # for a running synchronisation or calculation to finish
 RUNNING = "running"
 DONE = "done"
 FAILED = "failed"
-ACTIVE_STATES = (REQUESTED, RUNNING)
+ACTIVE_STATES = (REQUESTED, WAITING, RUNNING)
 
 
 @dataclass(frozen=True)

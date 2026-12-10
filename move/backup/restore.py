@@ -27,6 +27,7 @@ from move.db.databases import (
 )
 
 RESTORE_SUFFIX = "_restore"
+ALEMBIC_TIMEOUT_S = 30 * 60
 ALEMBIC_INI = Path("alembic.ini")  # the app and worker run from the folder that holds it
 
 
@@ -35,7 +36,17 @@ def upgrade_schema(database_url: URL, alembic_ini: Path = ALEMBIC_INI) -> None:
     rendered_url = database_url.render_as_string(hide_password=False)
     environment = os.environ | {"MOVE_DATABASE_URL": rendered_url}
     command = [sys.executable, "-m", "alembic", "-c", str(alembic_ini), "upgrade", "head"]
-    result = subprocess.run(command, env=environment, capture_output=True, text=True, check=False)
+    try:
+        result = subprocess.run(
+            command,
+            env=environment,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=ALEMBIC_TIMEOUT_S,
+        )
+    except subprocess.TimeoutExpired as error:
+        raise BackupError(f"alembic upgrade took longer than {ALEMBIC_TIMEOUT_S} s") from error
     if result.returncode != 0:
         last_line = (result.stderr.strip().splitlines() or ["no output"])[-1]
         raise BackupError(f"alembic upgrade failed: {last_line[:MAX_ERROR_LENGTH]}")

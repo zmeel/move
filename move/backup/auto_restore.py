@@ -1,5 +1,7 @@
 """Restore the newest back-up at start-up when the database is empty (MOVE_AUTO_RESTORE=true).
 
+When the newest back-up cannot be restored, the next older one is tried.
+
 Usage (the app runs it before the migrations):
     python -m move.backup.auto_restore
 
@@ -19,8 +21,8 @@ from move.db.queries.database_state import database_is_empty
 logger = logging.getLogger("move.backup.auto_restore")
 
 
-def backup_to_restore(settings: Settings) -> Backup | None:
-    """The newest back-up when the database is empty and a back-up exists, else None."""
+def backups_to_restore(settings: Settings) -> list[Backup]:
+    """All back-ups, newest first, when the database is empty; else none."""
     engine = create_engine(settings.database_url)
     try:
         empty = database_is_empty(engine)
@@ -28,26 +30,34 @@ def backup_to_restore(settings: Settings) -> Backup | None:
         engine.dispose()
     if not empty:
         logger.info("Automatic restore: the database is not empty; nothing restored")
-        return None
+        return []
     backups = list_backups(settings.backup_dir)
     if not backups:
         logger.warning("Automatic restore: the database is empty and there is no back-up")
-        return None
-    return backups[0]
+    return backups
+
+
+def restore_first_that_works(settings: Settings, backups: list[Backup]) -> None:
+    """Try the back-ups from new to old; raise the last error when none can be restored."""
+    for index, backup in enumerate(backups):
+        logger.warning("Automatic restore: restoring back-up %s", backup.name)
+        try:
+            restore_database(settings.database_url, backup.path)
+        except Exception as error:
+            logger.error("Automatic restore: back-up %s failed: %s", backup.name, error)
+            if index == len(backups) - 1:
+                raise
+            continue
+        logger.warning("Automatic restore: back-up %s restored", backup.name)
+        return
 
 
 def main() -> None:
-    """Restore the newest back-up into an empty database; an error stops the app's start."""
+    """Restore the newest usable back-up into an empty database; if none works, the app stops."""
     settings = get_settings()
     logging.basicConfig(level=settings.log_level)
-    if not settings.auto_restore:
-        return
-    backup = backup_to_restore(settings)
-    if backup is None:
-        return
-    logger.warning("Automatic restore: the database is empty; restoring back-up %s", backup.name)
-    restore_database(settings.database_url, backup.path)
-    logger.warning("Automatic restore: back-up %s restored", backup.name)
+    if settings.auto_restore:
+        restore_first_that_works(settings, backups_to_restore(settings))
 
 
 if __name__ == "__main__":

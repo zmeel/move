@@ -4,7 +4,9 @@ import threading
 from datetime import UTC, datetime
 from pathlib import Path
 
-from move.backup.gate import MaintenanceGate
+import pytest
+
+from move.backup.gate import MaintenanceGate, MaintenanceTimeoutError
 from move.backup.status import FAILED, REQUESTED, RestoreStatus, read_status, write_status
 
 WAIT_S = 5
@@ -53,3 +55,11 @@ def test_missing_or_damaged_status_reads_as_none(tmp_path: Path) -> None:
     assert read_status(tmp_path) is None
     (tmp_path / "restore-status.json").write_text("{not json")
     assert read_status(tmp_path) is None
+
+
+def test_maintenance_gives_up_after_its_timeout_and_reopens_the_gate() -> None:
+    gate = MaintenanceGate()
+    assert gate.try_enter()
+    with pytest.raises(MaintenanceTimeoutError), gate.maintenance(timeout_s=0.05):
+        pytest.fail("maintenance may not start while the job runs")
+    assert gate.try_enter()

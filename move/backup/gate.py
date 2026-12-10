@@ -9,6 +9,10 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 
 
+class MaintenanceTimeoutError(RuntimeError):
+    """Running jobs did not finish in time; the gate is open again."""
+
+
 class MaintenanceGate:
     """Lets jobs run together, but never at the same time as maintenance."""
 
@@ -32,11 +36,16 @@ class MaintenanceGate:
             self._condition.notify_all()
 
     @contextmanager
-    def maintenance(self) -> Iterator[None]:
-        """Close the gate, wait for running jobs to finish, and reopen it afterwards."""
+    def maintenance(self, timeout_s: float | None = None) -> Iterator[None]:
+        """Close the gate, wait for running jobs to finish, and reopen it afterwards.
+
+        Raises MaintenanceTimeoutError when the jobs are still running after timeout_s.
+        """
         with self._condition:
             self._in_maintenance = True
-            self._condition.wait_for(lambda: self._running_jobs == 0)
+            if not self._condition.wait_for(lambda: self._running_jobs == 0, timeout_s):
+                self._in_maintenance = False
+                raise MaintenanceTimeoutError
         try:
             yield
         finally:

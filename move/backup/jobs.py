@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 
 from move.backup.dump import make_backup, prune_backups
 from move.backup.files import backup_due, find_backup, list_backups
-from move.backup.gate import MaintenanceGate
+from move.backup.gate import MaintenanceGate, MaintenanceTimeoutError
 from move.backup.pg_tools import MAX_ERROR_LENGTH
 from move.backup.restore import restore_database
 from move.backup.status import (
@@ -15,6 +15,7 @@ from move.backup.status import (
     FAILED,
     REQUESTED,
     RUNNING,
+    WAITING,
     RestoreStatus,
     read_status,
     write_status,
@@ -25,7 +26,11 @@ from move.db.session import get_engine
 from move.importer.runner import recover_interrupted_runs
 
 RETRY_AFTER_FAILURE = timedelta(hours=1)
+JOBS_TIMEOUT_S = 30 * 60  # how long a restore waits for a running synchronisation
 INTERRUPTED_MESSAGE = "Onderbroken: de worker stopte tijdens het terugzetten."
+JOBS_STILL_RUNNING_MESSAGE = (
+    "De synchronisatie of berekening liep na 30 minuten nog. Probeer het later opnieuw."
+)
 logger = logging.getLogger(__name__)
 
 
@@ -54,30 +59,37 @@ def make_nightly_backup(settings: Settings, now: datetime) -> bool:
 
 
 def restore_requested(settings: Settings, backup_name: str, gate: MaintenanceGate) -> None:
-    """Save the current database, pause sync and metrics, and restore the chosen back-up."""
+    """Pause sync and metrics, save the current database, and restore the chosen back-up."""
     backup = find_backup(settings.backup_dir, backup_name)
     if backup is None:
-        set_state(settings, backup_name, FAILED, "Deze back-up bestaat niet meer.")
-        return
-    set_state(settings, backup_name, RUNNING)
-    logger.warning("Restoring back-up %s", backup_name)
+        return set_state(settings, backup_name, FAILED, "Deze back-up bestaat niet meer.")
+    set_state(settings, backup_name, WAITING)
     try:
-        with gate.maintenance():
+        with gate.maintenance(JOBS_TIMEOUT_S):
+            set_state(settings, backup_name, RUNNING)
+            logger.warning("Restoring back-up %s", backup_name)
             safety = make_backup(settings.database_url, settings.backup_dir, utc_now())
             restore_database(settings.database_url, backup.path)
+    except MaintenanceTimeoutError:
+        return set_state(settings, backup_name, FAILED, JOBS_STILL_RUNNING_MESSAGE)
     except Exception as error:
         logger.error("Restoring back-up %s failed: %s", backup_name, error)
         set_state(settings, backup_name, FAILED, str(error)[:MAX_ERROR_LENGTH])
         return
+    finish_restore(settings, backup_name, safety.name)
+
+
+def finish_restore(settings: Settings, backup_name: str, safety_name: str) -> None:
+    """Mark runs the restored database still shows as running as failed, and report success."""
     recover_interrupted_runs()
-    logger.warning("Back-up %s restored; the previous database is in %s", backup_name, safety.name)
-    set_state(settings, backup_name, DONE, f"De database van daarvoor staat in {safety.name}.")
+    logger.warning("Back-up %s restored; the previous database is in %s", backup_name, safety_name)
+    set_state(settings, backup_name, DONE, f"De database van daarvoor staat in {safety_name}.")
 
 
 def recover_interrupted_restore(settings: Settings) -> None:
     """Mark a restore that a stopped worker left running as failed."""
     status = read_status(settings.backup_dir)
-    if status is not None and status.state == RUNNING:
+    if status is not None and status.state in (WAITING, RUNNING):
         set_state(settings, status.backup_name, FAILED, INTERRUPTED_MESSAGE)
 
 

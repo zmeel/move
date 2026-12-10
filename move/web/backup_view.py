@@ -5,13 +5,22 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from move.backup.files import Backup, list_backups
-from move.backup.status import DONE, FAILED, REQUESTED, RUNNING, RestoreStatus, read_status
+from move.backup.status import (
+    DONE,
+    FAILED,
+    REQUESTED,
+    RUNNING,
+    WAITING,
+    RestoreStatus,
+    read_status,
+)
 from move.web.formatting import dutch_decimal
 
 BYTES_PER_MB = 1024 * 1024
 MAX_BACKUP_AGE = timedelta(hours=36)
 STATE_LABELS = {
     REQUESTED: "Aangevraagd: de worker zet de back-up zo terug.",
+    WAITING: "Wacht tot de lopende synchronisatie of berekening klaar is (hoogstens 30 minuten).",
     RUNNING: "Bezig met terugzetten. Synchronisatie en berekeningen wachten zolang.",
     DONE: "Teruggezet.",
     FAILED: "Terugzetten mislukt.",

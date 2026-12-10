@@ -133,3 +133,16 @@ def test_restore_left_running_by_a_stopped_worker_is_marked_failed(settings) -> 
     jobs.recover_interrupted_restore(settings)
     status = read_status(settings.backup_dir)
     assert (status.state, status.message) == (FAILED, jobs.INTERRUPTED_MESSAGE)
+
+
+def test_restore_gives_up_when_a_sync_keeps_running(settings, monkeypatch) -> None:
+    gate = MaintenanceGate()
+    assert gate.try_enter()  # a synchronisation is running and does not finish
+    monkeypatch.setattr(jobs, "JOBS_TIMEOUT_S", 0.05)
+    monkeypatch.setattr(jobs, "restore_database", lambda *_args: pytest.fail("no restore"))
+    request(settings)
+    jobs.BackupJob(gate, clock=lambda: NOW)()
+    status = read_status(settings.backup_dir)
+    assert (status.state, status.message) == (FAILED, jobs.JOBS_STILL_RUNNING_MESSAGE)
+    gate.leave()
+    assert gate.try_enter()  # the gate is open again
