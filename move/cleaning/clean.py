@@ -24,11 +24,17 @@ class CleaningReport:
         return asdict(self)
 
 
-def clean_samples(samples: list[Sample], sport_code: str) -> tuple[list[Sample], CleaningReport]:
-    """Return cleaned copies of the samples and a report; the input stays unchanged."""
+def clean_samples(
+    samples: list[Sample], sport_code: str, hr_max: int | None = None
+) -> tuple[list[Sample], CleaningReport]:
+    """Return cleaned copies of the samples and a report; the input stays unchanged.
+
+    hr_max is the profile HRmax on the workout's date; it sets the upper heart rate limit.
+    """
     cleaned = [replace(sample) for sample in samples]
     gps_removed = remove_gps_spikes(cleaned, max_speed_ms_for(sport_code))
-    hr_removed = remove_implausible_heart_rates(cleaned) + remove_heart_rate_jumps(cleaned)
+    implausible = remove_implausible_heart_rates(cleaned, hr_max)
+    hr_removed = implausible + remove_heart_rate_jumps(cleaned)
     hr_filled = interpolate_heart_rate_gaps(cleaned)
     return cleaned, CleaningReport(gps_removed, hr_removed, hr_filled)
 

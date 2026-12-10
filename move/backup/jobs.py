@@ -10,8 +10,15 @@ from move.backup.files import backup_due, find_backup, list_backups
 from move.backup.gate import MaintenanceGate
 from move.backup.pg_tools import MAX_ERROR_LENGTH
 from move.backup.restore import restore_database
-from move.backup.status import DONE, FAILED, REQUESTED, RUNNING, RestoreStatus
-from move.backup.status import read_status, write_status
+from move.backup.status import (
+    DONE,
+    FAILED,
+    REQUESTED,
+    RUNNING,
+    RestoreStatus,
+    read_status,
+    write_status,
+)
 from move.config import Settings, get_settings
 from move.db.queries.database_state import database_has_workouts
 from move.db.session import get_engine

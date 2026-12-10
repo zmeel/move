@@ -6,7 +6,11 @@ import pytest
 
 from move.cleaning.clean import clean_samples, heart_rate_coverage
 from move.cleaning.gps import haversine_distance_m, max_speed_ms_for
-from move.cleaning.heart_rate import interpolate_heart_rate_gaps
+from move.cleaning.heart_rate import (
+    interpolate_heart_rate_gaps,
+    remove_implausible_heart_rates,
+    upper_heart_rate_limit,
+)
 from move.importer.fit_types import Sample
 from tests.fit_fixtures import FIXTURE_START, at_second, parsed_fixture
 
@@ -61,3 +65,15 @@ def test_heart_rate_coverage_is_the_share_of_samples_with_a_value() -> None:
     samples[0].hr = samples[2].hr = 100
     assert heart_rate_coverage(samples) == pytest.approx(2 / 3)
     assert heart_rate_coverage([]) is None
+
+
+def test_upper_limit_is_profile_hr_max_plus_ten_but_at_most_230() -> None:
+    assert upper_heart_rate_limit(185) == 195
+    assert upper_heart_rate_limit(225) == 230
+    assert upper_heart_rate_limit(None) == 230
+
+
+def test_heart_rates_above_hr_max_plus_ten_are_removed() -> None:
+    samples = [Sample(ts=at_second(i), hr=hr) for i, hr in enumerate([150, 190, 191, 25])]
+    assert remove_implausible_heart_rates(samples, hr_max=180) == 2  # 191 (> 190) and 25
+    assert [sample.hr for sample in samples] == [150, 190, None, None]

@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from move.cleaning.clean import clean_samples, heart_rate_coverage
 from move.config import get_settings
 from move.db.models import Workout
+from move.db.queries.metrics import profile_for_metrics
 from move.db.queries.sports import ActivityInfo, activity_infos, add_unknown_activity
 from move.db.queries.workouts import replace_workout_details, upsert_raw_file, upsert_workout
 from move.importer.fit_parser import FitParseError, parse_fit
@@ -84,12 +85,19 @@ def correct_watch_clock(workout: Workout, parsed: ParsedFit) -> None:
     workout.utc_offset_min = offset_min_of(shift)
 
 
+def profile_hr_max(context: ImportContext, workout: Workout) -> int | None:
+    """HRmax of the profile valid on the workout's date (the earliest profile for older ones)."""
+    profile = profile_for_metrics(context.session, context.account_id, workout.start_time.date())
+    return profile.hr_max if profile is not None else None
+
+
 def apply_fit(context: ImportContext, workout: Workout, content: bytes, info: ActivityInfo) -> None:
     """Parse and clean the FIT file and store its contents with the workout."""
     parsed = parse_fit(content)
     warn_on_sport_mismatch(parsed, info, workout.workout_key)
     correct_watch_clock(workout, parsed)
-    samples, report = clean_samples(parsed.samples, info.sport_code)
+    hr_max = profile_hr_max(context, workout)
+    samples, report = clean_samples(parsed.samples, info.sport_code, hr_max)
     replace_workout_details(
         context.session, workout.id, samples, parsed.laps, parsed.rr_intervals_ms
     )

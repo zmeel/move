@@ -187,7 +187,7 @@ Uit VO2 volgen:
 
 ### 8.8 Datakwaliteit
 - GPS-uitschieters: verwijder punten waarbij de snelheid tussen twee punten onrealistisch is voor de sport (wandelen > 4 m/s, fietsen > 25 m/s).
-- Hartslagartefacten: verwijder waarden < 30 of > 230 bpm en sprongen van > 30 bpm/s. Interpoleer korte gaten (≤ 10 s).
+- Hartslagartefacten: verwijder waarden < 30 bpm, waarden boven de HRmax uit het profiel + 10 bpm (zonder HRmax in het profiel: > 230 bpm, en nooit hoger dan 230) en sprongen van > 30 bpm/s. Interpoleer korte gaten (≤ 10 s).
 - Hoogte: gebruik barometrische hoogte uit FIT als die er is, en strijk GPS-hoogte anders glad voordat je stijging berekent.
 - Toon in de UI per workout of er data is opgeschoond.
 

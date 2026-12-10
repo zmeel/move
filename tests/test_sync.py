@@ -1,5 +1,6 @@
 """Synchronisation against PostGIS with a mocked Sports Tracker (respx, no live calls)."""
 
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -17,6 +18,7 @@ from move.db.models import (
     WorkoutSample,
 )
 from move.db.queries.accounts import create_account
+from move.db.queries.profiles import save_profile
 from move.importer.summary import list_item_hash
 from move.importer.sync import sync_account, workouts_to_import
 from tests.sync_helpers import (
@@ -167,3 +169,18 @@ def test_broken_fit_is_skipped_and_counted_as_error(session, account_id, tmp_pat
     assert (run.status, run.new_count, run.error_count) == ("succeeded", 2, 1)
     assert workout_by_key(session, WALK_KEY) is None
     assert "opnieuw" in run.error_message
+
+
+@respx.mock
+def test_heart_rates_above_profile_hr_max_are_removed_on_import(
+    session, account_id, tmp_path
+) -> None:
+    profile = {"valid_from": date(2030, 1, 1), "sex": "male", "birth_year": 1980, "hr_max": 100}
+    save_profile(session, account_id, profile)  # later than the ride: the earliest profile counts
+    respx.get(WORKOUTS_URL).respond(json=workout_list())
+    mock_fit_downloads(respx.mock)
+    run_sync(session, account_id, tmp_path)
+    ride = workout_by_key(session, "synthetic000000000indoor1")
+    highest = select(func.max(WorkoutSample.hr)).where(WorkoutSample.workout_id == ride.id)
+    assert session.scalar(highest) is None  # every value of about 120 bpm is above 110
+    assert ride.hr_coverage == 0.0

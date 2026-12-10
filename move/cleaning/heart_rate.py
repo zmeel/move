@@ -1,6 +1,7 @@
 """Remove heart rate artefacts and fill short gaps (SPEC section 8.8).
 
-Values below 30 or above 230 bpm are not physiological; a change of more than 30 bpm
+Values below 30 bpm are not physiological. The upper limit is the HRmax of the athlete's
+profile plus 10 bpm, or 230 bpm without a profile HRmax. A change of more than 30 bpm
 within one second is a sensor artefact. Gaps of at most 10 s are filled by linear
 interpolation between the valid values on either side.
 """
@@ -11,15 +12,26 @@ from move.importer.fit_types import Sample
 
 MIN_VALID_HR_BPM = 30
 MAX_VALID_HR_BPM = 230
+# A profile HRmax is a test or an estimate; HRmax prediction equations are off by about
+# 10 bpm (Robergs & Landwehr 2002), so real peaks may exceed it by that much.
+HR_MAX_MARGIN_BPM = 10
 MAX_HR_CHANGE_BPM_PER_S = 30.0
 MAX_INTERPOLATION_GAP_S = 10.0
 
 
-def remove_implausible_heart_rates(samples: list[Sample]) -> int:
-    """Clear heart rates outside 30-230 bpm; return how many were removed."""
+def upper_heart_rate_limit(hr_max: int | None) -> int:
+    """Highest plausible heart rate: profile HRmax + 10 bpm (at most 230), else 230 bpm."""
+    if hr_max is None:
+        return MAX_VALID_HR_BPM
+    return min(hr_max + HR_MAX_MARGIN_BPM, MAX_VALID_HR_BPM)
+
+
+def remove_implausible_heart_rates(samples: list[Sample], hr_max: int | None = None) -> int:
+    """Clear heart rates below 30 bpm or above the upper limit; return how many were removed."""
+    upper_limit_bpm = upper_heart_rate_limit(hr_max)
     removed = 0
     for sample in samples:
-        if sample.hr is not None and not MIN_VALID_HR_BPM <= sample.hr <= MAX_VALID_HR_BPM:
+        if sample.hr is not None and not MIN_VALID_HR_BPM <= sample.hr <= upper_limit_bpm:
             sample.hr = None
             removed += 1
     return removed
