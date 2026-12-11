@@ -1,9 +1,10 @@
-// Planning pages, actions: on the plan page a click on a route opens the page of that day; on
-// the page of a day it offers to split the day there or to put a waypoint there. The waypoint
-// list on the plan page can select several waypoints to delete them at once.
+// Planning pages, actions: on the plan page a click on a route opens the page of that day, or
+// in split mode asks to split the day there (plan_split.js); on the page of a day it chooses
+// the place of a new waypoint on the route. The waypoint list on the plan page can select
+// several waypoints to delete them at once.
 // Hovering a route shows the place in the elevation profile (plan_profile.js).
-// Uses planView, popupContent and chooseWaypointPlace from plan_map.js and textElement from
-// common.js.
+// Uses planView and chooseWaypointPlace from plan_map.js, splitView, askSplit, showSplitPlace
+// and hideSplitPlace from plan_split.js (plan page only) and textElement from common.js.
 "use strict";
 
 const PLAN_HIT_WEIGHT = 16; // an invisible wide line, so a route is easy to tap
@@ -32,24 +33,6 @@ function actionButton(label, onClick) {
   return button;
 }
 
-function routeActions(day, latlng) {
-  const box = popupContent([["strong", `${day.number}. ${day.name}`], ["div", day.distance]]);
-  const split = () => {
-    const lat = latlng.lat.toFixed(PLAN_COORDINATE_DECIMALS);
-    const lon = latlng.lng.toFixed(PLAN_COORDINATE_DECIMALS);
-    postForm(`/plans/${planView.planId}/days/${day.id}/split`, { lat, lon });
-  };
-  const waypoint = () => {
-    planView.map.closePopup();
-    chooseWaypointPlace({ latlng });
-  };
-  const actions = document.createElement("div");
-  actions.className = "popup-actions";
-  actions.append(actionButton("Hier splitsen", split), actionButton("Waypoint hier", waypoint));
-  box.appendChild(actions);
-  return box;
-}
-
 function nearestOnLine(line, latlng) {
   // Snap the click to the line itself: zoomed out, the wide hit area is kilometres across.
   const map = planView.map;
@@ -60,20 +43,29 @@ function openDayPage(day) {
   window.location.href = `/plans/${planView.planId}/days/${day.id}`;
 }
 
+function onRouteClick(day, hitLine, event) {
+  // Plan page: split mode asks to split, otherwise the page of the day opens. Page of a day:
+  // the waypoint form gets the place on the route nearest to the click.
+  L.DomEvent.stopPropagation(event);
+  if (planView.dayId) {
+    if (document.getElementById("waypoint-form")) {
+      chooseWaypointPlace({ latlng: nearestOnLine(hitLine, event.latlng) });
+    }
+  } else if (splitView.on) {
+    askSplit(day, event.latlng);
+  } else {
+    openDayPage(day);
+  }
+}
+
 function addRouteActions(day) {
   const hitLine = L.polyline(day.coordinates, { opacity: 0, weight: PLAN_HIT_WEIGHT });
   if (!planView.dayId) {
     hitLine.bindTooltip(textElement(`${day.number}. ${day.name} · ${day.distance}`), { sticky: true });
+    hitLine.on("mousemove", (event) => showSplitPlace(day, hitLine, event.latlng));
+    hitLine.on("mouseout", hideSplitPlace);
   }
-  hitLine.on("click", (event) => {
-    L.DomEvent.stopPropagation(event);
-    if (!planView.dayId) {
-      openDayPage(day);
-      return;
-    }
-    const place = nearestOnLine(hitLine, event.latlng);
-    L.popup().setLatLng(place).setContent(routeActions(day, place)).openOn(planView.map);
-  });
+  hitLine.on("click", (event) => onRouteClick(day, hitLine, event));
   hitLine.on("mousemove", (event) => showRoutePlaceOnProfile(day.id, event.latlng));
   hitLine.on("mouseout", clearRoutePlace);
   hitLine.addTo(planView.map);

@@ -1,5 +1,6 @@
-"""Bigger edits of a plan: split a day where its route was clicked, join a day with the
-next one, and delete several waypoints at once. Everyone who may see the plan may do this.
+"""Bigger edits of a plan: split a day where its route was clicked (split mode on the plan's
+map), join a day with the next one, and delete several waypoints at once. Everyone who may
+see the plan may do this.
 """
 
 from fastapi import APIRouter, Depends
@@ -22,32 +23,40 @@ router = APIRouter(
 
 @router.post("/days/{day_id}/split")
 def split(on: OnPlan, day: DayOfPlan, form: FormFields) -> Response:
-    """Cut a day in two at the place clicked on its route; the first part stays on screen."""
+    """Cut a day in two at the place clicked on its route, in split mode on the plan's map."""
     point = parse_point(form)
     if point is None:
         flash(on.request, "Klik op de route om hem te splitsen.", "error")
-        return to_day(on.plan.id, day.id)
+        return to_plan(on.plan.id, "#days")
+    name = day.name  # the split renames the day to its first part
     try:
         split_day(on.session, day, *point)
     except DayEditError as error:
         flash(on.request, str(error), "error")
-        return to_day(on.plan.id, day.id)
+        return to_plan(on.plan.id, "#days")
     on.session.commit()
-    flash(on.request, "Route gesplitst. Het tweede deel is de volgende dag.", "success")
-    return to_day(on.plan.id, day.id)
+    flash(on.request, f"{name} gesplitst. Het tweede deel is de volgende dag.", "success")
+    return to_plan(on.plan.id, "#days")
+
+
+def back_from_join(on: OnPlan, day_id: int, form: FormFields) -> Response:
+    """Back to the plan when the form came from its list of days, else to the page of the day."""
+    if form.get("back") == "plan":
+        return to_plan(on.plan.id, "#days")
+    return to_day(on.plan.id, day_id)
 
 
 @router.post("/days/{day_id}/join")
-def join(on: OnPlan, day: DayOfPlan) -> Response:
-    """Glue the next day to the end of this one."""
+def join(on: OnPlan, day: DayOfPlan, form: FormFields) -> Response:
+    """Glue the next day to the end of this one, from the plan page or the page of the day."""
     try:
         join_with_next(on.session, day)
     except DayEditError as error:
         flash(on.request, str(error), "error")
-        return to_day(on.plan.id, day.id)
+        return back_from_join(on, day.id, form)
     on.session.commit()
     flash(on.request, "Dagen samengevoegd.", "success")
-    return to_day(on.plan.id, day.id)
+    return back_from_join(on, day.id, form)
 
 
 @router.post("/waypoint-selection/delete")

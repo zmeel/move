@@ -6,7 +6,7 @@
 "use strict";
 
 const NEARBY_PANE = "nearbyRoutes";
-const NEARBY_PANE_Z_INDEX = 350; // under the days (400), so a click on a day still splits it
+const NEARBY_PANE_Z_INDEX = 350; // under the days (400), so a click on a day still reaches it
 const NEARBY_STYLE = { color: "#6b7280", weight: 3, opacity: 0.7 };
 const NEARBY_HOVER = { color: "#ff9f00", weight: 6, opacity: 1 }; // as in the list under a day
 const nearbyView = { url: null, layer: null, checkbox: null, status: null };

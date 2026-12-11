@@ -136,6 +136,7 @@ async function loadPlan(planId, dataset) {
   drawRidden(data.ridden, dataset.addedIds);
   drawWaypoints(data.waypoints);
   fitPlan();
+  document.dispatchEvent(new Event("plan-map-loaded"));
 }
 
 function initPlanMap() {

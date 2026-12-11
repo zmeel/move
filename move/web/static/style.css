@@ -1115,6 +1115,25 @@ nav.tabs a.active {
   font-size: 0.85rem;
 }
 
+.split-control .split-hint {
+  display: none;
+  margin-top: 0.2rem;
+}
+
+.split-mode .split-control .split-hint {
+  display: block;
+}
+
+.leaflet-container.split-mode,
+.split-mode .leaflet-interactive {
+  cursor: crosshair;
+}
+
+.day-join {
+  margin: 0.15rem 0 0;
+  font-size: 0.8rem;
+}
+
 .nearby-control label {
   display: flex;
   gap: 0.35rem;

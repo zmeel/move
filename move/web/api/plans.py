@@ -43,6 +43,7 @@ def day_features(session: DatabaseSession, plan_id: int, day_id: int | None) -> 
             "name": view.day.name,
             "color": view.color,
             "distance": view.distance_text,
+            "distance_m": round(view.day.distance_m),
             "coordinates": lat_lon_pairs(lines[view.day.id]),
         }
         for view in day_views(day_rows(session, plan_id))

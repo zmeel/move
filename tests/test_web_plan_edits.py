@@ -16,13 +16,24 @@ def test_day_is_split_where_the_route_was_clicked_and_joined_again(session: Sess
     plan_id = start_plan(client, session)
     first = day_rows(session, plan_id)[0]
     response = post(client, f"/plans/{plan_id}/days/{first.id}/split", {"lat": "50", "lon": "4.01"})
-    assert response.headers["location"] == f"/plans/{plan_id}/days/{first.id}"
+    assert response.headers["location"] == f"/plans/{plan_id}#days"
     names = [day.name for day in day_rows(session, plan_id)]
     assert names == ["Dag 1 (deel 1)", "Dag 1 (deel 2)", "Dag 2"]
-    page = client.get(f"/plans/{plan_id}/days/{first.id}").text
-    assert "Route gesplitst." in page and "Samenvoegen met volgende" in page
-    post(client, f"/plans/{plan_id}/days/{first.id}/join", {})
+    page = client.get(f"/plans/{plan_id}").text
+    assert "Dag 1 gesplitst." in page and "samenvoegen met Dag 1 (deel 2)" in page
+    joined = post(client, f"/plans/{plan_id}/days/{first.id}/join", {"back": "plan"})
+    assert joined.headers["location"] == f"/plans/{plan_id}#days"
     assert [day.name for day in day_rows(session, plan_id)] == ["Dag 1", "Dag 2"]
+
+
+def test_join_from_the_page_of_a_day_returns_there(session: Session) -> None:
+    client = admin_client(session)
+    plan_id = start_plan(client, session)
+    first = day_rows(session, plan_id)[0]
+    assert "Samenvoegen met volgende" in client.get(f"/plans/{plan_id}/days/{first.id}").text
+    joined = post(client, f"/plans/{plan_id}/days/{first.id}/join", {})
+    assert joined.headers["location"] == f"/plans/{plan_id}/days/{first.id}"
+    assert [day.name for day in day_rows(session, plan_id)] == ["Dag 1"]
 
 
 def test_split_without_a_place_on_the_route_is_refused(session: Session) -> None:
@@ -31,7 +42,7 @@ def test_split_without_a_place_on_the_route_is_refused(session: Session) -> None
     first = day_rows(session, plan_id)[0]
     post(client, f"/plans/{plan_id}/days/{first.id}/split", {"lat": "", "lon": "4.01"})
     post(client, f"/plans/{plan_id}/days/{first.id}/split", {"lat": "52", "lon": "4.01"})
-    page = client.get(f"/plans/{plan_id}/days/{first.id}").text
+    page = client.get(f"/plans/{plan_id}").text
     assert page.count("Klik op de route om hem te splitsen.") >= 1
     assert len(day_rows(session, plan_id)) == 2
 

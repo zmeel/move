@@ -55,6 +55,7 @@ def test_map_and_profile_can_be_limited_to_one_day(session: Session) -> None:
     second = day_rows(session, plan_id)[1]
     days = client.get(f"/api/plans/{plan_id}/map?day={second.id}").json()["days"]
     assert [(day["id"], day["number"]) for day in days] == [(second.id, 2)]
+    assert days[0]["distance_m"] == round(second.distance_m)
     (profile,) = client.get(f"/api/plans/{plan_id}/profile?day={second.id}").json()["days"]
     assert profile["id"] == second.id and profile["start_m"] == 0
 
