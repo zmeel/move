@@ -1,8 +1,10 @@
 // Planning pages: the route of every day and the waypoints on a map. A click on the map chooses
 // the place of a new waypoint; on the plan page the waypoint list zooms to a waypoint.
-// On the page of one day (data-day-id) only that day's route is drawn and fitted.
+// On the page of one day (data-day-id) that day's route is drawn and fitted, with the plan's
+// other days as grey lines behind it; a click on one opens its page.
 // A click on a route itself is handled in plan_actions.js.
-// Needs common.js (fetchJson, addOpenStreetMapTiles).
+// Needs common.js (fetchJson, addOpenStreetMapTiles, textElement) and openDayPage from
+// plan_actions.js.
 "use strict";
 
 const PLAN_DEFAULT_CENTER = [52.2, 5.3]; // the Netherlands, while the plan has no routes
@@ -15,6 +17,11 @@ const WAYPOINT_ZOOM = 15;
 const ICON_SIZE_PX = 28;
 // Workouts that rode the plan: dark dashes over the coloured days, so both stay visible.
 const RIDDEN_STYLE = { color: "#1f2933", weight: 3, opacity: 0.9, dashArray: "6 6", interactive: false };
+// The other days on the page of a day: grey, under the nearby workouts (350) and the day (400).
+const OTHER_DAYS_PANE = "otherDays";
+const OTHER_DAYS_PANE_Z_INDEX = 340;
+const OTHER_DAY_STYLE = { color: "#9aa5b1", weight: 4, opacity: 0.8, pane: OTHER_DAYS_PANE };
+const OTHER_DAY_HOVER = { color: "#5f6b7a", opacity: 1 };
 // Workouts added by hand: dotted instead of dashed, so they stand apart from those found.
 const ADDED_STYLE = { dashArray: "1 7", lineCap: "round" };
 const planView = {
@@ -54,6 +61,21 @@ function drawDays(days) {
     line.addTo(planView.map);
     planView.dayLines.set(String(day.id), line);
     addRouteActions(day);
+  }
+}
+
+function drawOtherDays(days) {
+  if (days.length === 0) {
+    return;
+  }
+  planView.map.createPane(OTHER_DAYS_PANE).style.zIndex = OTHER_DAYS_PANE_Z_INDEX;
+  for (const day of days) {
+    const line = L.polyline(day.coordinates, { ...OTHER_DAY_STYLE, bubblingMouseEvents: false });
+    line.bindTooltip(textElement(`${day.number}. ${day.name} · ${day.distance}`), { sticky: true });
+    line.on("mouseover", () => line.setStyle(OTHER_DAY_HOVER));
+    line.on("mouseout", () => line.setStyle(OTHER_DAY_STYLE));
+    line.on("click", () => openDayPage(day));
+    line.addTo(planView.map);
   }
 }
 
@@ -135,6 +157,7 @@ async function loadPlan(planId, dataset) {
   const data = await fetchJson(`/api/plans/${planId}/map?ridden=${ridden}${oneDay}`);
   planView.days = data.days;
   planView.waypoints = data.waypoints;
+  drawOtherDays(data.other_days);
   drawDays(data.days);
   drawRidden(data.ridden, dataset.addedIds);
   drawWaypoints(data.waypoints);

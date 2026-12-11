@@ -13,11 +13,13 @@ from move.planning.categories import CATEGORY_LABELS, CATEGORY_SYMBOLS
 from move.planning.profile import profile_days
 from move.web.dependencies import DatabaseSession
 from move.web.plan_access import VisiblePlan
-from move.web.plan_page import day_views
+from move.web.plan_page import DayView, day_views
 from move.web.viewer import CurrentViewer, Viewer, current_viewer, visible_account_ids
 
 # About 1 m: removes points on straight stretches without changing how the route looks.
 SIMPLIFY_TOLERANCE_DEG = 0.00001
+# About 10 m: enough for the other days, drawn small and grey behind the day being edited.
+BACKDROP_TOLERANCE_DEG = 0.0001
 COORDINATE_DECIMALS = 5  # about 1 m
 MAX_RIDDEN_IDS = 200
 ELEVATION_DECIMALS = 1
@@ -33,21 +35,36 @@ def lat_lon_pairs(geojson: str) -> list[list[float]]:
     return [[lat, lon] for lon, lat, *_elevation in json.loads(geojson)["coordinates"]]
 
 
+def day_feature(view: DayView, line: str) -> dict:
+    """One day for the map: id, number, name, colour, distance and its line as [lat, lon]."""
+    return {
+        "id": view.day.id,
+        "number": view.number,
+        "name": view.day.name,
+        "color": view.color,
+        "distance": view.distance_text,
+        "distance_m": round(view.day.distance_m),
+        "coordinates": lat_lon_pairs(line),
+    }
+
+
 def day_features(session: DatabaseSession, plan_id: int, day_id: int | None) -> list[dict]:
     """Every day (or only day_id) with its number, name, colour and simplified line."""
     lines = dict(day_lines(session, plan_id, SIMPLIFY_TOLERANCE_DEG, day_id))
+    views = day_views(day_rows(session, plan_id))
+    return [day_feature(view, lines[view.day.id]) for view in views if view.day.id in lines]
+
+
+def other_day_features(session: DatabaseSession, plan_id: int, day_id: int | None) -> list[dict]:
+    """With day_id: the plan's other days, simplified more, as a grey backdrop for that day."""
+    if day_id is None:
+        return []
+    lines = dict(day_lines(session, plan_id, BACKDROP_TOLERANCE_DEG))
+    views = day_views(day_rows(session, plan_id))
     return [
-        {
-            "id": view.day.id,
-            "number": view.number,
-            "name": view.day.name,
-            "color": view.color,
-            "distance": view.distance_text,
-            "distance_m": round(view.day.distance_m),
-            "coordinates": lat_lon_pairs(lines[view.day.id]),
-        }
-        for view in day_views(day_rows(session, plan_id))
-        if view.day.id in lines
+        day_feature(view, lines[view.day.id])
+        for view in views
+        if view.day.id != day_id and view.day.id in lines
     ]
 
 
@@ -94,9 +111,10 @@ def plan_map(
     ridden: RiddenIds = "",
     day_id: OneDay = None,
 ) -> dict:
-    """Days (or one day) and waypoints of a plan the viewer may see, and the ridden workouts."""
+    """Days (or one day, with the others apart) and waypoints of a plan, and ridden workouts."""
     return {
         "days": day_features(session, plan.id, day_id),
+        "other_days": other_day_features(session, plan.id, day_id),
         "waypoints": waypoint_features(session, plan.id),
         "ridden": ridden_features(session, ridden, viewer),
     }

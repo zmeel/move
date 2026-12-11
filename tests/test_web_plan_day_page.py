@@ -1,5 +1,7 @@
 """The page of one day of a plan: only that route, the links between days and its editing."""
 
+from unittest.mock import ANY
+
 import pytest
 from sqlalchemy.orm import Session
 
@@ -53,9 +55,12 @@ def test_map_and_profile_can_be_limited_to_one_day(session: Session) -> None:
     client = admin_client(session)
     plan_id = start_plan(client, session)
     second = day_rows(session, plan_id)[1]
-    days = client.get(f"/api/plans/{plan_id}/map?day={second.id}").json()["days"]
+    one_day = client.get(f"/api/plans/{plan_id}/map?day={second.id}").json()
+    days = one_day["days"]
     assert [(day["id"], day["number"]) for day in days] == [(second.id, 2)]
     assert days[0]["distance_m"] == round(second.distance_m)
+    assert [(day["number"], day["color"]) for day in one_day["other_days"]] == [(1, ANY)]
+    assert client.get(f"/api/plans/{plan_id}/map").json()["other_days"] == []
     (profile,) = client.get(f"/api/plans/{plan_id}/profile?day={second.id}").json()["days"]
     assert profile["id"] == second.id and profile["start_m"] == 0
 

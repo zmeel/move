@@ -8,8 +8,13 @@
 "use strict";
 
 const SPLIT_STORAGE_PREFIX = "move.split."; // + plan id
+// The split place gets its own pane over the waypoint icons (600) and the tooltip that follows
+// the pointer (650), under popups (700): it stays visible however close they come.
+const SPLIT_PANE = "splitPlace";
+const SPLIT_PANE_Z_INDEX = 660;
 const SPLIT_MARKER_STYLE = {
-  radius: 6, color: "#1f2933", weight: 2, fillColor: "#ffffff", fillOpacity: 1, interactive: false,
+  radius: 6, color: "#1f2933", weight: 2, fillColor: "#ffffff", fillOpacity: 1,
+  interactive: false, pane: SPLIT_PANE,
 };
 const SPLIT_SNAPPED_STYLE = { ...SPLIT_MARKER_STYLE, radius: 9, fillColor: "#ff9f00" }; // at a waypoint
 // Lines are measured in unrounded map pixels at one fixed zoom, so a place on the line is as
@@ -181,6 +186,9 @@ function initPlanSplit() {
   if (planView.dayId || planView.days.length === 0) {
     return;
   }
+  const pane = planView.map.createPane(SPLIT_PANE);
+  pane.style.zIndex = SPLIT_PANE_Z_INDEX;
+  pane.style.pointerEvents = "none"; // a click goes through to the waypoint below
   splitControl().addTo(planView.map);
   restoreSplitView();
 }

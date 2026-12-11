@@ -36,7 +36,7 @@
     </nav>
     <h1><span class="day-swatch" style="background: {{ view.color }}"></span>{{ view.day.name }}</h1>
     <p>Dag {{ view.number }} van {{ day_count }} · {{ view.distance_text }}{% if view.day.ascent_m is not none %} · ↑ {{ view.ascent_text }}{% endif %}</p>
-    <p class="muted">Klik op de route of ergens op de kaart om er een waypoint te zetten. Splitsen doe je op het overzicht van de planning.</p>
+    <p class="muted">Klik op de route of ergens op de kaart om er een waypoint te zetten. De andere dagen staan grijs op de kaart; klik erop om die dag te openen. Splitsen doe je op het overzicht van de planning.</p>
     <section id="workouts" class="plan-section">
       <h2>Workouts</h2>
       {% include "_plan_day_workouts.html" %}
