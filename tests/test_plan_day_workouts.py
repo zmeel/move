@@ -79,7 +79,7 @@ def test_an_added_workout_counts_only_where_it_was_on_the_route(session: Session
     client = admin_client(session)
     added = {f"workout_{rides['detour']}": "on"}
     assert post(client, plan_id, f"/days/{day_id}/workouts", added) == 303
-    page = client.get(f"/plans/{plan_id}").text
+    page = client.get(f"/plans/{plan_id}/days/{day_id}").text
     assert "handmatig toegevoegd" in page and "Deels gereden (" in page
     assert f'data-added-ids="{rides["detour"]}"' in page
     coverage = day_coverages(session, [DayWorkout(day_id, rides["detour"], True)])[day_id]
@@ -87,17 +87,17 @@ def test_an_added_workout_counts_only_where_it_was_on_the_route(session: Session
     candidates_url = f"/api/plans/{plan_id}/days/{day_id}/candidates"
     assert client.get(candidates_url).json()["workouts"] == []
     assert post(client, plan_id, f"/days/{day_id}/workouts/{rides['detour']}/remove") == 303
-    assert "handmatig toegevoegd" not in client.get(f"/plans/{plan_id}").text
+    assert "handmatig toegevoegd" not in client.get(f"/plans/{plan_id}/days/{day_id}").text
 
 
 def test_a_found_workout_can_be_hidden_and_restored(session: Session) -> None:
     plan_id, day_id, rides = plan_with_rides(session, ("along",))
     client = admin_client(session)
     assert post(client, plan_id, f"/days/{day_id}/workouts/{rides['along']}/hide") == 303
-    page = client.get(f"/plans/{plan_id}").text
+    page = client.get(f"/plans/{plan_id}/days/{day_id}").text
     assert "Verborgen (1)" in page and "Gereden (100%)" not in page
     assert post(client, plan_id, f"/days/{day_id}/workouts/{rides['along']}/restore") == 303
-    page = client.get(f"/plans/{plan_id}").text
+    page = client.get(f"/plans/{plan_id}/days/{day_id}").text
     assert "Gereden (100%)" in page and "Verborgen" not in page
 
 

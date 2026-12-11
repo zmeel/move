@@ -113,8 +113,12 @@ def move_day(session: Session, day: PlanDay, steps: int) -> None:
     session.flush()
 
 
-def day_lines(session: Session, plan_id: int, tolerance_deg: float) -> list[tuple[int, str]]:
-    """(day id, GeoJSON of the simplified route) per day, in order, for the map."""
+def day_lines(
+    session: Session, plan_id: int, tolerance_deg: float, day_id: int | None = None
+) -> list[tuple[int, str]]:
+    """(day id, GeoJSON of the simplified route) per day (or only day_id), in order."""
     simplified = func.ST_SimplifyPreserveTopology(PlanDay.route, tolerance_deg)
     query = select(PlanDay.id, func.ST_AsGeoJSON(simplified)).where(PlanDay.plan_id == plan_id)
+    if day_id is not None:
+        query = query.where(PlanDay.id == day_id)
     return [tuple(row) for row in session.execute(query.order_by(PlanDay.position))]

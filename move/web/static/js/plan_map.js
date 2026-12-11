@@ -1,5 +1,6 @@
-// Planning page: the route of every day and the waypoints on a map. A click on the map
-// chooses the place of a new waypoint; the lists in the sidebar zoom to a day or waypoint.
+// Planning pages: the route of every day and the waypoints on a map. On the plan page a click
+// on the map chooses the place of a new waypoint and the waypoint list zooms to a waypoint.
+// On the page of one day (data-day-id) only that day's route is drawn and fitted.
 // A click on a route itself is handled in plan_actions.js.
 // Needs common.js (fetchJson, addOpenStreetMapTiles).
 "use strict";
@@ -16,7 +17,7 @@ const ICON_SIZE_PX = 28;
 const RIDDEN_STYLE = { color: "#1f2933", weight: 3, opacity: 0.9, dashArray: "6 6", interactive: false };
 // Workouts added by hand: dotted instead of dashed, so they stand apart from those found.
 const ADDED_STYLE = { dashArray: "1 7", lineCap: "round" };
-const planView = { planId: null, map: null, days: [], dayLines: new Map(), markers: new Map(), newMarker: null };
+const planView = { planId: null, dayId: null, map: null, days: [], dayLines: new Map(), markers: new Map(), newMarker: null };
 
 function symbolIcon(symbol, extraClass = "") {
   const icon = document.createElement("span");
@@ -73,7 +74,9 @@ function drawWaypoints(waypoints) {
 }
 
 function fitPlan() {
-  const layers = [...planView.dayLines.values(), ...planView.markers.values()];
+  // The page of a day fits the day; its waypoints elsewhere on the trip stay out of view.
+  const markers = planView.dayId ? [] : [...planView.markers.values()];
+  const layers = [...planView.dayLines.values(), ...markers];
   if (layers.length > 0) {
     planView.map.fitBounds(L.featureGroup(layers).getBounds(), { padding: PLAN_FIT_PADDING_PX });
   }
@@ -99,11 +102,12 @@ function chooseWaypointPlace(event) {
 }
 
 function restoreChosenPlace() {
-  // After a refused form the chosen place comes back from the server.
+  // After a refused form, or 'Waypoint hier' on the page of a day, the place comes from the server.
   const lat = parseFloat(document.getElementById("waypoint-lat").value);
   const lon = parseFloat(document.getElementById("waypoint-lon").value);
   if (Number.isFinite(lat) && Number.isFinite(lon)) {
     showNewPlace([lat, lon]);
+    document.getElementById("waypoint-hint").textContent = "Plek gekozen. Vul een naam in en voeg het waypoint toe.";
   }
 }
 
@@ -114,14 +118,9 @@ function showOnMap(layer, zoomTo) {
 }
 
 function connectListLinks() {
-  const fitLine = (line) => planView.map.fitBounds(line.getBounds(), { padding: PLAN_FIT_PADDING_PX });
   const zoomMarker = (marker) => {
     planView.map.setView(marker.getLatLng(), Math.max(planView.map.getZoom(), WAYPOINT_ZOOM));
   };
-  for (const button of document.querySelectorAll(".day-link")) {
-    const line = () => planView.dayLines.get(button.dataset.dayId);
-    button.addEventListener("click", () => line() && showOnMap(line(), fitLine));
-  }
   for (const button of document.querySelectorAll(".waypoint-link")) {
     const marker = () => planView.markers.get(button.dataset.waypointId);
     button.addEventListener("click", () => marker() && showOnMap(marker(), zoomMarker));
@@ -130,7 +129,8 @@ function connectListLinks() {
 
 async function loadPlan(planId, dataset) {
   const ridden = encodeURIComponent(dataset.riddenIds || "");
-  const data = await fetchJson(`/api/plans/${planId}/map?ridden=${ridden}`);
+  const oneDay = dataset.dayId ? `&day=${encodeURIComponent(dataset.dayId)}` : "";
+  const data = await fetchJson(`/api/plans/${planId}/map?ridden=${ridden}${oneDay}`);
   planView.days = data.days;
   drawDays(data.days);
   drawRidden(data.ridden, dataset.addedIds);
@@ -144,14 +144,18 @@ function initPlanMap() {
     return;
   }
   planView.planId = element.dataset.planId;
+  planView.dayId = element.dataset.dayId || null;
   planView.map = L.map(element).setView(PLAN_DEFAULT_CENTER, PLAN_DEFAULT_ZOOM);
   addOpenStreetMapTiles(planView.map);
-  planView.map.on("click", chooseWaypointPlace);
-  connectListLinks();
-  restoreChosenPlace();
+  const hasWaypointForm = document.getElementById("waypoint-form") !== null; // plan page only
+  if (hasWaypointForm) {
+    planView.map.on("click", chooseWaypointPlace);
+    connectListLinks();
+    restoreChosenPlace();
+  }
   loadPlan(planView.planId, element.dataset).catch((error) => {
     console.error(error);
-    document.getElementById("waypoint-hint").textContent = "De kaart kon niet laden.";
+    element.replaceChildren(textElement("De kaart kon niet laden."));
   });
 }
 

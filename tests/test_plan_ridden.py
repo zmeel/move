@@ -90,12 +90,16 @@ def test_plan_page_shows_the_ridden_day_only_to_who_may_see_the_workouts(session
     plan = ten_km_plan(session)
     rides = add_rides(session, new_account(session))
     set_sharing(session, plan, {new_user(session, "meefietser").id}, with_admin=False)
-    page = admin_client(session).get(f"/plans/{plan.id}").text
-    assert "✓ Gereden (100%)" in page and "1 van 1 gereden" in page
-    assert f'href="/workouts/{rides["first_part"]}"' in page
-    assert f'href="/workouts/{rides["crossing"]}"' not in page
+    admin = admin_client(session)
+    page = admin.get(f"/plans/{plan.id}").text
+    assert "✓ Gereden (100%)" in page and "1 van 1 gereden" in page and "2 workouts" in page
+    day_url = f"/plans/{plan.id}/days/{day_rows(session, plan.id)[0].id}"
+    day_page = admin.get(day_url).text
+    assert f'href="/workouts/{rides["first_part"]}"' in day_page
+    assert f'href="/workouts/{rides["crossing"]}"' not in day_page
     friend = client_as(session, "meefietser")
     assert "Gereden" not in friend.get(f"/plans/{plan.id}").text  # owns no accounts
+    assert "Gereden" not in friend.get(day_url).text
     asked = f"/api/plans/{plan.id}/map?ridden={rides['first_part']}"
     assert friend.get(asked).json()["ridden"] == []  # may not see the workout
 

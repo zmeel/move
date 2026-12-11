@@ -14,6 +14,19 @@ async function fetchJson(url) {
   return response.json();
 }
 
+const jsonRequests = new Map();
+
+function fetchJsonOnce(url) {
+  // Two parts of a page that need the same data share one request.
+  if (!jsonRequests.has(url)) {
+    jsonRequests.set(url, fetchJson(url).catch((error) => {
+      jsonRequests.delete(url); // a later attempt may succeed
+      throw error;
+    }));
+  }
+  return jsonRequests.get(url);
+}
+
 function addOpenStreetMapTiles(map) {
   // The tile usage policy requires a Referer; send the origin, whatever the page's policy.
   const options = { maxZoom: TILE_MAX_ZOOM, attribution: TILE_ATTRIBUTION, referrerPolicy: TILE_REFERRER_POLICY };

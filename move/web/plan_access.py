@@ -6,7 +6,8 @@ from typing import Annotated
 from fastapi import Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
-from move.db.models import Plan
+from move.db.models import Plan, PlanDay
+from move.db.queries.plan_days import plan_day
 from move.db.queries.plans import visible_plan
 from move.web.dependencies import DatabaseSession
 from move.web.viewer import CurrentViewer, Viewer
@@ -59,3 +60,14 @@ def plan_request(
 
 
 OnPlan = Annotated[PlanRequest, Depends(plan_request)]
+
+
+def day_of(session: DatabaseSession, plan: VisiblePlan, day_id: int) -> PlanDay:
+    """Dependency: a day of the plan in the URL, else 404."""
+    day = plan_day(session, plan.id, day_id)
+    if day is None:
+        raise HTTPException(HTTP_NOT_FOUND, "Deze dag bestaat niet.")
+    return day
+
+
+DayOfPlan = Annotated[PlanDay, Depends(day_of)]

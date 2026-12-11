@@ -37,7 +37,7 @@ WITH days AS MATERIALIZED (
            ST_Buffer(geography(ST_Simplify(ST_Force2D(route), :simplify_deg)), :buffer_m)::geometry
                AS zone
     FROM plan_days
-    WHERE plan_id = :plan_id
+    WHERE plan_id = :plan_id AND (CAST(:day_id AS integer) IS NULL OR id = :day_id)
 ), candidates AS MATERIALIZED (
     SELECT days.day_id, workout.id AS workout_id,
            ST_Length(geography(workout.route), false) AS workout_m
@@ -113,11 +113,18 @@ class RiddenWorkout:
 
 
 def route_overlaps(
-    session: Session, plan_id: int, account_ids: frozenset[int] | None
+    session: Session,
+    plan_id: int,
+    account_ids: frozenset[int] | None,
+    day_id: int | None = None,
 ) -> list[RouteOverlap]:
-    """Workouts (of these accounts; None: all) touching a day long enough to count, by start."""
+    """Workouts (of these accounts; None: all) touching a day long enough to count, by start.
+
+    With day_id only that day of the plan is searched.
+    """
     accounts = None if account_ids is None else sorted(account_ids)
-    parameters = {"plan_id": plan_id, "buffer_m": RIDDEN_BUFFER_M, "account_ids": accounts}
+    parameters = {"plan_id": plan_id, "day_id": day_id, "account_ids": accounts}
+    parameters["buffer_m"] = RIDDEN_BUFFER_M
     parameters |= {"spacing_m": SAMPLE_SPACING_M, "max_samples": MAX_SAMPLES}
     # A workout shorter than MIN_DAY_SHARE of the day can never count: skip sampling it.
     parameters |= {"simplify_deg": ZONE_SIMPLIFY_DEG, "min_day_share": MIN_DAY_SHARE}

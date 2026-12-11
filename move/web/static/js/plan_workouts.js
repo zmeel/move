@@ -1,7 +1,7 @@
 // Planning page, workouts by hand: "Workout toevoegen" under a day lists the workouts near
 // its route that were not found as riding it. Their lines appear on the map while the list
 // is open; hovering or focusing a row highlights its line. Ticked rows are added on submit.
-// Uses planView from plan_map.js and fetchJson from common.js.
+// Uses planView from plan_map.js and fetchJsonOnce from common.js.
 "use strict";
 
 const CANDIDATE_STYLE = { color: "#6b7280", weight: 2, opacity: 0.6, interactive: false };
@@ -46,7 +46,7 @@ async function loadCandidates(details) {
   status.textContent = "Workouts in de buurt zoeken…";
   const url = `/api/plans/${planView.planId}/days/${details.dataset.dayId}/candidates`;
   try {
-    const data = await fetchJson(url);
+    const data = await fetchJsonOnce(url); // the same request as the map's nearby routes
     showCandidates(details, data.workouts);
   } catch (error) {
     console.error(error);

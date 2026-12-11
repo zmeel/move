@@ -1,6 +1,6 @@
-// Plan page: the elevation profile under the map, every day in its own colour along the
-// distance of the whole plan. Hovering the profile shows the place on the map, and hovering
-// a route on the map shows the place in the profile.
+// Planning pages: the elevation profile under the map, every day in its own colour along the
+// distance of the whole plan (on the page of a day: only that day, from 0 km). Hovering the
+// profile shows the place on the map, and hovering a route shows the place in the profile.
 // Uses planView from plan_map.js; needs Chart.js and common.js (fetchJson).
 "use strict";
 
@@ -154,8 +154,9 @@ async function initProfile() {
   if (!canvas) {
     return;
   }
-  const planId = document.getElementById("plan-map").dataset.planId;
-  drawProfile(canvas, (await fetchJson(`/api/plans/${planId}/profile`)).days);
+  const { planId, dayId } = document.getElementById("plan-map").dataset;
+  const oneDay = dayId ? `?day=${encodeURIComponent(dayId)}` : ""; // the page of one day
+  drawProfile(canvas, (await fetchJson(`/api/plans/${planId}/profile${oneDay}`)).days);
 }
 
 document.addEventListener("DOMContentLoaded", () => {

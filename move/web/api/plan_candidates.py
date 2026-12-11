@@ -15,10 +15,9 @@ from move.planning.day_workouts import candidates, overlay_candidates
 from move.planning.ridden import RouteOverlap
 from move.web.api.plans import lat_lon_pairs
 from move.web.dependencies import DatabaseSession
-from move.web.plan_access import VisiblePlan
+from move.web.plan_access import DayOfPlan, VisiblePlan
 from move.web.plan_page import km_text
 from move.web.plan_ridden import workout_label
-from move.web.routes.plan_items import DayOfPlan
 from move.web.viewer import VisibleAccounts, current_viewer
 
 # About 10 m: enough to recognise a ride among others, and a light answer for 30 of them.

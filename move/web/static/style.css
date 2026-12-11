@@ -1066,7 +1066,7 @@ nav.tabs a.active {
   list-style: disc;
 }
 
-.plan-days .ridden li {
+.ridden li {
   padding: 0.1rem 0;
   border-bottom: none;
 }
@@ -1085,20 +1085,20 @@ nav.tabs a.active {
   font-style: italic;
 }
 
-.plan-days .candidate-list {
+.candidate-list {
   margin: 0.25rem 0;
   padding-left: 0;
   list-style: none;
   font-size: 0.9rem;
 }
 
-.plan-days .candidate-list li {
+.candidate-list li {
   padding: 0.15rem 0.25rem;
   border-bottom: none;
   border-radius: 3px;
 }
 
-.plan-days .candidate-list li.highlighted {
+.candidate-list li.highlighted {
   background: var(--line);
 }
 
@@ -1128,4 +1128,25 @@ nav.tabs a.active {
 
 .leaflet-nearbyRoutes-pane path:focus {
   outline: none; /* the line itself turns orange */
+}
+
+.day-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0.25rem 0;
+  font-size: 0.9rem;
+}
+
+.day-nav a {
+  color: var(--accent);
+}
+
+.map-sidebar h1 .day-swatch {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.day-page-link {
+  font-weight: 600;
 }

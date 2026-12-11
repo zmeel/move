@@ -7,13 +7,13 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import RedirectResponse, Response
 
-from move.db.models import PlanDay, PlanWaypoint
-from move.db.queries.plan_days import move_day, plan_day
+from move.db.models import PlanWaypoint
+from move.db.queries.plan_days import move_day
 from move.db.queries.plan_waypoints import add_waypoint, plan_waypoint
 from move.planning.import_gpx import import_files
 from move.web.auth import flash, verify_csrf
 from move.web.dependencies import DatabaseSession, FormFields
-from move.web.plan_access import OnPlan, PlanRequest, VisiblePlan
+from move.web.plan_access import DayOfPlan, OnPlan, PlanRequest, VisiblePlan
 from move.web.plan_forms import MAX_DAY_NAME_LENGTH, parse_name, parse_waypoint_form
 from move.web.plan_page import render_plan
 from move.web.plan_uploads import flash_import_result, uploaded_files
@@ -34,12 +34,9 @@ def to_plan(plan_id: int, anchor: str) -> RedirectResponse:
     return RedirectResponse(f"/plans/{plan_id}{anchor}", status_code=HTTP_SEE_OTHER)
 
 
-def day_of(session: DatabaseSession, plan: VisiblePlan, day_id: int) -> PlanDay:
-    """Dependency: a day of the plan in the URL, else 404."""
-    day = plan_day(session, plan.id, day_id)
-    if day is None:
-        raise HTTPException(HTTP_NOT_FOUND, "Deze dag bestaat niet.")
-    return day
+def to_day(plan_id: int, day_id: int) -> RedirectResponse:
+    """Back to the page of a day, where it is edited."""
+    return RedirectResponse(f"/plans/{plan_id}/days/{day_id}", status_code=HTTP_SEE_OTHER)
 
 
 def waypoint_of(session: DatabaseSession, plan: VisiblePlan, waypoint_id: int) -> PlanWaypoint:
@@ -50,7 +47,6 @@ def waypoint_of(session: DatabaseSession, plan: VisiblePlan, waypoint_id: int) -
     return waypoint
 
 
-DayOfPlan = Annotated[PlanDay, Depends(day_of)]
 WaypointOfPlan = Annotated[PlanWaypoint, Depends(waypoint_of)]
 
 
@@ -79,10 +75,10 @@ def rename_day(on: OnPlan, day: DayOfPlan, form: FormFields) -> Response:
     result = parse_name(form, MAX_DAY_NAME_LENGTH)
     if result.errors:
         flash(on.request, result.errors["name"], "error")
-        return to_plan(on.plan.id, "#days")
+        return to_day(on.plan.id, day.id)
     day.name = result.values["name"]
     on.session.commit()
-    return to_plan(on.plan.id, "#days")
+    return to_day(on.plan.id, day.id)
 
 
 @router.post("/days/{day_id}/move")
@@ -90,7 +86,7 @@ def reorder_day(on: OnPlan, day: DayOfPlan, form: FormFields) -> Response:
     """Move a day one place up or down."""
     move_day(on.session, day, MOVES.get(form.get("direction", ""), 0))
     on.session.commit()
-    return to_plan(on.plan.id, "#days")
+    return to_day(on.plan.id, day.id)
 
 
 @router.post("/days/{day_id}/delete")

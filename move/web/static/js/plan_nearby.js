@@ -1,14 +1,15 @@
-// Planning page, overlay: a switch on the map shows the workouts near the plan that no day
-// shows yet, as grey lines. Clicking one offers to add it to a day; the day it lay most on is
-// chosen already. Uses planView and popupContent from plan_map.js, postForm and actionButton
-// from plan_actions.js, and fetchJson and textElement from common.js.
+// Planning pages, overlay: a switch on the map shows the workouts near the plan (or near the
+// day, on the page of a day) that are not shown yet, as grey lines. Clicking one offers to add
+// it to a day; the day it lay most on is chosen already. The data comes from the map's
+// data-candidates-url. Uses planView and popupContent from plan_map.js, postForm and
+// actionButton from plan_actions.js, and fetchJsonOnce and textElement from common.js.
 "use strict";
 
 const NEARBY_PANE = "nearbyRoutes";
 const NEARBY_PANE_Z_INDEX = 350; // under the days (400), so a click on a day still splits it
 const NEARBY_STYLE = { color: "#6b7280", weight: 3, opacity: 0.7 };
 const NEARBY_HOVER = { color: "#ff9f00", weight: 6, opacity: 1 }; // as in the list under a day
-const nearbyView = { layer: null, checkbox: null, status: null };
+const nearbyView = { url: null, layer: null, checkbox: null, status: null };
 
 function daySelect(chosenId) {
   const select = document.createElement("select");
@@ -32,6 +33,7 @@ function nearbyPopup(workout) {
   };
   const actions = document.createElement("div");
   actions.className = "popup-actions nearby-add";
+  select.hidden = planView.days.length === 1; // the page of a day: nothing to choose
   actions.append(select, actionButton("Toevoegen", add));
   box.appendChild(actions);
   return box;
@@ -50,7 +52,7 @@ function nearbyLine(workout) {
 async function loadNearby() {
   nearbyView.status.textContent = "zoeken…";
   try {
-    const data = await fetchJson(`/api/plans/${planView.planId}/candidates`);
+    const data = await fetchJsonOnce(nearbyView.url);
     nearbyView.layer = L.layerGroup(data.workouts.map(nearbyLine));
     nearbyView.status.textContent = data.workouts.length === 0 ? "geen" : `${data.workouts.length}`;
   } catch (error) {
@@ -90,7 +92,8 @@ function nearbyControl() {
 
 function initPlanNearby() {
   // Only for a plan with days, once plan_map.js has made the map.
-  if (!planView.map || !document.querySelector(".day-candidates")) {
+  nearbyView.url = planView.map ? document.getElementById("plan-map").dataset.candidatesUrl : null;
+  if (!nearbyView.url) {
     return;
   }
   planView.map.createPane(NEARBY_PANE).style.zIndex = NEARBY_PANE_Z_INDEX;

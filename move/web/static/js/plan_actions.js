@@ -1,7 +1,8 @@
-// Planning page, actions: a click on a route offers to split the day there or to put a
-// waypoint there; the waypoint list can select several waypoints to delete them at once.
+// Planning pages, actions: on the plan page a click on a route opens the page of that day; on
+// the page of a day it offers to split the day there or to put a waypoint there (on the plan
+// page, with the place chosen). The waypoint list can select several waypoints to delete them.
 // Hovering a route shows the place in the elevation profile (plan_profile.js).
-// Uses planView, popupContent and chooseWaypointPlace from plan_map.js.
+// Uses planView and popupContent from plan_map.js and textElement from common.js.
 "use strict";
 
 const PLAN_HIT_WEIGHT = 16; // an invisible wide line, so a route is easy to tap
@@ -38,8 +39,9 @@ function routeActions(day, latlng) {
     postForm(`/plans/${planView.planId}/days/${day.id}/split`, { lat, lon });
   };
   const waypoint = () => {
-    planView.map.closePopup();
-    chooseWaypointPlace({ latlng });
+    const lat = latlng.lat.toFixed(PLAN_COORDINATE_DECIMALS);
+    const lon = latlng.lng.toFixed(PLAN_COORDINATE_DECIMALS);
+    window.location.href = `/plans/${planView.planId}?lat=${lat}&lon=${lon}#waypoints`;
   };
   const actions = document.createElement("div");
   actions.className = "popup-actions";
@@ -54,10 +56,21 @@ function nearestOnLine(line, latlng) {
   return map.layerPointToLatLng(line.closestLayerPoint(map.latLngToLayerPoint(latlng)));
 }
 
+function openDayPage(day) {
+  window.location.href = `/plans/${planView.planId}/days/${day.id}`;
+}
+
 function addRouteActions(day) {
   const hitLine = L.polyline(day.coordinates, { opacity: 0, weight: PLAN_HIT_WEIGHT });
+  if (!planView.dayId) {
+    hitLine.bindTooltip(textElement(`${day.number}. ${day.name} · ${day.distance}`), { sticky: true });
+  }
   hitLine.on("click", (event) => {
     L.DomEvent.stopPropagation(event);
+    if (!planView.dayId) {
+      openDayPage(day);
+      return;
+    }
     const place = nearestOnLine(hitLine, event.latlng);
     L.popup().setLatLng(place).setContent(routeActions(day, place)).openOn(planView.map);
   });

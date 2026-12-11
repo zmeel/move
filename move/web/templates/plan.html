@@ -7,7 +7,6 @@
   <script src="{{ static_url('js/common.js') }}" defer></script>
   <script src="{{ static_url('js/plan_map.js') }}" defer></script>
   <script src="{{ static_url('js/plan_actions.js') }}" defer></script>
-  <script src="{{ static_url('js/plan_workouts.js') }}" defer></script>
   <script src="{{ static_url('js/plan_nearby.js') }}" defer></script>
   <script src="{{ static_url('js/plan_profile.js') }}" defer></script>
 {% endblock %}
@@ -17,7 +16,8 @@
 <div class="map-layout plan-layout plan-detail">
   <div class="plan-main">
     <div id="plan-map" class="overview-map" data-plan-id="{{ plan.id }}"
-         data-ridden-ids="{{ ridden_ids | join(',') }}" data-added-ids="{{ added_ids | join(',') }}"></div>
+         data-ridden-ids="{{ ridden_ids | join(',') }}" data-added-ids="{{ added_ids | join(',') }}"
+         {% if days %}data-candidates-url="/api/plans/{{ plan.id }}/candidates"{% endif %}></div>
     {% if days %}
     <section class="plan-profile" aria-label="Hoogteprofiel">
       <div class="plan-profile-chart"><canvas id="plan-profile"></canvas></div>

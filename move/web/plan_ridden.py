@@ -51,11 +51,15 @@ class DayChoices:
     hidden: dict[int, list[int]]
 
 
-def day_choices(session: Session, plan_id: int, viewer: Viewer) -> DayChoices:
-    """The viewer's workouts found on the plan, with the choices made by hand applied."""
+def day_choices(
+    session: Session, plan_id: int, viewer: Viewer, day_id: int | None = None
+) -> DayChoices:
+    """The viewer's workouts found on the plan (or one day), with the choices made by hand."""
     account_ids = visible_account_ids(viewer, session)
-    found = [item for item in route_overlaps(session, plan_id, account_ids) if is_ridden(item)]
+    overlaps = route_overlaps(session, plan_id, account_ids, day_id)
+    found = [item for item in overlaps if is_ridden(item)]
     links = day_links(session, plan_id, account_ids)
+    links = [link for link in links if day_id is None or link.day_id == day_id]
     return DayChoices(day_workouts(found, links), hidden_by_day(links))
 
 

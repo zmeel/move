@@ -23,6 +23,7 @@ MAX_RIDDEN_IDS = 200
 ELEVATION_DECIMALS = 1
 
 RiddenIds = Annotated[str, Query(max_length=4000)]
+OneDay = Annotated[int | None, Query(alias="day")]  # only this day of the plan
 
 router = APIRouter(prefix="/api/plans", tags=["plans"], dependencies=[Depends(current_viewer)])
 
@@ -32,9 +33,9 @@ def lat_lon_pairs(geojson: str) -> list[list[float]]:
     return [[lat, lon] for lon, lat, *_elevation in json.loads(geojson)["coordinates"]]
 
 
-def day_features(session: DatabaseSession, plan_id: int) -> list[dict]:
-    """Every day with its number, name, colour and simplified line."""
-    lines = dict(day_lines(session, plan_id, SIMPLIFY_TOLERANCE_DEG))
+def day_features(session: DatabaseSession, plan_id: int, day_id: int | None) -> list[dict]:
+    """Every day (or only day_id) with its number, name, colour and simplified line."""
+    lines = dict(day_lines(session, plan_id, SIMPLIFY_TOLERANCE_DEG, day_id))
     return [
         {
             "id": view.day.id,
@@ -45,6 +46,7 @@ def day_features(session: DatabaseSession, plan_id: int) -> list[dict]:
             "coordinates": lat_lon_pairs(lines[view.day.id]),
         }
         for view in day_views(day_rows(session, plan_id))
+        if view.day.id in lines
     ]
 
 
@@ -85,11 +87,15 @@ def waypoint_features(session: DatabaseSession, plan_id: int) -> list[dict]:
 
 @router.get("/{plan_id}/map")
 def plan_map(
-    session: DatabaseSession, plan: VisiblePlan, viewer: CurrentViewer, ridden: RiddenIds = ""
+    session: DatabaseSession,
+    plan: VisiblePlan,
+    viewer: CurrentViewer,
+    ridden: RiddenIds = "",
+    day_id: OneDay = None,
 ) -> dict:
-    """Days and waypoints of a plan the viewer may see, and the ridden workouts asked for."""
+    """Days (or one day) and waypoints of a plan the viewer may see, and the ridden workouts."""
     return {
-        "days": day_features(session, plan.id),
+        "days": day_features(session, plan.id, day_id),
         "waypoints": waypoint_features(session, plan.id),
         "ridden": ridden_features(session, ridden, viewer),
     }
@@ -105,9 +111,10 @@ def profile_series(points: list, start_m: float) -> list[list[float]]:
 
 
 @router.get("/{plan_id}/profile")
-def plan_profile(session: DatabaseSession, plan: VisiblePlan) -> dict:
-    """The elevation profile: the days one after the other, in their colours."""
+def plan_profile(session: DatabaseSession, plan: VisiblePlan, day_id: OneDay = None) -> dict:
+    """The elevation profile: the days one after the other in their colours, or one day."""
     views = day_views(day_rows(session, plan.id))
+    views = [view for view in views if day_id is None or view.day.id == day_id]
     points_by_day: dict[int, list] = {}
     for point in profile_points(session, plan.id):
         points_by_day.setdefault(point.day_id, []).append(point)

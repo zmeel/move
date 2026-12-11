@@ -13,8 +13,8 @@ from move.db.queries.plan_day_workouts import remove_link, save_links, visible_w
 from move.planning.day_workouts import ADDED, HIDDEN
 from move.web.auth import flash, verify_csrf
 from move.web.dependencies import FormFields
-from move.web.plan_access import OnPlan, PlanRequest
-from move.web.routes.plan_items import DayOfPlan, to_plan
+from move.web.plan_access import DayOfPlan, OnPlan, PlanRequest
+from move.web.routes.plan_items import to_day
 from move.web.viewer import current_viewer, visible_account_ids
 
 HTTP_NOT_FOUND = 404
@@ -61,11 +61,11 @@ def add_workouts(on: OnPlan, day: DayOfPlan, form: FormFields) -> Response:
     workout_ids = seen_by_viewer(on, chosen_workout_ids(form))
     if not workout_ids:
         flash(on.request, "Kies eerst een of meer workouts.", "error")
-        return to_plan(on.plan.id, "#days")
+        return to_day(on.plan.id, day.id)
     save_links(on.session, day.id, workout_ids, ADDED, on.viewer.username)
     on.session.commit()
     flash(on.request, f"{workouts_text(len(workout_ids))} toegevoegd aan {day.name}.", "success")
-    return to_plan(on.plan.id, "#days")
+    return to_day(on.plan.id, day.id)
 
 
 @router.post("/{workout_id}/remove")
@@ -73,7 +73,7 @@ def remove_workout(on: OnPlan, day: DayOfPlan, workout_id: VisibleWorkout) -> Re
     """Take a workout that was added by hand off the day again."""
     remove_link(on.session, day.id, workout_id, ADDED)
     on.session.commit()
-    return to_plan(on.plan.id, "#days")
+    return to_day(on.plan.id, day.id)
 
 
 @router.post("/{workout_id}/hide")
@@ -82,7 +82,7 @@ def hide_workout(on: OnPlan, day: DayOfPlan, workout_id: VisibleWorkout) -> Resp
     save_links(on.session, day.id, {workout_id}, HIDDEN, on.viewer.username)
     on.session.commit()
     flash(on.request, f"Workout verborgen bij {day.name}.", "success")
-    return to_plan(on.plan.id, "#days")
+    return to_day(on.plan.id, day.id)
 
 
 @router.post("/{workout_id}/restore")
@@ -90,4 +90,4 @@ def restore_workout(on: OnPlan, day: DayOfPlan, workout_id: VisibleWorkout) -> R
     """Show a hidden workout with the day again."""
     remove_link(on.session, day.id, workout_id, HIDDEN)
     on.session.commit()
-    return to_plan(on.plan.id, "#days")
+    return to_day(on.plan.id, day.id)
