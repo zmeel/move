@@ -36,10 +36,16 @@
     </nav>
     <h1><span class="day-swatch" style="background: {{ view.color }}"></span>{{ view.day.name }}</h1>
     <p>Dag {{ view.number }} van {{ day_count }} · {{ view.distance_text }}{% if view.day.ascent_m is not none %} · ↑ {{ view.ascent_text }}{% endif %}</p>
-    <p class="muted">Klik op de route om hem daar te splitsen of er een waypoint te zetten.</p>
+    <p class="muted">Klik op de route om hem daar te splitsen, of ergens op de kaart om er een waypoint te zetten.</p>
     <section id="workouts" class="plan-section">
       <h2>Workouts</h2>
       {% include "_plan_day_workouts.html" %}
+    </section>
+    <section id="waypoints" class="plan-section">
+      <h2>Waypoint toevoegen</h2>
+      {% set return_day = view.day.id %}
+      {% include "_plan_waypoint_new.html" %}
+      <p class="muted">Wijzigen en verwijderen doe je bij de <a href="/plans/{{ plan.id }}#waypoints">waypoints van de planning</a>.</p>
     </section>
     <section id="edit" class="plan-section">
       <h2>Dag wijzigen</h2>

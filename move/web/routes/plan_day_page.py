@@ -13,4 +13,4 @@ router = APIRouter(prefix="/plans/{plan_id}", dependencies=[Depends(current_view
 @router.get("/days/{day_id}", response_class=HTMLResponse)
 def day_page(on: OnPlan, day: DayOfPlan) -> HTMLResponse:
     """One day of a plan: map, profile, workouts and the forms that change it."""
-    return render_day(on.request, on.session, on.viewer, on.plan, day)
+    return render_day(on, day)

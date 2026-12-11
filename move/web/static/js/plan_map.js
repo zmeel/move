@@ -1,5 +1,5 @@
-// Planning pages: the route of every day and the waypoints on a map. On the plan page a click
-// on the map chooses the place of a new waypoint and the waypoint list zooms to a waypoint.
+// Planning pages: the route of every day and the waypoints on a map. A click on the map chooses
+// the place of a new waypoint; on the plan page the waypoint list zooms to a waypoint.
 // On the page of one day (data-day-id) only that day's route is drawn and fitted.
 // A click on a route itself is handled in plan_actions.js.
 // Needs common.js (fetchJson, addOpenStreetMapTiles).
@@ -102,7 +102,7 @@ function chooseWaypointPlace(event) {
 }
 
 function restoreChosenPlace() {
-  // After a refused form, or 'Waypoint hier' on the page of a day, the place comes from the server.
+  // After a refused form the chosen place comes back from the server.
   const lat = parseFloat(document.getElementById("waypoint-lat").value);
   const lon = parseFloat(document.getElementById("waypoint-lon").value);
   if (Number.isFinite(lat) && Number.isFinite(lon)) {
@@ -147,7 +147,7 @@ function initPlanMap() {
   planView.dayId = element.dataset.dayId || null;
   planView.map = L.map(element).setView(PLAN_DEFAULT_CENTER, PLAN_DEFAULT_ZOOM);
   addOpenStreetMapTiles(planView.map);
-  const hasWaypointForm = document.getElementById("waypoint-form") !== null; // plan page only
+  const hasWaypointForm = document.getElementById("waypoint-form") !== null;
   if (hasWaypointForm) {
     planView.map.on("click", chooseWaypointPlace);
     connectListLinks();

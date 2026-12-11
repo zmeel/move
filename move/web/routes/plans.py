@@ -20,7 +20,6 @@ from move.web.plan_forms import (
     MAX_PLAN_NAME_LENGTH,
     parse_name,
     parse_notes_form,
-    parse_point,
     parse_sharing,
 )
 from move.web.plan_page import render_plan
@@ -53,13 +52,8 @@ def plans_page(request: Request, session: DatabaseSession, viewer: CurrentViewer
 def plan_page(
     request: Request, session: DatabaseSession, viewer: CurrentViewer, plan: VisiblePlan
 ) -> HTMLResponse:
-    """One plan: map, days, waypoints, notes and (for the owner) sharing.
-
-    ?lat=..&lon=.. (from 'Waypoint hier' on the page of a day) chooses the new waypoint's place.
-    """
-    point = parse_point(dict(request.query_params))
-    extra = {"waypoint_form": {"lat": point[0], "lon": point[1]}} if point else {}
-    return render_plan(request, session, viewer, plan, extra)
+    """One plan: map, days, waypoints, notes and (for the owner) sharing."""
+    return render_plan(request, session, viewer, plan)
 
 
 @form_router.post("")

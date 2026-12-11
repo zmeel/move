@@ -4,6 +4,7 @@ import pytest
 from sqlalchemy.orm import Session
 
 from move.db.queries.plan_days import day_rows
+from move.db.queries.plan_waypoints import waypoint_rows
 from move.db.queries.plans import create_plan
 from tests.test_web_plans import post, start_plan
 from tests.user_helpers import admin_client, client_as, new_user
@@ -58,9 +59,29 @@ def test_map_and_profile_can_be_limited_to_one_day(session: Session) -> None:
     assert profile["id"] == second.id and profile["start_m"] == 0
 
 
-def test_waypoint_here_opens_the_plan_with_the_place_chosen(session: Session) -> None:
+WAYPOINT = {"category": "bakery", "name": "Bakker Jansen", "note": "", "lat": "50.0", "lon": "4.01"}
+
+
+def test_a_waypoint_added_on_the_day_page_returns_there(session: Session) -> None:
     client = admin_client(session)
     plan_id = start_plan(client, session)
-    page = client.get(f"/plans/{plan_id}?lat=50.0&lon=4.01").text
-    assert 'id="waypoint-lat" value="50.0"' in page and 'id="waypoint-lon" value="4.01"' in page
-    assert 'id="waypoint-lat" value=""' in client.get(f"/plans/{plan_id}?lat=x&lon=4").text
+    first = day_rows(session, plan_id)[0]
+    day_url = f"/plans/{plan_id}/days/{first.id}"
+    assert 'id="waypoint-form"' in client.get(day_url).text
+    added = post(client, f"/plans/{plan_id}/waypoints", WAYPOINT | {"day_id": str(first.id)})
+    assert added.headers["location"] == day_url
+    assert "Bakker Jansen" in [point.name for point in waypoint_rows(session, plan_id)]
+    assert "Waypoint Bakker Jansen toegevoegd." in client.get(day_url).text
+
+
+def test_a_refused_waypoint_shows_the_day_page_again(session: Session) -> None:
+    client = admin_client(session)
+    plan_id = start_plan(client, session)
+    first = day_rows(session, plan_id)[0]
+    form = WAYPOINT | {"day_id": str(first.id), "lat": ""}
+    refused = post(client, f"/plans/{plan_id}/waypoints", form)
+    assert refused.status_code == 400
+    assert "Dag 1 van 2" in refused.text and "Klik eerst op de kaart" in refused.text
+    assert 'value="Bakker Jansen"' in refused.text
+    unknown_day = post(client, f"/plans/{plan_id}/waypoints", WAYPOINT | {"day_id": "0"})
+    assert unknown_day.headers["location"] == f"/plans/{plan_id}#waypoints"

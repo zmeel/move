@@ -2,18 +2,20 @@
 add, change and delete waypoints. Everyone who may see the plan may do this.
 """
 
+from collections.abc import Mapping
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import RedirectResponse, Response
 
-from move.db.models import PlanWaypoint
-from move.db.queries.plan_days import move_day
+from move.db.models import PlanDay, PlanWaypoint
+from move.db.queries.plan_days import move_day, plan_day
 from move.db.queries.plan_waypoints import add_waypoint, plan_waypoint
 from move.planning.import_gpx import import_files
 from move.web.auth import flash, verify_csrf
 from move.web.dependencies import DatabaseSession, FormFields
 from move.web.plan_access import DayOfPlan, OnPlan, PlanRequest, VisiblePlan
+from move.web.plan_day_page import render_day
 from move.web.plan_forms import MAX_DAY_NAME_LENGTH, parse_name, parse_waypoint_form
 from move.web.plan_page import render_plan
 from move.web.plan_uploads import flash_import_result, uploaded_files
@@ -34,9 +36,9 @@ def to_plan(plan_id: int, anchor: str) -> RedirectResponse:
     return RedirectResponse(f"/plans/{plan_id}{anchor}", status_code=HTTP_SEE_OTHER)
 
 
-def to_day(plan_id: int, day_id: int) -> RedirectResponse:
+def to_day(plan_id: int, day_id: int, anchor: str = "") -> RedirectResponse:
     """Back to the page of a day, where it is edited."""
-    return RedirectResponse(f"/plans/{plan_id}/days/{day_id}", status_code=HTTP_SEE_OTHER)
+    return RedirectResponse(f"/plans/{plan_id}/days/{day_id}{anchor}", status_code=HTTP_SEE_OTHER)
 
 
 def waypoint_of(session: DatabaseSession, plan: VisiblePlan, waypoint_id: int) -> PlanWaypoint:
@@ -50,9 +52,19 @@ def waypoint_of(session: DatabaseSession, plan: VisiblePlan, waypoint_id: int) -
 WaypointOfPlan = Annotated[PlanWaypoint, Depends(waypoint_of)]
 
 
-def show_waypoint_errors(on: PlanRequest, errors: dict[str, str], form: dict) -> Response:
-    """The plan page again, with the new waypoint's errors and what was typed."""
+def return_day(on: PlanRequest, form: Mapping[str, str]) -> PlanDay | None:
+    """The day whose page a form came from (hidden field day_id), if it is a day of this plan."""
+    raw = form.get("day_id", "")
+    return plan_day(on.session, on.plan.id, int(raw)) if raw.isdecimal() else None
+
+
+def show_waypoint_errors(
+    on: PlanRequest, errors: dict[str, str], form: dict, day: PlanDay | None
+) -> Response:
+    """The page the form came from again, with the new waypoint's errors and what was typed."""
     extra = {"errors": errors, "waypoint_form": form, "status_code": HTTP_BAD_REQUEST}
+    if day is not None:
+        return render_day(on, day, extra)
     return render_plan(on.request, on.session, on.viewer, on.plan, extra)
 
 
@@ -100,13 +112,17 @@ def delete_day(on: OnPlan, day: DayOfPlan) -> Response:
 
 @router.post("/waypoints")
 def new_waypoint(on: OnPlan, form: FormFields) -> Response:
-    """Add a waypoint at the place clicked on the map."""
+    """Add a waypoint at the place clicked on the map, on the plan page or the page of a day."""
     result = parse_waypoint_form(form, is_new=True)
+    day = return_day(on, form)
     if result.errors:
-        return show_waypoint_errors(on, result.errors, form)
+        return show_waypoint_errors(on, result.errors, form, day)
     add_waypoint(on.session, on.plan.id, result.values, on.viewer.username)
     on.session.commit()
-    return to_plan(on.plan.id, "#waypoints")
+    if day is None:
+        return to_plan(on.plan.id, "#waypoints")
+    flash(on.request, f"Waypoint {result.values['name']} toegevoegd.", "success")
+    return to_day(on.plan.id, day.id)
 
 
 @router.post("/waypoints/{waypoint_id}")

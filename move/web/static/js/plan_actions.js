@@ -1,8 +1,9 @@
 // Planning pages, actions: on the plan page a click on a route opens the page of that day; on
-// the page of a day it offers to split the day there or to put a waypoint there (on the plan
-// page, with the place chosen). The waypoint list can select several waypoints to delete them.
+// the page of a day it offers to split the day there or to put a waypoint there. The waypoint
+// list on the plan page can select several waypoints to delete them at once.
 // Hovering a route shows the place in the elevation profile (plan_profile.js).
-// Uses planView and popupContent from plan_map.js and textElement from common.js.
+// Uses planView, popupContent and chooseWaypointPlace from plan_map.js and textElement from
+// common.js.
 "use strict";
 
 const PLAN_HIT_WEIGHT = 16; // an invisible wide line, so a route is easy to tap
@@ -39,9 +40,8 @@ function routeActions(day, latlng) {
     postForm(`/plans/${planView.planId}/days/${day.id}/split`, { lat, lon });
   };
   const waypoint = () => {
-    const lat = latlng.lat.toFixed(PLAN_COORDINATE_DECIMALS);
-    const lon = latlng.lng.toFixed(PLAN_COORDINATE_DECIMALS);
-    window.location.href = `/plans/${planView.planId}?lat=${lat}&lon=${lon}#waypoints`;
+    planView.map.closePopup();
+    chooseWaypointPlace({ latlng });
   };
   const actions = document.createElement("div");
   actions.className = "popup-actions";
