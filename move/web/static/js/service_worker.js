@@ -1,25 +1,28 @@
 // Service worker of Move, served at /sw.js so it controls every page. It keeps plans usable
 // without a connection:
-// - pages and data of plans: from the network first, and kept; without a connection (or when the
-//   network is too slow and a copy exists) the kept copy;
+// - pages and data of plans: from the network first, and kept; only when the network fails the
+//   kept copy. A slow network is waited for: a kept copy then could hide what was just saved;
 // - static files with a fingerprint (?v=): from the cache first, one copy per file;
 // - map tiles that were shown: kept, and used without a connection. Tiles are never fetched
 //   ahead: the OpenStreetMap tile policy forbids bulk downloading;
 // - any other page without a connection: the page /offline, with the plans kept offline.
-// Logging in or out removes the kept plans and tiles: they belong to the person logged in.
+// Logging out removes the kept plans and tiles: they belong to the person logged in. A page
+// of someone else asks for the same (pwa.js), so a session that ended without logging out
+// does not show its plans to the next person; a failed login removes nothing.
 "use strict";
 
 const STATIC_CACHE = "move-static";
-const PLAN_CACHE = "move-plans";
-const TILE_CACHE = "move-tiles";
+const PLAN_CACHE = "move-plans"; // also emptied by pwa.js
+const TILE_CACHE = "move-tiles"; // also emptied by pwa.js
 const OFFLINE_PAGE = "/offline";
 const TILE_HOST = "tile.openstreetmap.org";
 const PLAN_PATH = /^\/(api\/)?plans(\/|$)/; // /plans, /plans/3/days/5, /api/plans/3/map
-const SESSION_PATHS = ["/login", "/logout"];
-const MAX_TILES = 3000; // about 50 MB
-const TRIM_EVERY = 50; // tiles kept between two trims
-const SLOW_NETWORK_MS = 6000; // then the kept copy, if there is one
-let tilesSinceTrim = 0;
+const LOGOUT_PATH = "/logout";
+// Most answers kept per cache, oldest out first. Tiles are about 20 kB, plan pages and data
+// mostly less than 1 MB; a plan with ten days is about 25 answers.
+const MAX_KEPT = { [TILE_CACHE]: 3000, [PLAN_CACHE]: 500 };
+const TRIM_EVERY = 50; // answers kept between two trims of a cache
+const keptSinceTrim = {};
 
 self.addEventListener("install", (event) => {
   const keepOfflinePage = caches.open(STATIC_CACHE).then((cache) => cache.add(OFFLINE_PAGE));
@@ -31,7 +34,7 @@ self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim(
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== "GET") {
-    forgetOnSessionChange(event, url);
+    forgetOnLogout(event, url);
   } else if (url.hostname === TILE_HOST) {
     event.respondWith(networkFirst(event, TILE_CACHE));
   } else if (url.origin !== self.location.origin) {
@@ -45,34 +48,32 @@ self.addEventListener("fetch", (event) => {
   }
 });
 
-function forgetOnSessionChange(event, url) {
-  if (url.origin === self.location.origin && SESSION_PATHS.includes(url.pathname)) {
-    event.waitUntil(Promise.all([caches.delete(PLAN_CACHE), caches.delete(TILE_CACHE)]));
+function forgetOnLogout(event, url) {
+  if (url.origin === self.location.origin && url.pathname === LOGOUT_PATH) {
+    event.waitUntil(forgetKeptPlans());
   }
 }
 
-function isKeepable(response) {
-  // Tiles from another site are opaque (status unknown); a redirect is mostly to the login page.
-  return response.type === "opaque" || (response.ok && !response.redirected);
+function forgetKeptPlans() {
+  return Promise.all([caches.delete(PLAN_CACHE), caches.delete(TILE_CACHE)]);
 }
 
-function slowNetwork() {
-  return new Promise((resolve, reject) => {
-    setTimeout(() => reject(new Error("The network is too slow")), SLOW_NETWORK_MS);
-  });
+function isKeepable(response) {
+  // Not a redirect: that is mostly to the login page. Tiles are fetched with CORS (common.js),
+  // so they have a status too; opaque answers are not kept, as browsers count each as megabytes.
+  return response.ok && !response.redirected;
 }
 
 async function networkFirst(event, cacheName) {
   const request = event.request;
-  const kept = await caches.match(request, { cacheName });
   try {
-    const fetching = fetch(request);
-    const response = await (kept ? Promise.race([fetching, slowNetwork()]) : fetching);
+    const response = await fetch(request);
     if (isKeepable(response)) {
       event.waitUntil(keep(cacheName, request, response.clone()));
     }
     return response;
   } catch (error) {
+    const kept = await caches.match(request, { cacheName });
     if (kept) {
       return kept;
     }
@@ -86,10 +87,12 @@ async function networkFirst(event, cacheName) {
 async function keep(cacheName, request, response) {
   const cache = await caches.open(cacheName);
   await cache.put(request, response);
-  if (cacheName === TILE_CACHE && ++tilesSinceTrim >= TRIM_EVERY) {
-    tilesSinceTrim = 0;
+  keptSinceTrim[cacheName] = (keptSinceTrim[cacheName] || 0) + 1;
+  if (cacheName in MAX_KEPT && keptSinceTrim[cacheName] >= TRIM_EVERY) {
+    keptSinceTrim[cacheName] = 0;
     const keys = await cache.keys(); // oldest first
-    await Promise.all(keys.slice(0, Math.max(0, keys.length - MAX_TILES)).map((key) => cache.delete(key)));
+    const surplus = Math.max(0, keys.length - MAX_KEPT[cacheName]);
+    await Promise.all(keys.slice(0, surplus).map((key) => cache.delete(key)));
   }
 }
 

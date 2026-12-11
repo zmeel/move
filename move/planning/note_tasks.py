@@ -6,8 +6,9 @@ parser counts), so ticking it changes only that one character and keeps the rest
 
 import re
 
-# "- [ ] tent", "* [x] kachel", "1. [ ] fiets", also inside a quote ("> - [ ] ...").
-TASK_LINE = re.compile(r"^(\s*(?:>\s*)*(?:[-*+]|\d{1,9}[.)])\s+\[)([ xX])(\])")
+# "- [ ] tent", "* [x] kachel", "1. [ ] fiets", also inside a quote ("> - [ ] ...") and in a
+# list that starts on the same line ("1. - [ ] brood").
+TASK_LINE = re.compile(r"^(\s*(?:>\s*)*(?:(?:[-*+]|\d{1,9}[.)])\s+)+\[)([ xX])(\])")
 DONE_MARK = "x"
 OPEN_MARK = " "
 

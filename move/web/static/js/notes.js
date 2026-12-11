@@ -3,10 +3,9 @@
 // made by the server, Ctrl+S to save and Esc to close (asking first when text would be lost).
 // Text not yet saved stays in localStorage until the page shows it saved, or it is thrown away.
 // Ticking a task in the read view saves at once, one tick after the other, without the editor.
-// The toolbar's Markdown comes from notes_format.js.
+// The toolbar's Markdown comes from notes_format.js, the drafts from notes_drafts.js.
 "use strict";
 
-const NOTES_DRAFT_PREFIX = "move.notes.";
 function notesParts(section) {
   const part = (selector) => section.querySelector(selector);
   return {
@@ -22,63 +21,6 @@ function notesParts(section) {
     csrfToken: part("input[name=csrf_token]").value,
     queue: Promise.resolve(), // ticks are sent one after the other, each with the latest version
   };
-}
-
-function isDirty(notes) {
-  return notes.mustKeep || notes.text.value !== notes.saved;
-}
-
-function draftKey(notes) {
-  return NOTES_DRAFT_PREFIX + notes.url;
-}
-
-function storeDraft(notes) {
-  try {
-    if (isDirty(notes)) {
-      const draft = { text: notes.text.value, version: notes.version.value };
-      localStorage.setItem(draftKey(notes), JSON.stringify(draft));
-    } else {
-      localStorage.removeItem(draftKey(notes));
-    }
-  } catch (error) {
-    console.error(error); // without storage only the safety net is missing
-  }
-}
-
-function forgetDraft(notes) {
-  try {
-    localStorage.removeItem(draftKey(notes));
-  } catch (error) {
-    console.error(error);
-  }
-}
-
-function forgetSavedDraft(notes) {
-  // The draft is kept until the page shows it saved: a save without connection loses nothing.
-  try {
-    const draft = JSON.parse(localStorage.getItem(draftKey(notes)));
-    if (draft && draft.text === notes.text.value) {
-      forgetDraft(notes);
-    }
-  } catch (error) {
-    console.error(error);
-  }
-}
-
-function restoreDraft(notes) {
-  // With the version it was typed on: if someone saved since, saving shows both texts.
-  let draft = null;
-  try {
-    draft = JSON.parse(localStorage.getItem(draftKey(notes)));
-  } catch (error) {
-    console.error(error);
-  }
-  const usable = Boolean(draft && draft.text !== notes.text.value);
-  notes.form.querySelector(".notes-draft-note").hidden = !usable;
-  if (usable) {
-    notes.text.value = draft.text;
-    notes.version.value = draft.version;
-  }
 }
 
 async function loadPreview(notes) {

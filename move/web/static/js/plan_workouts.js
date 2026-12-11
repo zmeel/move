@@ -17,6 +17,11 @@ function candidateRow(workout, line) {
   text.textContent = `${workout.label} · ${workout.on_route}`;
   label.append(box, text);
   row.appendChild(label);
+  highlightLineWithRow(row, box, line);
+  return row;
+}
+
+function highlightLineWithRow(row, box, line) {
   const highlight = (on) => {
     row.classList.toggle("highlighted", on);
     line.setStyle(on ? CANDIDATE_HIGHLIGHT : CANDIDATE_STYLE);
@@ -26,7 +31,6 @@ function candidateRow(workout, line) {
   row.addEventListener("mouseleave", () => highlight(false));
   box.addEventListener("focus", () => highlight(true));
   box.addEventListener("blur", () => highlight(false));
-  return row;
 }
 
 function showCandidates(details, workouts) {

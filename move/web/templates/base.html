@@ -18,7 +18,7 @@
   <script src="{{ static_url('vendor/htmx.min.js') }}" defer></script>
   {% block head %}{% endblock %}
 </head>
-<body class="{% block body_class %}{% endblock %}">
+<body class="{% block body_class %}{% endblock %}"{% if request.session.get('user') %} data-user="{{ request.session.get('user_id') or 'admin' }}"{% endif %}>
   <header class="topbar">
     <a class="brand" href="/"><img class="brand-logo" src="{{ static_url('icons/logo.svg') }}" alt="" width="28" height="28">Move</a>
     {% if request.session.get('user') %}

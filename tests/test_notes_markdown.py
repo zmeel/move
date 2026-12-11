@@ -33,3 +33,12 @@ def test_tasks_get_a_box_with_their_line() -> None:
 def test_brackets_outside_a_list_stay_text() -> None:
     assert "<p>[ ] geen taak</p>" in render_notes("[ ] geen taak")
     assert "checkbox" not in render_notes("- [ ]")
+
+
+def test_every_box_shown_is_one_that_ticking_can_change() -> None:
+    nested = str(render_notes("1. - [ ] brood"))
+    assert 'data-line="0"' in nested
+    # The box on the line after the list marker: ticking could not find it, so no box.
+    lazy = str(render_notes("-\n  [ ] kaas"))
+    assert "note-task" not in lazy
+    assert "[ ] kaas" in lazy

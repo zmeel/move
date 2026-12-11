@@ -29,3 +29,8 @@ def test_a_line_without_a_task_is_refused() -> None:
     assert toggle_task(NOTES, 5, done=True) is None
     assert toggle_task(NOTES, 6, done=True) is None
     assert toggle_task(NOTES, -1, done=True) is None
+
+
+def test_a_task_in_a_list_that_starts_on_the_same_line_can_be_ticked() -> None:
+    assert toggle_task("1. - [ ] brood", 0, True) == "1. - [x] brood"
+    assert toggle_task("- - [x] kaas", 0, False) == "- - [ ] kaas"

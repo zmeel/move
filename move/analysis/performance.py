@@ -13,9 +13,9 @@ def efficiency_factor(
 ) -> float | None:
     """EF = time-weighted mean output (m/s or W) / time-weighted mean heart rate.
 
-    Over samples with both values; each counts for its duration, and a caller gives standing
-    still a duration of 0. Source: Allen & Coggan (2019), Training and Racing with a Power
-    Meter, 3rd ed., ch. 7.
+    Source: Allen & Coggan (2019), Training and Racing with a Power Meter, 3rd ed., ch. 7, with
+    normalized power (NP) instead of mean power; the same mean for speed and power keeps one
+    definition (docs/decisions.md). Each sample counts for its duration; standing still is 0.
     """
     output_sum = hr_sum = 0.0
     for output, hr, duration_s in zip(outputs, heart_rates_bpm, durations_s, strict=True):

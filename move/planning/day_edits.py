@@ -11,8 +11,8 @@ from move.db.queries.plan_day_edits import (
     days_in_order,
     joined_route,
     locate_on_route,
+    lock_next_day,
     make_room_after,
-    next_day,
     route_elevations,
     route_part,
 )
@@ -85,7 +85,7 @@ def join_notes(day: PlanDay, second: PlanDay) -> None:
 
 def join_with_next(session: Session, day: PlanDay) -> None:
     """Glue the next day to the end of this one and remove it; its notes come along."""
-    second = next_day(session, day)
+    second = lock_next_day(session, day)
     if second is None:
         raise DayEditError("Dit is de laatste dag: er is niets om mee samen te voegen.")
     join_notes(day, second)

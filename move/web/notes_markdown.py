@@ -13,6 +13,8 @@ from markdown_it.rules_core import StateCore
 from markdown_it.token import Token
 from markupsafe import Markup
 
+from move.planning.note_tasks import is_task_line
+
 TASK_START = re.compile(r"^\[([ xX])\]\s")
 TASK_MARK_LENGTH = 4  # "[ ] "
 
@@ -25,11 +27,16 @@ def task_checkbox(line_index: int, done: bool) -> Token:
     return token
 
 
-def mark_task(item: Token, inline: Token) -> None:
-    """Turn the list item into a task: a class on the item and a box before its text."""
+def mark_task(item: Token, inline: Token, lines: list[str]) -> None:
+    """Turn the list item into a task: a class on the item and a box before its text.
+
+    Only when its first line is one that ticking can change, so a box never fails to tick.
+    """
     match = TASK_START.match(inline.content)
     first = inline.children[0] if inline.children else None
     if match is None or first is None or first.type != "text" or inline.map is None:
+        return
+    if not is_task_line(lines[inline.map[0]]):
         return
     done = match.group(1) != " "
     item.attrSet("class", "task-item done" if done else "task-item")
@@ -39,11 +46,11 @@ def mark_task(item: Token, inline: Token) -> None:
 
 def add_task_checkboxes(state: StateCore) -> None:
     """Core rule: every list item whose text starts with [ ] or [x] becomes a task."""
-    tokens = state.tokens
+    tokens, lines = state.tokens, state.src.split("\n")
     for index, token in enumerate(tokens):
         opens_item = index >= 2 and tokens[index - 2].type == "list_item_open"
         if token.type == "inline" and opens_item:
-            mark_task(tokens[index - 2], token)
+            mark_task(tokens[index - 2], token, lines)
 
 
 def new_parser() -> MarkdownIt:

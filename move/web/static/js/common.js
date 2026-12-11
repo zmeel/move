@@ -29,7 +29,14 @@ function fetchJsonOnce(url) {
 
 function addOpenStreetMapTiles(map) {
   // The tile usage policy requires a Referer; send the origin, whatever the page's policy.
-  const options = { maxZoom: TILE_MAX_ZOOM, attribution: TILE_ATTRIBUTION, referrerPolicy: TILE_REFERRER_POLICY };
+  // crossOrigin: the tile server allows it, and the service worker then sees a normal answer
+  // with a status and size instead of an opaque one, which browsers count as megabytes.
+  const options = {
+    maxZoom: TILE_MAX_ZOOM,
+    attribution: TILE_ATTRIBUTION,
+    referrerPolicy: TILE_REFERRER_POLICY,
+    crossOrigin: true,
+  };
   return L.tileLayer(TILE_URL, options).addTo(map);
 }
 

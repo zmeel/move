@@ -1,9 +1,10 @@
 """Move as a web app on a phone: manifest, service worker and offline page, without login."""
 
 import pytest
+from sqlalchemy.orm import Session
 
 from move.web.templating import STATIC_DIR
-from tests.web_helpers import client_for
+from tests.web_helpers import client_for, log_in
 
 pytestmark = pytest.mark.usefixtures("configured")
 
@@ -38,3 +39,11 @@ def test_every_page_links_the_manifest_and_starts_the_service_worker() -> None:
     page = client_for().get("/login").text
     assert '<link rel="manifest" href="/manifest.webmanifest">' in page
     assert "/static/js/pwa.js?v=" in page
+
+
+@pytest.mark.integration
+def test_pages_say_whose_kept_data_they_may_show(session: Session) -> None:
+    client = client_for(session)
+    assert "data-user=" not in client.get("/login").text
+    log_in(client)
+    assert 'data-user="admin"' in client.get("/accounts/new").text

@@ -17,10 +17,14 @@ const GEOLOCATION_OPTIONS = { enableHighAccuracy: true, maximumAge: 10000, timeo
 const OFF_ROUTE_M = 150; // further away than this: say how far off the route
 const WAYPOINT_NEAR_ROUTE_M = 500; // a waypoint this close to the route lies "on" it
 const LOCATION_KM = new Intl.NumberFormat("nl-NL", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+// The codes of GeolocationPositionError, named here so the page also loads where that is missing.
+const POSITION_PERMISSION_DENIED = 1;
+const POSITION_UNAVAILABLE = 2;
+const POSITION_TIMEOUT = 3;
 const LOCATION_ERRORS = {
-  1: "Geen toestemming voor je locatie. Sta locatie toe voor deze site (iPhone: Instellingen › Privacy › Locatievoorzieningen › Safari).",
-  2: "Je locatie is niet te bepalen. Probeer het buiten nog eens.",
-  3: "Het duurde te lang om je locatie te bepalen. Probeer het nog eens.",
+  [POSITION_PERMISSION_DENIED]: "Geen toestemming voor je locatie. Sta locatie toe voor deze site (iPhone: Instellingen › Privacy › Locatievoorzieningen › Safari).",
+  [POSITION_UNAVAILABLE]: "Je locatie is niet te bepalen. Probeer het buiten nog eens.",
+  [POSITION_TIMEOUT]: "Het duurde te lang om je locatie te bepalen. Probeer het nog eens.",
 };
 const locationView = { watchId: null, dot: null, circle: null, panel: null, button: null, centred: false };
 
@@ -109,7 +113,7 @@ function onPosition(position) {
 
 function onPositionError(error) {
   showLines([LOCATION_ERRORS[error.code] || "Je locatie is niet te bepalen."], true);
-  if (error.code === 1) {
+  if (error.code === POSITION_PERMISSION_DENIED) {
     stopLocating();
   }
 }

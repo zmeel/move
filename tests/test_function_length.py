@@ -17,7 +17,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 CHECKED_DIRECTORIES = ("move", "scripts", "tests", "migrations")
 FUNCTION_TYPES = (ast.FunctionDef, ast.AsyncFunctionDef)
 JAVASCRIPT_DIRECTORY = PROJECT_ROOT / "move" / "web" / "static" / "js"
-JS_FUNCTION_START = re.compile(r"^\S.*(function\b|=>).*\{$")
+JS_FUNCTION_START = re.compile(r"^(?=\S).*(function\b|=>).*\{$")  # (?=\S): column 0
 
 
 def find_python_files() -> list[Path]:
@@ -83,5 +83,6 @@ def test_javascript_check_finds_a_long_function(tmp_path: Path, monkeypatch) -> 
     monkeypatch.setattr("tests.test_function_length.PROJECT_ROOT", tmp_path)
     body = "\n".join(f"  step{index}();" for index in range(MAX_FUNCTION_LINES))
     script = tmp_path / "long.js"
-    script.write_text(f"async function tooLong() {{\n{body}\n}}\n", encoding="utf-8")
-    assert find_long_javascript_functions(script) == ["long.js:1 is 22 lines"]
+    for header in ("function tooLong() {", "async function tooLong() {", "const tooLong = () => {"):
+        script.write_text(f"{header}\n{body}\n}}\n", encoding="utf-8")
+        assert find_long_javascript_functions(script) == ["long.js:1 is 22 lines"], header

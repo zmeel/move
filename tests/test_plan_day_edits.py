@@ -1,9 +1,10 @@
 """Splitting a day where its route was clicked and joining it with the next one, in PostGIS."""
 
 import pytest
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 
-from move.db.models import Plan
+from move.db.models import Plan, PlanDay
 from move.db.queries.plan_day_workouts import day_links, save_links
 from move.db.queries.plan_days import day_rows, plan_day
 from move.db.queries.plan_waypoints import add_waypoint, delete_waypoints, waypoint_rows
@@ -126,3 +127,17 @@ def test_splitting_gives_the_second_part_the_workouts_chosen_for_it(session: Ses
         DayLink(day.id, ids["both"], HIDDEN),
         DayLink(second.id, ids["both"], HIDDEN),
     }
+
+
+def test_join_reads_the_notes_saved_after_the_days_were_loaded(session: Session) -> None:
+    plan = two_day_plan(session)
+    day = first_day(session, plan)
+    second_id = day_rows(session, plan.id)[1].id
+    behind_the_session = {"synchronize_session": False}  # the loaded objects stay as they were
+    changes = ((second_id, {"notes": "Bakker", "notes_version": 4}), (day.id, {"notes_version": 7}))
+    for day_id, values in changes:
+        statement = update(PlanDay).where(PlanDay.id == day_id).values(values)
+        session.execute(statement.execution_options(**behind_the_session))
+    join_with_next(session, day)
+    session.flush()
+    assert (day.notes, day.notes_version) == ("Bakker", 8)
