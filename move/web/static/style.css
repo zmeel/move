@@ -991,6 +991,183 @@ nav.tabs a.active {
   white-space: pre-wrap;
 }
 
+/* Notes: Markdown shown formatted; a click opens the editor in a dialog */
+.notes-view {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: white;
+  cursor: text;
+  overflow-wrap: anywhere;
+}
+
+.notes-view:hover {
+  border-color: var(--accent);
+}
+
+.notes-empty {
+  margin: 0.25rem 0;
+}
+
+.notes-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.markdown > :first-child {
+  margin-top: 0;
+}
+
+.markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown h1,
+.markdown h2,
+.markdown h3 {
+  margin: 0.8rem 0 0.4rem;
+  font-size: 1.05rem;
+}
+
+.markdown h1 {
+  font-size: 1.2rem;
+}
+
+.markdown ul,
+.markdown ol {
+  padding-left: 1.4rem;
+}
+
+.markdown li.task-item {
+  list-style: none;
+  margin-left: -1.3rem;
+}
+
+.markdown li.task-item.done {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.markdown input.note-task {
+  margin: 0 0.35rem 0 0;
+  cursor: pointer;
+}
+
+.markdown table {
+  border-collapse: collapse;
+}
+
+.markdown th,
+.markdown td {
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--line);
+}
+
+.markdown pre,
+.markdown code {
+  background: var(--background);
+}
+
+dialog.notes-editor {
+  width: min(56rem, 95vw);
+  height: min(48rem, 90vh);
+  padding: 1rem;
+  border: none;
+  border-radius: 6px;
+  box-shadow: 0 10px 40px rgb(0 0 0 / 30%);
+}
+
+dialog.notes-editor::backdrop {
+  background: rgb(31 41 51 / 45%);
+}
+
+.notes-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  height: 100%;
+}
+
+.notes-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.notes-head h2 {
+  margin: 0;
+}
+
+.notes-head button.link {
+  font-size: 1.2rem;
+  text-decoration: none;
+}
+
+.notes-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.notes-toolbar button {
+  padding: 0.25rem 0.6rem;
+  background: white;
+  color: var(--text);
+  border: 1px solid var(--line);
+}
+
+.notes-toolbar button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.notes-tabs {
+  display: flex;
+  gap: 0.3rem;
+  margin-left: auto;
+}
+
+.notes-tabs button[aria-pressed="true"] {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+
+.notes-text,
+.notes-preview {
+  flex: 1;
+  min-height: 12rem;
+  padding: 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: auto;
+}
+
+.notes-text {
+  resize: none;
+  font: 0.95rem/1.45 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+.notes-text[hidden],
+.notes-preview[hidden] {
+  display: none;
+}
+
+.notes-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+}
+
+.notes-actions .muted {
+  font-size: 0.8rem;
+}
+
 .notes-other {
   white-space: pre-wrap;
   font: inherit;

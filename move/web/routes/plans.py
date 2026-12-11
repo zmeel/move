@@ -1,16 +1,14 @@
 """Planning screens: the overview of all plans (start a new one there) and one plan, with
-renaming, sharing, notes and deleting.
+renaming, sharing and deleting. Notes are saved in plan_notes.py.
 
 Everyone who may see a plan may change it; only its owner chooses who sees it and may
 delete it. Days and waypoints are handled in plan_items.py.
 """
 
-from datetime import UTC, datetime
-
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
-from move.db.queries.plans import NotesEdit, create_plan, save_notes, set_sharing
+from move.db.queries.plans import create_plan, set_sharing
 from move.db.queries.users import user_choices
 from move.planning.import_gpx import import_files
 from move.web.auth import flash, verify_csrf
@@ -19,7 +17,6 @@ from move.web.plan_access import OnPlan, OwnedPlan, VisiblePlan
 from move.web.plan_forms import (
     MAX_PLAN_NAME_LENGTH,
     parse_name,
-    parse_notes_form,
     parse_sharing,
 )
 from move.web.plan_page import render_plan
@@ -104,21 +101,3 @@ def delete_plan(request: Request, session: DatabaseSession, plan: OwnedPlan) -> 
     session.commit()
     flash(request, f"Planning {name} verwijderd.", "success")
     return RedirectResponse("/plans", status_code=HTTP_SEE_OTHER)
-
-
-@form_router.post("/{plan_id}/notes")
-def save_plan_notes(on: OnPlan, form: FormFields) -> Response:
-    """Store the notes, unless someone else saved them since this page was opened."""
-    result = parse_notes_form(form)
-    status = HTTP_BAD_REQUEST
-    if not result.errors:
-        edit = NotesEdit(**result.values, author=on.viewer.username, saved_at=datetime.now(UTC))
-        if save_notes(on.session, on.plan, edit):
-            on.session.commit()
-            flash(on.request, "Notities opgeslagen.", "success")
-            return to_plan(on.plan.id, "#notes")
-        status = HTTP_CONFLICT
-    extra = {"errors": result.errors, "notes_draft": result.values["text"], "status_code": status}
-    if result.errors:  # keep the version that was read, so a later save still sees a conflict
-        extra["notes_version"] = result.values["read_version"]
-    return render_plan(on.request, on.session, on.viewer, on.plan, extra)

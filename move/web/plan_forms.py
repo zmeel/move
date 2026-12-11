@@ -1,6 +1,7 @@
 """Checking the forms of the planning page: names, waypoints, sharing and notes."""
 
 from collections.abc import Mapping
+from dataclasses import dataclass
 
 from move.db.models.plans import WAYPOINT_CATEGORIES
 from move.web.forms import FormResult
@@ -92,3 +93,20 @@ def parse_notes_form(form: Mapping[str, str]) -> FormResult:
     if len(text) > MAX_NOTES_LENGTH:
         result.errors["notes"] = f"De notities mogen hoogstens {MAX_NOTES_LENGTH} tekens zijn."
     return result
+
+
+@dataclass(frozen=True)
+class TaskTick:
+    """A task ticked or unticked on the page: its line in the notes and the version shown."""
+
+    line_index: int
+    done: bool
+    read_version: int
+
+
+def parse_task_form(form: Mapping[str, str]) -> TaskTick | None:
+    """The tick from the page, or None when a number is missing."""
+    line, version = form.get("line", ""), form.get("notes_version", "")
+    if not (line.isdecimal() and version.isdecimal()):
+        return None
+    return TaskTick(int(line), form.get("done") == "1", int(version))

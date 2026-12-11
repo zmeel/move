@@ -56,7 +56,10 @@ def split_fraction(session: Session, day: PlanDay, lat: float, lon: float) -> fl
 
 
 def split_day(session: Session, day: PlanDay, lat: float, lon: float) -> PlanDay:
-    """Cut the day in two at the clicked point; the second part becomes the next day."""
+    """Cut the day in two at the clicked point; the second part becomes the next day.
+
+    The notes stay with the first part: only a person knows which part they are about.
+    """
     fraction = split_fraction(session, day, lat, lon)
     first_route = route_part(session, day.id, 0.0, fraction)
     second_route = route_part(session, day.id, fraction, 1.0)
@@ -72,11 +75,20 @@ def split_day(session: Session, day: PlanDay, lat: float, lon: float) -> PlanDay
     return second
 
 
+def join_notes(day: PlanDay, second: PlanDay) -> None:
+    """Keep the notes of both days, the second below the first; a new version for editors."""
+    if not second.notes.strip():
+        return
+    day.notes = f"{day.notes.rstrip()}\n\n{second.notes}" if day.notes.strip() else second.notes
+    day.notes_version += 1
+
+
 def join_with_next(session: Session, day: PlanDay) -> None:
-    """Glue the next day to the end of this one and remove it."""
+    """Glue the next day to the end of this one and remove it; its notes come along."""
     second = next_day(session, day)
     if second is None:
         raise DayEditError("Dit is de laatste dag: er is niets om mee samen te voegen.")
+    join_notes(day, second)
     climbs = (day.ascent_m, second.ascent_m, day.descent_m, second.descent_m)
     day.route = joined_route(session, day.id, second.id)
     day.has_elevation = day.has_elevation and second.has_elevation

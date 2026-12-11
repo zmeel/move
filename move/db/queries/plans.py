@@ -1,13 +1,10 @@
-"""Plans: which ones a viewer may see, creating, sharing, renaming, notes and deleting.
+"""Plans: which ones a viewer may see, creating, sharing, renaming and deleting.
 
 A viewer is given as `user_id`; None is the admin from .env. The owner always sees a plan,
 users through plan_members, and the admin only plans of their own or shared with them.
 """
 
-from dataclasses import dataclass
-from datetime import datetime
-
-from sqlalchemy import ColumnElement, delete, exists, or_, select, update
+from sqlalchemy import ColumnElement, delete, exists, or_, select
 from sqlalchemy.orm import Session
 
 from move.db.models import Plan, PlanMember
@@ -54,30 +51,3 @@ def set_sharing(session: Session, plan: Plan, user_ids: set[int], with_admin: bo
         session.add(PlanMember(plan_id=plan.id, user_id=user_id))
     plan.shared_with_admin = with_admin and plan.owner_user_id is not None
     session.flush()
-
-
-@dataclass(frozen=True)
-class NotesEdit:
-    """New notes, the version they were based on, and who saved them when."""
-
-    text: str
-    read_version: int
-    author: str
-    saved_at: datetime
-
-
-def save_notes(session: Session, plan: Plan, edit: NotesEdit) -> bool:
-    """Store the notes only if nobody saved since the version was read; return success."""
-    statement = (
-        update(Plan)
-        .where(Plan.id == plan.id, Plan.notes_version == edit.read_version)
-        .values(
-            notes=edit.text,
-            notes_version=Plan.notes_version + 1,
-            notes_updated_by=edit.author,
-            notes_updated_at=edit.saved_at,
-        )
-    )
-    saved = session.execute(statement).rowcount == 1
-    session.refresh(plan)
-    return saved

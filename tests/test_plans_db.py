@@ -7,14 +7,13 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from move.db.queries.notes import NotesEdit, save_notes
 from move.db.queries.plan_days import day_lines, day_rows, move_day, plan_day
 from move.db.queries.plan_overview import overview_lines, plan_sizes
 from move.db.queries.plan_profile import profile_points
 from move.db.queries.plan_waypoints import waypoint_rows
 from move.db.queries.plans import (
-    NotesEdit,
     create_plan,
-    save_notes,
     set_sharing,
     visible_plan,
     visible_plans,

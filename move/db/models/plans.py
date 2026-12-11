@@ -25,8 +25,21 @@ WAYPOINT_CATEGORIES = (
 )
 
 
-class Plan(Base):
-    """A planned trip; the notes are one shared text with a version against lost updates."""
+class SharedNotes:
+    """Notes in Markdown that everyone who sees the plan may edit.
+
+    The version goes up with every save, so a save based on an older version is refused
+    instead of silently overwriting what someone else wrote (no lost updates).
+    """
+
+    notes: Mapped[str] = mapped_column(Text, server_default="")
+    notes_version: Mapped[int] = mapped_column(server_default="0")
+    notes_updated_by: Mapped[str | None] = mapped_column(String(50))
+    notes_updated_at: Mapped[datetime | None]
+
+
+class Plan(SharedNotes, Base):
+    """A planned trip, with shared notes for the whole trip."""
 
     __tablename__ = "plans"
 
@@ -36,10 +49,6 @@ class Plan(Base):
         ForeignKey("users.id", ondelete="SET NULL"), index=True
     )
     shared_with_admin: Mapped[bool] = mapped_column(server_default=expression.false())
-    notes: Mapped[str] = mapped_column(Text, server_default="")
-    notes_version: Mapped[int] = mapped_column(server_default="0")
-    notes_updated_by: Mapped[str | None] = mapped_column(String(50))
-    notes_updated_at: Mapped[datetime | None]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
@@ -56,8 +65,8 @@ class PlanMember(Base):
     )
 
 
-class PlanDay(Base):
-    """One day of a plan: a route from a GPX track, in the order of `position`.
+class PlanDay(SharedNotes, Base):
+    """One day of a plan: a route from a GPX track, in the order of `position`, with its notes.
 
     The route keeps the elevation of every point as Z; `has_elevation` tells whether those
     are real elevations (False: the GPX had none, or the day predates migration 0010).

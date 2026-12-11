@@ -32,6 +32,7 @@ def day_context(session: Session, viewer: Viewer, plan: Plan, day: PlanDay) -> d
         **ridden_context(ridden),
         **neighbours(views, index),
         "plan": plan,
+        "day": day,
         "view": views[index],
         "day_count": len(views),
         "categories": category_choices(),
@@ -40,9 +41,10 @@ def day_context(session: Session, viewer: Viewer, plan: Plan, day: PlanDay) -> d
 
 
 def render_day(on: PlanRequest, day: PlanDay, extra: dict | None = None) -> HTMLResponse:
-    """The page of one day; extra holds a refused new waypoint's errors, with status 400."""
+    """The page of one day; extra holds a refused waypoint or notes save, with its status."""
     extra = dict(extra or {})
     status = extra.pop("status_code", 200)
     context = day_context(on.session, on.viewer, on.plan, day)
-    context |= {"errors": {}, "waypoint_form": None} | extra
+    context |= {"errors": {}, "waypoint_form": None, "notes_draft": None, "notes_version": None}
+    context |= extra
     return templates.TemplateResponse(on.request, "plan_day.html", context, status_code=status)

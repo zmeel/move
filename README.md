@@ -10,7 +10,7 @@ De volledige functionele beschrijving staat in [`SPEC.md`](SPEC.md), keuzes in [
 - **Kaart**: alle routes, als heatmap of als losse lijnen.
 - **Dashboard en analyses**: volume, intensiteit, belasting, Beweegrichtlijn, conditie, records en vrij te kiezen grafieken.
 - **Competitie en Spinnen**: uren per jaar tegen elkaar, en samen gereden spinlessen naast elkaar.
-- **Planning**: tochten uit GPX. Splitsen doe je op de kaart van de tocht, de rest op een pagina per dag: samenvoegen en workouts en waypoints toevoegen. Gereden dagen herkent Move vanzelf.
+- **Planning**: tochten uit GPX. Splitsen doe je op de kaart van de tocht, de rest op een pagina per dag: samenvoegen en workouts en waypoints toevoegen. Notities in Markdown, per tocht en per dag, met afvinklijsten. Gereden dagen herkent Move vanzelf.
 - **Gebruikers**: iedereen ziet alleen de eigen data, tenzij de beheerder *Mag alles zien* aanzet.
 
 ## Installeren

@@ -1,0 +1,62 @@
+{# Notes of a plan or of a day: Markdown shown formatted, with tasks that tick on the page,
+   and edited in a dialog (notes.js). Needs notes_record (a plan or a day), notes_url (where
+   the form saves), notes_title and notes_placeholder. #}
+{% set result = {"errors": errors} %}
+{% set conflict = notes_draft is not none and not errors %}
+<section id="notes" class="plan-section notes" data-notes-url="{{ notes_url }}"
+         data-notes-version="{{ notes_record.notes_version }}">
+  <h2>{{ notes_title }}</h2>
+  <div class="notes-view" title="Klik om te bewerken">
+    {% if notes_record.notes.strip() %}
+    <div class="markdown">{{ notes_record.notes | notes_html }}</div>
+    {% else %}
+    <p class="muted notes-empty">Nog geen notities. Klik hier om te beginnen.</p>
+    {% endif %}
+  </div>
+  <p class="notes-status field-error" role="status" hidden></p>
+  <div class="notes-bar">
+    <button type="button" class="notes-open">Bewerken</button>
+    {% if notes_record.notes_updated_by %}
+    <span class="muted">Laatst opgeslagen door {{ notes_record.notes_updated_by }} op {{ notes_record.notes_updated_at | local_time }}.</span>
+    {% endif %}
+  </div>
+  <dialog class="notes-editor" aria-label="{{ notes_title }} bewerken"{% if conflict or errors.get('notes') %} data-open-on-load{% endif %}>
+    <form method="post" action="{{ notes_url }}" class="notes-form">
+      {% include "_csrf.html" %}
+      <input type="hidden" name="notes_version" value="{{ notes_version if notes_version is not none else notes_record.notes_version }}">
+      <div class="notes-head">
+        <h2>{{ notes_title }}</h2>
+        <button type="button" class="notes-cancel link" aria-label="Sluiten">✕</button>
+      </div>
+      {% if conflict %}
+      <div class="flash flash-error">
+        <p>{{ notes_record.notes_updated_by }} heeft de notities intussen opgeslagen ({{ notes_record.notes_updated_at | local_time }}).
+          Jouw tekst staat in het vak; hun tekst staat hieronder. Voeg ze samen en sla opnieuw op.</p>
+        <pre class="notes-other">{{ notes_record.notes }}</pre>
+      </div>
+      {% endif %}
+      <div class="notes-toolbar" role="toolbar" aria-label="Opmaak">
+        <button type="button" data-format="bold" title="Vet (Ctrl+B)"><strong>B</strong></button>
+        <button type="button" data-format="italic" title="Cursief (Ctrl+I)"><em>I</em></button>
+        <button type="button" data-format="heading" title="Kop">Kop</button>
+        <button type="button" data-format="list" title="Lijst">• Lijst</button>
+        <button type="button" data-format="task" title="Afvinklijst">☐ Taak</button>
+        <button type="button" data-format="link" title="Link">Link</button>
+        <span class="notes-tabs">
+          <button type="button" data-tab="write" aria-pressed="true">Schrijven</button>
+          <button type="button" data-tab="preview" aria-pressed="false">Voorbeeld</button>
+        </span>
+      </div>
+      <textarea name="notes" class="notes-text" aria-label="{{ notes_title }}"
+                placeholder="{{ notes_placeholder }}">{{ notes_draft if notes_draft is not none else notes_record.notes }}</textarea>
+      <div class="notes-preview markdown" hidden></div>
+      {% with field = 'notes' %}{% include "_field_error.html" %}{% endwith %}
+      <div class="notes-actions">
+        <button type="submit">Opslaan</button>
+        <button type="button" class="notes-cancel secondary">Annuleren</button>
+        <span class="muted">Ctrl+S slaat op · <code>**vet**</code> <code>## kop</code> <code>- lijst</code> <code>- [ ] taak</code></span>
+      </div>
+      <p class="notes-draft-note muted" hidden>Niet-opgeslagen tekst van eerder teruggezet.</p>
+    </form>
+  </dialog>
+</section>

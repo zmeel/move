@@ -21,6 +21,7 @@ from move.web.formatting import (
     speed_kmh_text,
     whole_text,
 )
+from move.web.notes_markdown import render_notes
 from move.web.viewer import viewer_of
 
 WEB_DIR = Path(__file__).resolve().parent
@@ -71,6 +72,7 @@ templates.env.globals.update(csrf_token=csrf_token, pop_flashes=pop_flashes, ver
 templates.env.globals["static_url"] = static_url
 templates.env.globals["viewer_of"] = viewer_of
 templates.env.filters["local_time"] = local_time
+templates.env.filters["notes_html"] = render_notes
 templates.env.filters["run_status"] = run_status_label
 templates.env.filters["backup_size"] = size_text
 templates.env.filters["restore_state"] = state_label

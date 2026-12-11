@@ -5,6 +5,8 @@
   <script src="{{ static_url('vendor/leaflet/leaflet.js') }}" defer></script>
   <script src="{{ static_url('vendor/chart.umd.min.js') }}" defer></script>
   <script src="{{ static_url('js/common.js') }}" defer></script>
+  <script src="{{ static_url('js/notes_format.js') }}" defer></script>
+  <script src="{{ static_url('js/notes.js') }}" defer></script>
   <script src="{{ static_url('js/plan_map.js') }}" defer></script>
   <script src="{{ static_url('js/plan_actions.js') }}" defer></script>
   <script src="{{ static_url('js/plan_split.js') }}" defer></script>
@@ -43,7 +45,8 @@
     </details>
     {% include "_plan_days.html" %}
     {% include "_plan_waypoints.html" %}
-    {% include "_plan_notes.html" %}
+    {% with notes_record = plan, notes_url = "/plans/%d/notes" % plan.id, notes_title = "Notities",
+            notes_placeholder = "Afspraken, paklijst, reserveringen…" %}{% include "_notes.html" %}{% endwith %}
     {% include "_plan_owner.html" %}
     <noscript><p>De kaart heeft JavaScript nodig.</p></noscript>
   </aside>
