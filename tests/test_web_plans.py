@@ -73,7 +73,7 @@ def test_waypoint_needs_a_place_on_the_map(session: Session) -> None:
     form = {"category": "bakery", "name": "Bakker", "note": "Open vanaf 7 uur"}
     refused = post(client, f"/plans/{plan_id}/waypoints", form)
     assert refused.status_code == 400
-    assert "Klik eerst op de kaart" in refused.text
+    assert "Kies eerst een plek" in refused.text
     added = post(client, f"/plans/{plan_id}/waypoints", form | {"lat": "50.1", "lon": "5.2"})
     assert added.status_code == 303
     point = waypoint_rows(session, plan_id)[0]

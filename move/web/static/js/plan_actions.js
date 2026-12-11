@@ -1,9 +1,10 @@
-// Planning pages, actions: on the plan page a click on a route opens the page of that day, or
-// in split mode asks to split the day there (plan_split.js); on the page of a day it chooses
-// the place of a new waypoint on the route. The waypoint list on the plan page can select
-// several waypoints to delete them at once.
+// Planning pages, actions: with "Waypoint toevoegen" on, a click on a route chooses the place of
+// a new waypoint on it (plan_waypoint_add.js). Otherwise, on the plan page, it opens the page of
+// that day, or in split mode asks to split the day there (plan_split.js). The waypoint list on
+// the plan page can select several waypoints to delete them at once.
 // Hovering a route shows the place in the elevation profile (plan_profile.js).
-// Uses planView and chooseWaypointPlace from plan_map.js, splitView, askSplit, showSplitPlace
+// Uses planView from plan_map.js, waypointAddView and placeWaypoint from plan_waypoint_add.js,
+// splitView, askSplit, showSplitPlace
 // and hideSplitPlace from plan_split.js, nearestSplitPlace from plan_split_waypoints.js (both
 // plan page only) and textElement from common.js.
 "use strict";
@@ -45,13 +46,13 @@ function openDayPage(day) {
 }
 
 function onRouteClick(day, hitLine, event) {
-  // Plan page: split mode asks to split, otherwise the page of the day opens. Page of a day:
-  // the waypoint form gets the place on the route nearest to the click.
+  // A new waypoint gets the place on the route nearest to the click. Otherwise, on the plan page,
+  // split mode asks to split and a click opens the page of the day; the page of a day stays.
   L.DomEvent.stopPropagation(event);
-  if (planView.dayId) {
-    if (document.getElementById("waypoint-form")) {
-      chooseWaypointPlace({ latlng: nearestOnLine(hitLine, event.latlng) });
-    }
+  if (waypointAddView.on) {
+    placeWaypoint(nearestOnLine(hitLine, event.latlng));
+  } else if (planView.dayId) {
+    return;
   } else if (splitView.on) {
     askSplit(day, nearestSplitPlace(day, event.latlng));
   } else {

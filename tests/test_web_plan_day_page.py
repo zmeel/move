@@ -80,6 +80,14 @@ def test_a_waypoint_added_on_the_day_page_returns_there(session: Session) -> Non
     assert "Waypoint Bakker Jansen toegevoegd." in client.get(day_url).text
 
 
+def test_a_waypoint_added_on_the_plan_map_returns_to_the_map(session: Session) -> None:
+    client = admin_client(session)
+    plan_id = start_plan(client, session)
+    added = post(client, f"/plans/{plan_id}/waypoints", WAYPOINT | {"back": "map"})
+    assert added.headers["location"] == f"/plans/{plan_id}"
+    assert "Waypoint Bakker Jansen toegevoegd." in client.get(f"/plans/{plan_id}").text
+
+
 def test_a_refused_waypoint_shows_the_day_page_again(session: Session) -> None:
     client = admin_client(session)
     plan_id = start_plan(client, session)
@@ -87,7 +95,7 @@ def test_a_refused_waypoint_shows_the_day_page_again(session: Session) -> None:
     form = WAYPOINT | {"day_id": str(first.id), "lat": ""}
     refused = post(client, f"/plans/{plan_id}/waypoints", form)
     assert refused.status_code == 400
-    assert "Dag 1 van 2" in refused.text and "Klik eerst op de kaart" in refused.text
+    assert "Dag 1 van 2" in refused.text and "Kies eerst een plek" in refused.text
     assert 'value="Bakker Jansen"' in refused.text
     unknown_day = post(client, f"/plans/{plan_id}/waypoints", WAYPOINT | {"day_id": "0"})
     assert unknown_day.headers["location"] == f"/plans/{plan_id}#waypoints"

@@ -3,7 +3,7 @@
 // after that place. Off, a click opens the page of the day (plan_actions.js). After a split the
 // page comes back with split mode on and the same view (sessionStorage, read once). Near a
 // waypoint the split snaps to it (plan_split_waypoints.js).
-// Uses planView, popupContent and chooseWaypointPlace from plan_map.js, placeOnRoute from
+// Uses planView and popupContent from plan_map.js, placeOnRoute from
 // plan_geometry.js, postForm and actionButton from plan_actions.js, and textElement from
 // common.js.
 "use strict";
@@ -18,6 +18,7 @@ const SPLIT_MARKER_STYLE = {
   interactive: false, pane: SPLIT_PANE,
 };
 const SPLIT_SNAPPED_STYLE = { ...SPLIT_MARKER_STYLE, radius: 9, fillColor: "#ff9f00" }; // at a waypoint
+const SPLIT_MODE = "split"; // in the event "plan-map-mode" (plan_waypoint_add.js)
 const SPLIT_KM_FORMAT = new Intl.NumberFormat("nl-NL", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const splitView = { on: false, checkbox: null, marker: null };
 
@@ -85,15 +86,13 @@ function askSplit(day, place) {
 }
 
 function setSplitMode(on) {
-  // Split mode turns the map's own click (a new waypoint) off, so a near miss does nothing.
+  // Switching it on switches adding a waypoint off: one map mode at a time.
   splitView.on = on;
   splitView.checkbox.checked = on;
   planView.map.getContainer().classList.toggle("split-mode", on);
-  const hasWaypointForm = document.getElementById("waypoint-form") !== null;
-  if (hasWaypointForm) {
-    planView.map[on ? "off" : "on"]("click", chooseWaypointPlace);
-  }
-  if (!on) {
+  if (on) {
+    document.dispatchEvent(new CustomEvent("plan-map-mode", { detail: SPLIT_MODE }));
+  } else {
     hideSplitPlace();
   }
   planView.map.closePopup();
@@ -142,6 +141,11 @@ function initPlanSplit() {
   pane.style.zIndex = SPLIT_PANE_Z_INDEX;
   pane.style.pointerEvents = "none"; // a click goes through to the waypoint below
   splitControl().addTo(planView.map);
+  document.addEventListener("plan-map-mode", (event) => {
+    if (event.detail !== SPLIT_MODE && splitView.on) {
+      setSplitMode(false);
+    }
+  });
   restoreSplitView();
 }
 

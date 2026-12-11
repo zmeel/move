@@ -119,10 +119,11 @@ def new_waypoint(on: OnPlan, form: FormFields) -> Response:
         return show_waypoint_errors(on, result.errors, form, day)
     add_waypoint(on.session, on.plan.id, result.values, on.viewer.username)
     on.session.commit()
-    if day is None:
+    from_map = form.get("back") == "map"  # added in the form on the map: back to the map
+    if day is None and not from_map:
         return to_plan(on.plan.id, "#waypoints")
     flash(on.request, f"Waypoint {result.values['name']} toegevoegd.", "success")
-    return to_day(on.plan.id, day.id)
+    return to_plan(on.plan.id, "") if day is None else to_day(on.plan.id, day.id)
 
 
 @router.post("/waypoints/{waypoint_id}")

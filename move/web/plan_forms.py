@@ -42,7 +42,9 @@ def add_position(result: FormResult, form: Mapping[str, str]) -> None:
     lat = parse_coordinate(form.get("lat", ""), MAX_LATITUDE)
     lon = parse_coordinate(form.get("lon", ""), MAX_LONGITUDE)
     if lat is None or lon is None:
-        result.errors["position"] = "Klik eerst op de kaart om de plek te kiezen."
+        result.errors["position"] = (
+            "Kies eerst een plek: zet op de kaart ➕ Waypoint toevoegen aan en tik op een plek."
+        )
     result.values |= {"lat": lat, "lon": lon}
 
 

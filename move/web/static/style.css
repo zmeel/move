@@ -1302,8 +1302,36 @@ dialog.notes-editor::backdrop {
 }
 
 .leaflet-container.split-mode,
-.split-mode .leaflet-interactive {
+.split-mode .leaflet-interactive,
+.leaflet-container.waypoint-mode,
+.waypoint-mode .leaflet-interactive {
   cursor: crosshair;
+}
+
+.waypoint-control .mode-hint {
+  display: none;
+  margin-top: 0.2rem;
+}
+
+.waypoint-mode .waypoint-control .mode-hint {
+  display: block;
+}
+
+.waypoint-popup {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 12rem;
+}
+
+.waypoint-popup label {
+  display: grid;
+  gap: 0.15rem;
+  font-weight: normal;
+}
+
+.waypoint-popup select,
+.waypoint-popup input {
+  font-size: 1rem; /* at least 16 px: iPhone does not zoom in on the field */
 }
 
 .plan-offline {
