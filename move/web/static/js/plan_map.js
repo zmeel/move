@@ -17,7 +17,9 @@ const ICON_SIZE_PX = 28;
 const RIDDEN_STYLE = { color: "#1f2933", weight: 3, opacity: 0.9, dashArray: "6 6", interactive: false };
 // Workouts added by hand: dotted instead of dashed, so they stand apart from those found.
 const ADDED_STYLE = { dashArray: "1 7", lineCap: "round" };
-const planView = { planId: null, dayId: null, map: null, days: [], dayLines: new Map(), markers: new Map(), newMarker: null };
+const planView = {
+  planId: null, dayId: null, map: null, days: [], waypoints: [], dayLines: new Map(), markers: new Map(), newMarker: null,
+};
 
 function symbolIcon(symbol, extraClass = "") {
   const icon = document.createElement("span");
@@ -132,6 +134,7 @@ async function loadPlan(planId, dataset) {
   const oneDay = dataset.dayId ? `&day=${encodeURIComponent(dataset.dayId)}` : "";
   const data = await fetchJson(`/api/plans/${planId}/map?ridden=${ridden}${oneDay}`);
   planView.days = data.days;
+  planView.waypoints = data.waypoints;
   drawDays(data.days);
   drawRidden(data.ridden, dataset.addedIds);
   drawWaypoints(data.waypoints);

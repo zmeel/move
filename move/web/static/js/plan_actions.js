@@ -4,7 +4,8 @@
 // several waypoints to delete them at once.
 // Hovering a route shows the place in the elevation profile (plan_profile.js).
 // Uses planView and chooseWaypointPlace from plan_map.js, splitView, askSplit, showSplitPlace
-// and hideSplitPlace from plan_split.js (plan page only) and textElement from common.js.
+// and hideSplitPlace from plan_split.js, nearestSplitPlace from plan_split_waypoints.js (both
+// plan page only) and textElement from common.js.
 "use strict";
 
 const PLAN_HIT_WEIGHT = 16; // an invisible wide line, so a route is easy to tap
@@ -52,7 +53,7 @@ function onRouteClick(day, hitLine, event) {
       chooseWaypointPlace({ latlng: nearestOnLine(hitLine, event.latlng) });
     }
   } else if (splitView.on) {
-    askSplit(day, event.latlng);
+    askSplit(day, nearestSplitPlace(day, event.latlng));
   } else {
     openDayPage(day);
   }
