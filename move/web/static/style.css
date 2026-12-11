@@ -1306,6 +1306,10 @@ dialog.notes-editor::backdrop {
   cursor: crosshair;
 }
 
+.day-notes-mark {
+  text-decoration: none;
+}
+
 .day-join {
   margin: 0.15rem 0 0;
   font-size: 0.8rem;

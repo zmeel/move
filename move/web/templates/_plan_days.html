@@ -8,6 +8,7 @@
     <li>
       <a href="/plans/{{ plan.id }}/days/{{ view.day.id }}" class="day-page-link">
         <span class="day-swatch" style="background: {{ view.color }}"></span>{{ view.day.name -}}</a>
+      {% if view.day.has_notes %}<a href="/plans/{{ plan.id }}/days/{{ view.day.id }}#notes" class="day-notes-mark" title="Deze dag heeft notities" aria-label="Notities van {{ view.day.name }}">📝</a>{% endif %}
       <span class="muted">{{ view.distance_text }}{% if view.day.ascent_m is not none %} · ↑ {{ view.ascent_text }}{% endif %}</span>
       {% with done = ridden.get(view.day.id) %}{% if done and done.status_text %}
       <div class="ridden{% if done.is_complete %} ridden-complete{% endif %}">

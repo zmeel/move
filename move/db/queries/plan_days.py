@@ -26,6 +26,7 @@ class DayRow:
     ascent_m: float | None
     descent_m: float | None
     has_elevation: bool
+    has_notes: bool  # notes with more than white space
 
 
 def line_wkt(points: list[GpxPoint], elevations_m: list[float] | None) -> str:
@@ -90,6 +91,7 @@ def day_rows(session: Session, plan_id: int) -> list[DayRow]:
         PlanDay.ascent_m,
         PlanDay.descent_m,
         PlanDay.has_elevation,
+        PlanDay.notes.regexp_match(r"\S"),
     ).where(PlanDay.plan_id == plan_id)
     return [DayRow(*row) for row in session.execute(query.order_by(PlanDay.position))]
 

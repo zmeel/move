@@ -32,9 +32,25 @@ def test_a_day_has_its_own_notes_shown_formatted(session: Session) -> None:
     )
     assert saved.headers["location"] == f"{url}#notes"
     assert "<strong>Camping Zonneweide</strong> gereserveerd" in client.get(url).text
-    assert "Zonneweide" not in client.get(f"/plans/{plan_id}").text
+    plan_page = client.get(f"/plans/{plan_id}").text
+    assert (
+        "Zonneweide" not in plan_page
+        and f'days/{first.id}#notes" class="day-notes-mark"' in plan_page
+    )
+    assert plan_page.count("day-notes-mark") == 1
     late = post(client, f"{url}/notes", {"notes": "Hotel", "notes_version": "0"})
     assert late.status_code == 409 and "intussen opgeslagen" in late.text
+
+
+def test_only_notes_with_text_mark_the_day_in_the_list(session: Session) -> None:
+    client = admin_client(session)
+    plan_id = start_plan(client, session)
+    second = day_rows(session, plan_id)[1]
+    post(
+        client, f"/plans/{plan_id}/days/{second.id}/notes", {"notes": " \n ", "notes_version": "0"}
+    )
+    assert [day.has_notes for day in day_rows(session, plan_id)] == [False, False]
+    assert "day-notes-mark" not in client.get(f"/plans/{plan_id}").text
 
 
 def test_a_task_is_ticked_without_the_editor(session: Session) -> None:
