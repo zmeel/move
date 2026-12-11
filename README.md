@@ -56,10 +56,12 @@ Zet beide waarden in `.env`.
 
 Move werkt als app op je telefoon, ook zonder verbinding voor planningen die je offline bewaart, met je plek op de kaart. Daarvoor moet Move via **https** bereikbaar zijn; via gewoon http werken offline bewaren en *Waar ben ik?* niet.
 
-1. Maak Move bereikbaar via https, bijvoorbeeld met [Tailscale](https://tailscale.com) op de server en je telefoon: `tailscale serve --bg 8000` geeft een adres als `https://server.jouw-tailnet.ts.net`. Een reverse proxy met een certificaat (Caddy, Traefik) kan ook.
-2. Zet `MOVE_SECURE_COOKIES=true` in `.env` en start Move opnieuw.
-3. Open Move op de iPhone in Safari, tik op *Deel* en kies *Zet op beginscherm*. Op Android: *App installeren* in Chrome.
-4. Open een planning en tik op *📥 Offline bewaren* voor je vertrekt. Bekijk ook even de kaart van de gebieden waar je heen gaat: alleen kaartdelen die je hebt gezien, zijn offline te zien.
+1. Maak Move bereikbaar via https, bijvoorbeeld met de reverse proxy van Synology (*Configuratiescherm → Aanmeldingsportaal → Geavanceerd → Reverse proxy*, van `https://move.jouwdomein.nl:443` naar `http://localhost:8000`) of met [Tailscale](https://tailscale.com) op de server en je telefoon (`tailscale serve --bg 8000` geeft een adres als `https://server.jouw-tailnet.ts.net`). Een andere reverse proxy met een certificaat (Caddy, Traefik) kan ook.
+2. Zet `MOVE_SECURE_COOKIES=true` in `.env`.
+3. **Achter een reverse proxy:** zet ook `FORWARDED_ALLOW_IPS=*` in `.env`. Zonder die regel ziet Move elke bezoeker met het adres van de proxy, en dan blokkeren tien foute inlogpogingen van één persoon het inloggen voor iedereen, een kwartier lang. Met de regel gelooft Move het echte adres dat de proxy meestuurt (`X-Forwarded-For`; DSM doet dat vanzelf). Doe dit alleen als poort 8000 zelf niet vanaf internet bereikbaar is, alleen de proxy op 443: zet in je router dus geen poort door naar 8000. Anders kan iemand een vals adres meesturen en zo de blokkade omzeilen.
+4. Start Move opnieuw met `docker compose up -d`.
+5. Open Move op de iPhone in Safari, tik op *Deel* en kies *Zet op beginscherm*. Op Android: *App installeren* in Chrome.
+6. Open een planning en tik op *📥 Offline bewaren* voor je vertrekt. Bekijk ook even de kaart van de gebieden waar je heen gaat: alleen kaartdelen die je hebt gezien, zijn offline te zien.
 
 ## Account toevoegen
 
