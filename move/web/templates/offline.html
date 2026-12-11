@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+{# Shown by the service worker when a page is asked for without a connection and no copy was
+   kept. On its own, with its style inside: the stylesheet may not be kept either. The list of
+   plans kept offline comes from localStorage (plan_offline.js). #}
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b6e4f">
+  <title>Geen verbinding · Move</title>
+  <style>
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1f2933; background: #f8f9fa; }
+    header { padding: 0.8rem 1rem; background: #0b6e4f; color: white; font-weight: 600; }
+    main { max-width: 34rem; padding: 1rem; margin: 0 auto; }
+    li { margin: 0.4rem 0; }
+    a { color: #0b6e4f; }
+    .muted { color: #616e7c; font-size: 0.9rem; }
+    button { padding: 0.5rem 1rem; border: none; border-radius: 4px; background: #0b6e4f; color: white; font: inherit; }
+  </style>
+</head>
+<body>
+  <header>Move</header>
+  <main>
+    <h1>Geen verbinding</h1>
+    <p>Deze pagina is niet offline bewaard. Planningen die je offline hebt bewaard, kun je wel openen:</p>
+    <ul id="offline-plans"></ul>
+    <p id="no-plans" class="muted" hidden>Nog geen planningen offline bewaard. Kies op een planning <strong>Offline bewaren</strong> terwijl je verbinding hebt.</p>
+    <button type="button" onclick="location.reload()">Opnieuw proberen</button>
+  </main>
+  <script>
+    "use strict";
+    (function listOfflinePlans() {
+      let plans = [];
+      try { plans = JSON.parse(localStorage.getItem("move.offline.plans")) || []; } catch (error) { console.error(error); }
+      const list = document.getElementById("offline-plans");
+      for (const plan of plans) {
+        const item = document.createElement("li");
+        const link = document.createElement("a");
+        link.href = `/plans/${encodeURIComponent(plan.id)}`;
+        link.textContent = plan.name;
+        const when = document.createElement("span");
+        when.className = "muted";
+        when.textContent = ` · bewaard ${plan.savedAt}`;
+        item.append(link, when);
+        list.appendChild(item);
+      }
+      document.getElementById("no-plans").hidden = plans.length > 0;
+    })();
+  </script>
+</body>
+</html>

@@ -52,6 +52,15 @@ Zet beide waarden in `.env`.
 - **Nieuw beheerderswachtwoord:** maak een nieuwe hash en start Move opnieuw.
 - **Andere gebruikers** maak je aan bij *Instellingen → Gebruikers*.
 
+## Op je telefoon
+
+Move werkt als app op je telefoon, ook zonder verbinding voor planningen die je offline bewaart, met je plek op de kaart. Daarvoor moet Move via **https** bereikbaar zijn; via gewoon http werken offline bewaren en *Waar ben ik?* niet.
+
+1. Maak Move bereikbaar via https, bijvoorbeeld met [Tailscale](https://tailscale.com) op de server en je telefoon: `tailscale serve --bg 8000` geeft een adres als `https://server.jouw-tailnet.ts.net`. Een reverse proxy met een certificaat (Caddy, Traefik) kan ook.
+2. Zet `MOVE_SECURE_COOKIES=true` in `.env` en start Move opnieuw.
+3. Open Move op de iPhone in Safari, tik op *Deel* en kies *Zet op beginscherm*. Op Android: *App installeren* in Chrome.
+4. Open een planning en tik op *📥 Offline bewaren* voor je vertrekt. Bekijk ook even de kaart van de gebieden waar je heen gaat: alleen kaartdelen die je hebt gezien, zijn offline te zien.
+
 ## Account toevoegen
 
 Move logt in met de **sessiesleutel** van sports-tracker.com:

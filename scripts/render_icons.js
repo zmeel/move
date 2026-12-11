@@ -1,5 +1,5 @@
 // Renders the PNG icons from move/web/static/icons/logo.svg, for browsers without SVG favicons
-// (Safari) and for the home screen of phones. Run from the repository root:
+// (Safari), for the home screen of phones and for the web app manifest. Run from the repository root:
 //   node scripts/render_icons.js        (needs Playwright with Chromium)
 "use strict";
 
@@ -11,6 +11,8 @@ const TILE_BACKGROUND = "#12141f"; // the dark tile of the logo, fills the corne
 const ICONS = [
   { file: "favicon-32.png", size_px: 32, fillCorners: false },
   { file: "apple-touch-icon.png", size_px: 180, fillCorners: true }, // phones round it themselves
+  { file: "icon-192.png", size_px: 192, fillCorners: true }, // the web app manifest (Android)
+  { file: "icon-512.png", size_px: 512, fillCorners: true }, // the web app manifest, splash screen
 ];
 
 async function renderIcon(browser, icon) {

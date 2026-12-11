@@ -38,6 +38,7 @@ from move.web.routes import (
     plan_items,
     plan_notes,
     plans,
+    pwa,
     settings,
     spinning,
     sql_console,
@@ -55,6 +56,7 @@ HTTP_FORBIDDEN = 403
 API_PREFIX = "/api/"
 ROUTERS = (
     health.router,
+    pwa.router,
     api_docs.router,
     auth.router,
     home.router,

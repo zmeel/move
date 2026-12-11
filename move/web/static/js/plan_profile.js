@@ -149,14 +149,19 @@ function drawProfile(canvas, days) {
   canvas.addEventListener("mouseleave", hideProfilePlace);
 }
 
+function planProfileUrl(planId, dayId) {
+  // dayId on the page of one day; also used to keep a plan offline (plan_offline.js).
+  const oneDay = dayId ? `?day=${encodeURIComponent(dayId)}` : "";
+  return `/api/plans/${planId}/profile${oneDay}`;
+}
+
 async function initProfile() {
   const canvas = document.getElementById("plan-profile");
   if (!canvas) {
     return;
   }
   const { planId, dayId } = document.getElementById("plan-map").dataset;
-  const oneDay = dayId ? `?day=${encodeURIComponent(dayId)}` : ""; // the page of one day
-  drawProfile(canvas, (await fetchJson(`/api/plans/${planId}/profile${oneDay}`)).days);
+  drawProfile(canvas, (await fetchJson(planProfileUrl(planId, dayId))).days);
 }
 
 document.addEventListener("DOMContentLoaded", () => {

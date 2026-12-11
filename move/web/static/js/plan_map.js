@@ -151,10 +151,15 @@ function connectListLinks() {
   }
 }
 
-async function loadPlan(planId, dataset) {
+function planMapUrl(planId, dataset) {
+  // Also used to keep a plan offline (plan_offline.js): the same URL finds the kept copy.
   const ridden = encodeURIComponent(dataset.riddenIds || "");
   const oneDay = dataset.dayId ? `&day=${encodeURIComponent(dataset.dayId)}` : "";
-  const data = await fetchJson(`/api/plans/${planId}/map?ridden=${ridden}${oneDay}`);
+  return `/api/plans/${planId}/map?ridden=${ridden}${oneDay}`;
+}
+
+async function loadPlan(planId, dataset) {
+  const data = await fetchJson(planMapUrl(planId, dataset));
   planView.days = data.days;
   planView.waypoints = data.waypoints;
   drawOtherDays(data.other_days);

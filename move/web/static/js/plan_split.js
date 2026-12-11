@@ -3,8 +3,9 @@
 // after that place. Off, a click opens the page of the day (plan_actions.js). After a split the
 // page comes back with split mode on and the same view (sessionStorage, read once). Near a
 // waypoint the split snaps to it (plan_split_waypoints.js).
-// Uses planView, popupContent and chooseWaypointPlace from plan_map.js, postForm and
-// actionButton from plan_actions.js, and textElement from common.js.
+// Uses planView, popupContent and chooseWaypointPlace from plan_map.js, placeOnRoute from
+// plan_geometry.js, postForm and actionButton from plan_actions.js, and textElement from
+// common.js.
 "use strict";
 
 const SPLIT_STORAGE_PREFIX = "move.split."; // + plan id
@@ -17,57 +18,8 @@ const SPLIT_MARKER_STYLE = {
   interactive: false, pane: SPLIT_PANE,
 };
 const SPLIT_SNAPPED_STYLE = { ...SPLIT_MARKER_STYLE, radius: 9, fillColor: "#ff9f00" }; // at a waypoint
-// Lines are measured in unrounded map pixels at one fixed zoom, so a place on the line is as
-// exact zoomed out as zoomed in (about 0.6 m per pixel at zoom 18).
-const SPLIT_PROJECT_ZOOM = 18;
-const SPLIT_METRES_PER_KM = 1000;
 const SPLIT_KM_FORMAT = new Intl.NumberFormat("nl-NL", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const splitView = { on: false, checkbox: null, marker: null };
-
-function cumulativeMetres(day) {
-  // Metres from the start of the day to each point of its line, worked out once per day.
-  if (!day.cumulative_m) {
-    day.cumulative_m = [0];
-    for (let i = 1; i < day.coordinates.length; i++) {
-      const step = L.latLng(day.coordinates[i - 1]).distanceTo(day.coordinates[i]);
-      day.cumulative_m.push(day.cumulative_m[i - 1] + step);
-    }
-  }
-  return day.cumulative_m;
-}
-
-function projectedLine(day) {
-  if (!day.projected) {
-    day.projected = day.coordinates.map((point) => planView.map.project(point, SPLIT_PROJECT_ZOOM));
-  }
-  return day.projected;
-}
-
-function closestSegment(day, latlng) {
-  // The segment of the day's line closest to latlng, and the place on it (projected).
-  const point = planView.map.project(latlng, SPLIT_PROJECT_ZOOM);
-  const line = projectedLine(day);
-  let best = { index: 0, place: null, distance: Infinity };
-  for (let i = 1; i < line.length; i++) {
-    const place = L.LineUtil.closestPointOnSegment(point, line[i - 1], line[i]);
-    const distance = place.distanceTo(point);
-    if (distance < best.distance) {
-      best = { index: i - 1, place, distance };
-    }
-  }
-  return best;
-}
-
-function splitPlace(day, latlng) {
-  // Where a split at latlng would cut the day: the place on the line and km before and after.
-  const segment = closestSegment(day, latlng);
-  const place = planView.map.unproject(segment.place, SPLIT_PROJECT_ZOOM);
-  const cumulative = cumulativeMetres(day);
-  const along = cumulative[segment.index] + place.distanceTo(day.coordinates[segment.index]);
-  const total = cumulative[cumulative.length - 1] || 1;
-  const beforeKm = (day.distance_m * along) / total / SPLIT_METRES_PER_KM;
-  return { latlng: place, beforeKm, afterKm: day.distance_m / SPLIT_METRES_PER_KM - beforeKm };
-}
 
 function splitLabel(day, place) {
   const before = SPLIT_KM_FORMAT.format(place.beforeKm);
@@ -116,7 +68,7 @@ function rememberView() {
 }
 
 function askSplit(day, place) {
-  // place: from splitPlace or nearestSplitPlace; the form gets its point on the line.
+  // place: from placeOnRoute or nearestSplitPlace; the form gets its point on the line.
   const box = popupContent([["strong", splitQuestion(day, place)], ["div", splitLabel(day, place)]]);
   const split = () => {
     rememberView();

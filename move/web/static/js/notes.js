@@ -1,8 +1,8 @@
 // Notes of a plan or of a day (_notes.html). The read view shows the Markdown formatted; a click
 // on it or on Bewerken opens the editor in a dialog, with a toolbar that adds Markdown, a preview
 // made by the server, Ctrl+S to save and Esc to close (asking first when text would be lost).
-// Text not yet saved stays in localStorage until it is saved or thrown away. Ticking a task in
-// the read view saves at once, one tick after the other, without opening the editor.
+// Text not yet saved stays in localStorage until the page shows it saved, or it is thrown away.
+// Ticking a task in the read view saves at once, one tick after the other, without the editor.
 // The toolbar's Markdown comes from notes_format.js.
 "use strict";
 
@@ -48,6 +48,18 @@ function storeDraft(notes) {
 function forgetDraft(notes) {
   try {
     localStorage.removeItem(draftKey(notes));
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+function forgetSavedDraft(notes) {
+  // The draft is kept until the page shows it saved: a save without connection loses nothing.
+  try {
+    const draft = JSON.parse(localStorage.getItem(draftKey(notes)));
+    if (draft && draft.text === notes.text.value) {
+      forgetDraft(notes);
+    }
   } catch (error) {
     console.error(error);
   }
@@ -209,7 +221,6 @@ function connectEditor(notes) {
   });
   notes.text.addEventListener("input", () => storeDraft(notes));
   notes.form.addEventListener("keydown", (event) => onEditorKey(notes, event));
-  notes.form.addEventListener("submit", () => forgetDraft(notes));
 }
 
 function initNotes() {
@@ -217,6 +228,7 @@ function initNotes() {
     const notes = notesParts(section);
     notes.saved = notes.text.value;
     notes.savedVersion = notes.version.value;
+    forgetSavedDraft(notes);
     connectView(notes);
     connectEditor(notes);
     if (notes.dialog.hasAttribute("data-open-on-load")) {

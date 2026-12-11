@@ -6,6 +6,7 @@ from hashlib import sha256
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from fastapi import Request
 from fastapi.templating import Jinja2Templates
 from jinja2 import pass_context
 from jinja2.runtime import Context
@@ -55,16 +56,21 @@ def static_fingerprint(path: str) -> str:
     return sha256(content).hexdigest()[:STATIC_FINGERPRINT_LENGTH]
 
 
-@pass_context
-def static_url(context: Context, path: str) -> str:
+def fingerprinted_url(request: Request, path: str) -> str:
     """The URL of a static file with its fingerprint (?v=...), so a changed file has a new URL.
 
     Browsers then never use an old copy after an update, whatever they cached before. It is
     a path without scheme and host: behind an HTTPS reverse proxy the app sees plain HTTP, and
     browsers block "http://" scripts and stylesheets on an HTTPS page (mixed content).
     """
-    url_path = context["request"].app.url_path_for("static", path=path)
+    url_path = request.app.url_path_for("static", path=path)
     return f"{url_path}?v={static_fingerprint(path)}"
+
+
+@pass_context
+def static_url(context: Context, path: str) -> str:
+    """fingerprinted_url for templates: {{ static_url('style.css') }}."""
+    return fingerprinted_url(context["request"], path)
 
 
 templates = Jinja2Templates(directory=WEB_DIR / "templates")
