@@ -3,7 +3,7 @@
 // puts the same colours in a band under the elevation profile. The worker looks the surface up
 // (move/osm/surface_lookup.py); a day it has not done yet is named under the legend.
 // Uses planView from plan_map.js, profileView, kmText and METRES_PER_KM from plan_profile.js,
-// and fetchJsonOnce and textElement from common.js.
+// fetchJsonOnce and textElement from common.js, and mapSwitch from map_switch.js.
 "use strict";
 
 const SURFACE_PANE = "surfaces";
@@ -141,13 +141,8 @@ async function toggleSurfaces() {
 function surfaceControl() {
   const control = L.control({ position: "topright" });
   control.onAdd = () => {
-    const box = L.DomUtil.create("div", "leaflet-bar nearby-control surface-control");
-    const label = document.createElement("label");
-    surfaceView.checkbox = document.createElement("input");
-    surfaceView.checkbox.type = "checkbox";
-    label.append(surfaceView.checkbox, textElement("Ondergrond"));
-    box.appendChild(label);
-    L.DomEvent.disableClickPropagation(box);
+    const { box, checkbox } = mapSwitch({ className: "surface-control", icon: "🛣", name: "Ondergrond" });
+    surfaceView.checkbox = checkbox;
     surfaceView.checkbox.addEventListener("change", toggleSurfaces);
     return box;
   };
@@ -158,7 +153,7 @@ function surfaceLegendControl() {
   // Bottom left, apart from the switches: on a phone it would push them down over the routes.
   const control = L.control({ position: "bottomleft" });
   control.onAdd = () => {
-    surfaceView.details = L.DomUtil.create("div", "leaflet-bar nearby-control surface-details");
+    surfaceView.details = L.DomUtil.create("div", "leaflet-bar map-panel surface-details");
     surfaceView.details.hidden = true;
     L.DomEvent.disableClickPropagation(surfaceView.details);
     return surfaceView.details;

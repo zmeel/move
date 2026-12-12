@@ -2,7 +2,8 @@
 // day, on the page of a day) that are not shown yet, as grey lines. Clicking one offers to add
 // it to a day; the day it lay most on is chosen already. The data comes from the map's
 // data-candidates-url. Uses planView and popupContent from plan_map.js, postForm and
-// actionButton from plan_actions.js, and fetchJsonOnce and textElement from common.js.
+// actionButton from plan_actions.js, fetchJsonOnce and textElement from common.js, and
+// mapSwitch from map_switch.js.
 "use strict";
 
 const NEARBY_PANE = "nearbyRoutes";
@@ -75,15 +76,12 @@ async function toggleNearby() {
 function nearbyControl() {
   const control = L.control({ position: "topright" });
   control.onAdd = () => {
-    const box = L.DomUtil.create("div", "leaflet-bar nearby-control");
-    const label = document.createElement("label");
-    nearbyView.checkbox = document.createElement("input");
-    nearbyView.checkbox.type = "checkbox";
+    const options = { className: "nearby-control", icon: "🔍", name: "Routes in de buurt" };
+    const { box, checkbox, label } = mapSwitch(options);
+    nearbyView.checkbox = checkbox;
     nearbyView.status = document.createElement("span");
-    nearbyView.status.className = "muted";
-    label.append(nearbyView.checkbox, textElement("Routes in de buurt"), nearbyView.status);
-    box.appendChild(label);
-    L.DomEvent.disableClickPropagation(box);
+    nearbyView.status.className = "muted map-switch-status";
+    label.appendChild(nearbyView.status);
     nearbyView.checkbox.addEventListener("change", toggleNearby);
     return box;
   };

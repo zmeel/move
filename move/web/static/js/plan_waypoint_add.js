@@ -7,7 +7,7 @@
 // once), with the mode off. Only one map mode is on at a time: an event "plan-map-mode" names
 // the mode switched on.
 // Uses planView, symbolIcon and PLAN_COORDINATE_DECIMALS from plan_map.js, actionButton from
-// plan_actions.js and textElement from common.js.
+// plan_actions.js, textElement from common.js and mapSwitch from map_switch.js.
 "use strict";
 
 const WAYPOINT_MODE = "waypoint";
@@ -163,15 +163,10 @@ function setWaypointMode(on) {
 function waypointControl() {
   const control = L.control({ position: "topright" });
   control.onAdd = () => {
-    const box = L.DomUtil.create("div", "leaflet-bar nearby-control waypoint-control");
-    const label = document.createElement("label");
-    waypointAddView.checkbox = document.createElement("input");
-    waypointAddView.checkbox.type = "checkbox";
-    const hint = textElement("Tik op de kaart of op een route");
-    hint.className = "muted mode-hint";
-    label.append(waypointAddView.checkbox, textElement("➕ Waypoint toevoegen"));
-    box.append(label, hint);
-    L.DomEvent.disableClickPropagation(box);
+    const hint = "Tik op de kaart of op een route";
+    const options = { className: "waypoint-control", icon: "➕", name: "Waypoint toevoegen", hint };
+    const { box, checkbox } = mapSwitch(options);
+    waypointAddView.checkbox = checkbox;
     waypointAddView.checkbox.addEventListener("change", () => setWaypointMode(waypointAddView.checkbox.checked));
     return box;
   };

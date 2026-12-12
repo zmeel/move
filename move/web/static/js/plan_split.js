@@ -4,8 +4,8 @@
 // page comes back with split mode on and the same view (sessionStorage, read once). Near a
 // waypoint the split snaps to it (plan_split_waypoints.js).
 // Uses planView and popupContent from plan_map.js, placeOnRoute from
-// plan_geometry.js, postForm and actionButton from plan_actions.js, and textElement from
-// common.js.
+// plan_geometry.js, postForm and actionButton from plan_actions.js, textElement from
+// common.js and mapSwitch from map_switch.js.
 "use strict";
 
 const SPLIT_STORAGE_PREFIX = "move.split."; // + plan id
@@ -101,15 +101,9 @@ function setSplitMode(on) {
 function splitControl() {
   const control = L.control({ position: "topright" });
   control.onAdd = () => {
-    const box = L.DomUtil.create("div", "leaflet-bar nearby-control split-control");
-    const label = document.createElement("label");
-    splitView.checkbox = document.createElement("input");
-    splitView.checkbox.type = "checkbox";
-    const hint = textElement("Klik op een route om de dag daar te splitsen");
-    hint.className = "muted split-hint";
-    label.append(splitView.checkbox, textElement("✂ Route splitsen"));
-    box.append(label, hint);
-    L.DomEvent.disableClickPropagation(box);
+    const hint = "Klik op een route om de dag daar te splitsen";
+    const { box, checkbox } = mapSwitch({ className: "split-control", icon: "✂", name: "Route splitsen", hint });
+    splitView.checkbox = checkbox;
     splitView.checkbox.addEventListener("change", () => setSplitMode(splitView.checkbox.checked));
     return box;
   };
