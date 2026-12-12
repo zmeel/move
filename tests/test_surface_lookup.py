@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 from contextlib import contextmanager
+from urllib.parse import parse_qs
 
 import httpx
 import pytest
@@ -13,8 +14,8 @@ from move.db.models import Plan, PlanDay, PlanDaySurface
 from move.db.queries.plan_days import day_rows
 from move.db.queries.plan_surfaces import store_stretches
 from move.db.queries.plans import create_plan
-from move.osm.overpass import overpass_client
-from move.osm.surface_lookup import look_up_pending_surfaces
+from move.osm.overpass import OverpassServer, overpass_client
+from move.osm.surface_lookup import RunResult, look_up_pending_surfaces
 from move.planning.day_edits import join_with_next, split_day
 from move.planning.import_gpx import import_files
 from tests.gpx_helpers import TWO_DAYS
@@ -57,6 +58,13 @@ def shared(session: Session):
     return factory
 
 
+def look_up(session: Session, pauses: list[float], stop: bool = False) -> RunResult:
+    """One run of the lookup against the mocked server, in the test's session."""
+    with overpass_client() as http:
+        server = OverpassServer(http, OVERPASS_URL, pauses.append)
+        return look_up_pending_surfaces(shared(session), server, lambda: stop)
+
+
 def surfaces_of(session: Session, day_id: int) -> list[tuple]:
     """The stored stretches of a day, in order."""
     query = select(PlanDaySurface).where(PlanDaySurface.day_id == day_id)
@@ -69,10 +77,11 @@ def test_the_route_gets_the_surface_of_the_roads_it_follows(session: Session) ->
     plan = two_day_plan(session)
     respx.post(OVERPASS_URL).mock(return_value=httpx.Response(200, json=overpass_answer()))
     pauses: list[float] = []
-    with overpass_client() as http:
-        tried = look_up_pending_surfaces(shared(session), http, OVERPASS_URL, pauses.append)
+    run = look_up(session, pauses)
     first, second = day_rows(session, plan.id)
-    assert (tried, len(pauses)) == (2, 1)
+    assert (run, len(pauses)) == (RunResult(2), 1)
+    first_query = parse_qs(respx.calls[0].request.content.decode())["data"][0]
+    assert "50.000000,4.000000" not in first_query  # the first 200 m may lie at home
     assert surfaces_of(session, first.id) == [
         (0.0, 0.5, "gravel", "gravel"),
         (0.5, 1.0, "paved", "asphalt"),
@@ -82,16 +91,17 @@ def test_the_route_gets_the_surface_of_the_roads_it_follows(session: Session) ->
 
 
 @respx.mock
-def test_a_busy_server_ends_the_run_and_counts_an_attempt(session: Session) -> None:
+def test_a_busy_server_ends_the_run_without_counting_it_against_the_day(
+    session: Session,
+) -> None:
     plan = two_day_plan(session)
     respx.post(OVERPASS_URL).mock(return_value=httpx.Response(429))
     pauses: list[float] = []
-    with overpass_client() as http:
-        tried = look_up_pending_surfaces(shared(session), http, OVERPASS_URL, pauses.append)
+    run = look_up(session, pauses)
     first = session.get(PlanDay, day_rows(session, plan.id)[0].id)
     session.refresh(first)
-    assert (tried, pauses) == (1, [])
-    assert (first.surface_status, first.surface_attempts) == ("pending", 1)
+    assert (run.tried, run.busy.busy, pauses) == (1, True, [])
+    assert (first.surface_status, first.surface_attempts) == ("pending", 0)
 
 
 def test_a_route_that_changed_meanwhile_is_not_stored(session: Session) -> None:

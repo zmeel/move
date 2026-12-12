@@ -32,7 +32,7 @@ class Settings(BaseSettings):
     auto_restore: bool = False
     sync_interval_minutes: int = DEFAULT_SYNC_INTERVAL_MINUTES
     api_requests_per_second: float = DEFAULT_REQUESTS_PER_SECOND
-    surface_lookup: bool = True  # look up the surface of plan routes in OpenStreetMap
+    surface_lookup: bool = False  # off: routes go to an outside server only if asked for
     overpass_url: str = DEFAULT_OVERPASS_URL
     display_timezone: str = "Europe/Amsterdam"
     log_level: str = "INFO"

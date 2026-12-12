@@ -6,7 +6,7 @@ screen (default MOVE_SYNC_INTERVAL_MINUTES). A second job calculates the derived
 (TRIMP, zones, guideline minutes) of workouts that miss them. A third job makes the nightly
 database back-up at 03:30 local time and restores a back-up chosen on the settings screen;
 sync and metrics pause while a back-up is restored. A fourth job looks up the surface of plan
-routes in OpenStreetMap (MOVE_SURFACE_LOOKUP), every two minutes.
+routes in OpenStreetMap every two minutes, when MOVE_SURFACE_LOOKUP is on (it is off by default).
 
 Usage:
     python -m move.worker                    keep running and check every minute
@@ -18,6 +18,7 @@ Usage:
 
 import argparse
 import logging
+from collections.abc import Callable
 from datetime import UTC, datetime
 
 from apscheduler.schedulers.blocking import BlockingScheduler
@@ -61,6 +62,15 @@ def add_interval_job(scheduler: BlockingScheduler, job, job_id: str, interval_s:
     )
 
 
+def surface_job_for(gate: MaintenanceGate) -> Callable[[], None]:
+    """The surface job, stopping between days when a back-up waits to be restored."""
+
+    def surface_job_until_maintenance() -> None:
+        surface_job(gate.maintenance_waiting)
+
+    return surface_job_until_maintenance
+
+
 def build_scheduler(check_interval_s: int = CHECK_INTERVAL_S) -> BlockingScheduler:
     """Create a scheduler with the sync check, the metrics, back-up and surface jobs."""
     scheduler = BlockingScheduler(timezone="UTC")
@@ -68,7 +78,8 @@ def build_scheduler(check_interval_s: int = CHECK_INTERVAL_S) -> BlockingSchedul
     for job, job_id in ((sync_due_accounts, SYNC_JOB_ID), (compute_metrics_job, METRICS_JOB_ID)):
         add_interval_job(scheduler, gate.guarded(job), job_id, check_interval_s)
     add_interval_job(scheduler, BackupJob(gate), BACKUP_JOB_ID, BACKUP_CHECK_INTERVAL_S)
-    add_interval_job(scheduler, gate.guarded(surface_job), SURFACE_JOB_ID, SURFACE_CHECK_INTERVAL_S)
+    surface = gate.guarded(surface_job_for(gate))
+    add_interval_job(scheduler, surface, SURFACE_JOB_ID, SURFACE_CHECK_INTERVAL_S)
     return scheduler
 
 

@@ -6,6 +6,7 @@ so the page can put the surface under the elevation profile.
 
 from fastapi import APIRouter, Depends
 
+from move.config import get_settings
 from move.db.queries.plan_days import day_rows
 from move.db.queries.plan_surface_rows import StretchRow, stretch_rows
 from move.planning.surfaces import SURFACE_LABELS
@@ -51,4 +52,4 @@ def plan_surfaces(session: DatabaseSession, plan: VisiblePlan, day_id: OneDay = 
     for view in views:
         days.append(day_surface(view, rows_by_day.get(view.day.id, []), start_m))
         start_m += view.day.distance_m
-    return {"labels": SURFACE_LABELS, "days": days}
+    return {"labels": SURFACE_LABELS, "lookup": get_settings().surface_lookup, "days": days}

@@ -3,11 +3,13 @@
 import pytest
 from sqlalchemy.orm import Session
 
+from move.config import get_settings
 from move.db.models import PlanDay
 from move.db.queries.plan_days import day_rows
+from move.db.queries.plans import create_plan
 from tests.test_surface_lookup import two_day_plan, with_known_surface
 from tests.test_web_plans import post
-from tests.user_helpers import admin_client
+from tests.user_helpers import admin_client, client_as, new_user
 
 pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("configured")]
 
@@ -34,7 +36,16 @@ def test_surfaces_of_one_day_start_at_zero_and_name_the_status(session: Session)
     assert data["days"] == [{"id": second.id, "number": 2, "status": "pending", "stretches": []}]
 
 
-def test_the_day_page_shows_the_shares_and_can_look_it_up_again(session: Session) -> None:
+def lookup_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Turn MOVE_SURFACE_LOOKUP on (it is off by default)."""
+    monkeypatch.setenv("MOVE_SURFACE_LOOKUP", "true")
+    get_settings.cache_clear()
+
+
+def test_the_day_page_shows_the_shares_and_can_look_it_up_again(
+    session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    lookup_on(monkeypatch)
     plan = two_day_plan(session)
     first, _ = with_known_surface(session, plan)
     client = admin_client(session)
@@ -48,3 +59,26 @@ def test_the_day_page_shows_the_shares_and_can_look_it_up_again(session: Session
     page = client.get(day_url).text
     assert "De ondergrond wordt opnieuw opgehaald." in page
     assert "wordt opgehaald uit OpenStreetMap" in page and "Ondergrond opnieuw ophalen" not in page
+
+
+def test_without_the_lookup_the_pages_say_it_is_off(session: Session) -> None:
+    plan = two_day_plan(session)
+    first, second = (row.id for row in day_rows(session, plan.id))
+    client = admin_client(session)
+    page = client.get(f"/plans/{plan.id}/days/{first}").text
+    assert "Ondergrond ophalen staat uit" in page and f"/days/{first}/surface" not in page
+    assert client.get(f"/api/plans/{plan.id}/surfaces").json()["lookup"] is False
+
+
+def test_only_who_sees_the_plan_gets_its_surface_or_asks_for_it(session: Session) -> None:
+    plan = two_day_plan(session)
+    first = day_rows(session, plan.id)[0].id
+    other = create_plan(session, "Ander", None)
+    admin = admin_client(session)
+    assert admin.get(f"/api/plans/{other.id}/surfaces?day={first}").json()["days"] == []
+    assert post(admin, f"/plans/{other.id}/days/{first}/surface", {}).status_code == 404
+    unsafe = admin.post(f"/plans/{plan.id}/days/{first}/surface", follow_redirects=False)
+    assert unsafe.status_code == 403  # no CSRF token
+    new_user(session, "vreemde")
+    stranger = client_as(session, "vreemde")
+    assert stranger.get(f"/api/plans/{plan.id}/surfaces").status_code == 404

@@ -16,27 +16,42 @@ from move.db.queries.plan_days import horizontal_length_m
 from move.planning.surfaces import SurfaceStretch
 
 PENDING, DONE, FAILED = "pending", "done", "failed"
-NEAREST_WAYS = text("""
-WITH ways AS MATERIALIZED (
-    SELECT (way ->> 'index')::int AS way_index,
-           ST_SetSRID(ST_GeomFromGeoJSON(way ->> 'line'), 4326) AS line
+MAX_PRIVATE_SHARE = 0.25  # of a short route, at most this much is held back at each end
+# The roads of one lookup, with a spatial index: each piece of the route asks for its nearest.
+CREATE_WAYS = (
+    text("DROP TABLE IF EXISTS surface_ways"),
+    text("CREATE TEMPORARY TABLE surface_ways (way_index integer, line geometry) ON COMMIT DROP"),
+)
+INSERT_WAYS = text("""
+    INSERT INTO surface_ways
+    SELECT (way ->> 'index')::int, ST_SetSRID(ST_GeomFromGeoJSON(way ->> 'line'), 4326)
     FROM jsonb_array_elements(CAST(:ways AS jsonb)) AS way
+""")
+INDEX_WAYS = (
+    text("CREATE INDEX ON surface_ways USING gist (line)"),
+    text("ANALYZE surface_ways"),
+)
+# Per piece: the nearest ways by the index (flat degrees), then the nearest of those in metres.
+NEAREST_WAYS = text("""
+WITH route AS MATERIALIZED (
+    SELECT ST_Force2D(route) AS line FROM plan_days WHERE id = :day_id
 ),
 pieces AS (
     SELECT piece,
-           ST_LineInterpolatePoint(ST_Force2D(route), (piece + 0.5) / CAST(:pieces AS float8))
-               AS point
-    FROM plan_days, generate_series(0, :pieces - 1) AS piece
-    WHERE plan_days.id = :day_id
+           ST_LineInterpolatePoint(line, (piece + 0.5) / CAST(:pieces AS float8)) AS point
+    FROM route, generate_series(0, :pieces - 1) AS piece
 )
 SELECT nearest.way_index
 FROM pieces
 LEFT JOIN LATERAL (
-    SELECT ways.way_index,
-           ST_Distance(ways.line::geography, pieces.point::geography) AS distance_m
-    FROM ways
-    WHERE ST_DWithin(ways.line, pieces.point, :search_deg)
-    ORDER BY distance_m
+    SELECT candidate.way_index, candidate.distance_m
+    FROM (
+        SELECT way_index, ST_Distance(line::geography, pieces.point::geography) AS distance_m
+        FROM surface_ways
+        ORDER BY line <-> pieces.point
+        LIMIT :candidates
+    ) AS candidate
+    ORDER BY candidate.distance_m
     LIMIT 1
 ) AS nearest ON nearest.distance_m <= :max_m
 ORDER BY pieces.piece
@@ -63,13 +78,18 @@ def pending_day_ids(session: Session, limit: int) -> list[int]:
     return list(session.scalars(query.limit(limit)))
 
 
-def route_for_lookup(session: Session, day_id: int, tolerance_deg: float) -> RouteForLookup | None:
-    """The day's route simplified to tolerance_deg, or None if the day is gone."""
-    flat = func.ST_Simplify(func.ST_Force2D(PlanDay.route), tolerance_deg)
-    query = select(
-        func.ST_AsGeoJSON(flat), horizontal_length_m(PlanDay.route), route_hash(PlanDay.route)
-    ).where(PlanDay.id == day_id)
-    row = session.execute(query).one_or_none()
+def route_for_lookup(
+    session: Session, day_id: int, tolerance_deg: float, private_end_m: float
+) -> RouteForLookup | None:
+    """The day's route without its first and last private_end_m, simplified; None if gone."""
+    length_m = horizontal_length_m(PlanDay.route)
+    end_share = func.coalesce(
+        func.least(private_end_m / func.nullif(length_m, 0), MAX_PRIVATE_SHARE), 0
+    )
+    middle = func.ST_LineSubstring(func.ST_Force2D(PlanDay.route), end_share, 1 - end_share)
+    flat = func.ST_Simplify(middle, tolerance_deg)
+    query = select(func.ST_AsGeoJSON(flat), length_m, route_hash(PlanDay.route))
+    row = session.execute(query.where(PlanDay.id == day_id)).one_or_none()
     if row is None:
         return None
     coordinates = [(lon, lat) for lon, lat in json.loads(row[0])["coordinates"]]
@@ -78,10 +98,10 @@ def route_for_lookup(session: Session, day_id: int, tolerance_deg: float) -> Rou
 
 @dataclass(frozen=True)
 class MatchLimits:
-    """How far a way may lie from the middle of a piece: in metres, and a quick first cut."""
+    """How far a way may lie from the middle of a piece, and how many near ways are measured."""
 
     max_m: float
-    search_deg: float
+    candidates: int
 
 
 def nearest_ways(
@@ -96,8 +116,13 @@ def nearest_ways(
         {"index": index, "line": json.dumps({"type": "LineString", "coordinates": line})}
         for index, line in enumerate(lines)
     ]
-    values = {"ways": json.dumps(ways), "pieces": pieces, "day_id": day_id}
-    values |= {"max_m": limits.max_m, "search_deg": limits.search_deg}
+    for statement in CREATE_WAYS:
+        session.execute(statement)
+    session.execute(INSERT_WAYS, {"ways": json.dumps(ways)})
+    for statement in INDEX_WAYS:
+        session.execute(statement)
+    values = {"pieces": pieces, "day_id": day_id}
+    values |= {"max_m": limits.max_m, "candidates": limits.candidates}
     return list(session.scalars(NEAREST_WAYS, values))
 
 

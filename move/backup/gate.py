@@ -35,6 +35,11 @@ class MaintenanceGate:
             self._running_jobs -= 1
             self._condition.notify_all()
 
+    def maintenance_waiting(self) -> bool:
+        """Whether maintenance waits for the running jobs: a long job stops at a good moment."""
+        with self._condition:
+            return self._in_maintenance
+
     @contextmanager
     def maintenance(self, timeout_s: float | None = None) -> Iterator[None]:
         """Close the gate, wait for running jobs to finish, and reopen it afterwards.

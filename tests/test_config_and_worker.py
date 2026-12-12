@@ -8,6 +8,7 @@ from pydantic import ValidationError
 from sqlalchemy import Engine, select
 from sqlalchemy.orm import sessionmaker
 
+from move.backup.gate import MaintenanceGate
 from move.config import MAX_USERNAME_LENGTH, Settings
 from move.db.models import Account, SyncRun
 from move.db.queries.accounts import create_account
@@ -23,6 +24,7 @@ from move.worker import (
     build_scheduler,
     main,
     parse_arguments,
+    surface_job_for,
 )
 from tests.sync_helpers import TEST_ENCRYPTION_KEY, WORKOUTS_URL, mock_fit_downloads, workout_list
 
@@ -71,11 +73,22 @@ def test_scheduler_looks_up_surfaces_every_two_minutes() -> None:
 
 
 @respx.mock
-def test_surface_lookup_can_be_turned_off(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("MOVE_SURFACE_LOOKUP", "false")
-    monkeypatch.setattr("move.osm.surface_lookup.get_settings", lambda: Settings(_env_file=None))
+def test_surface_lookup_is_off_unless_asked_for(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("MOVE_SURFACE_LOOKUP", raising=False)
+    settings = Settings(_env_file=None)
+    monkeypatch.setattr("move.osm.surface_lookup.get_settings", lambda: settings)
     surface_job()  # respx refuses every request, and no database is needed
-    assert Settings(_env_file=None).overpass_url.startswith("https://")
+    assert not settings.surface_lookup and settings.overpass_url.startswith("https://")
+
+
+def test_the_surface_job_stops_when_a_restore_waits(monkeypatch: pytest.MonkeyPatch) -> None:
+    gate, asked = MaintenanceGate(), []
+    monkeypatch.setattr("move.worker.surface_job", lambda stop: asked.append(stop()))
+    job = surface_job_for(gate)
+    job()
+    gate._in_maintenance = True  # as maintenance() does while it waits for running jobs
+    job()
+    assert asked == [False, True]
 
 
 def test_backup_settings_default_to_the_container_folder_and_no_auto_restore() -> None:
