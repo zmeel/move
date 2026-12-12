@@ -13,9 +13,11 @@ from move.db.models import Account, SyncRun
 from move.db.queries.accounts import create_account
 from move.db.queries.sync_runs import start_run
 from move.importer import runner
+from move.osm.surface_lookup import surface_job
 from move.worker import (
     BACKUP_JOB_ID,
     METRICS_JOB_ID,
+    SURFACE_JOB_ID,
     SYNC_JOB_ID,
     SkippedCheckFilter,
     build_scheduler,
@@ -60,6 +62,20 @@ def test_scheduler_checks_for_back_ups_and_restores_every_fifteen_seconds() -> N
     job = build_scheduler().get_job(BACKUP_JOB_ID)
     assert job.trigger.interval.total_seconds() == 15
     assert job.max_instances == 1
+
+
+def test_scheduler_looks_up_surfaces_every_two_minutes() -> None:
+    job = build_scheduler().get_job(SURFACE_JOB_ID)
+    assert job.trigger.interval.total_seconds() == 120
+    assert job.max_instances == 1
+
+
+@respx.mock
+def test_surface_lookup_can_be_turned_off(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MOVE_SURFACE_LOOKUP", "false")
+    monkeypatch.setattr("move.osm.surface_lookup.get_settings", lambda: Settings(_env_file=None))
+    surface_job()  # respx refuses every request, and no database is needed
+    assert Settings(_env_file=None).overpass_url.startswith("https://")
 
 
 def test_backup_settings_default_to_the_container_folder_and_no_auto_restore() -> None:

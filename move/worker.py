@@ -5,7 +5,8 @@ Every minute the worker checks which accounts are due: those the web app queued
 screen (default MOVE_SYNC_INTERVAL_MINUTES). A second job calculates the derived values
 (TRIMP, zones, guideline minutes) of workouts that miss them. A third job makes the nightly
 database back-up at 03:30 local time and restores a back-up chosen on the settings screen;
-sync and metrics pause while a back-up is restored.
+sync and metrics pause while a back-up is restored. A fourth job looks up the surface of plan
+routes in OpenStreetMap (MOVE_SURFACE_LOOKUP), every two minutes.
 
 Usage:
     python -m move.worker                    keep running and check every minute
@@ -26,13 +27,16 @@ from move.backup.jobs import BackupJob, recover_interrupted_restore
 from move.config import get_settings
 from move.importer.runner import sync_all_now, sync_due_accounts
 from move.metrics.compute import compute_metrics_job
+from move.osm.surface_lookup import surface_job
 
 LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
 SYNC_JOB_ID = "sync"
 METRICS_JOB_ID = "metrics"
 BACKUP_JOB_ID = "backup"
+SURFACE_JOB_ID = "surface"
 CHECK_INTERVAL_S = 60
 BACKUP_CHECK_INTERVAL_S = 15
+SURFACE_CHECK_INTERVAL_S = 120  # a busy Overpass server gets some rest between tries
 
 logger = logging.getLogger("move.worker")
 
@@ -58,12 +62,13 @@ def add_interval_job(scheduler: BlockingScheduler, job, job_id: str, interval_s:
 
 
 def build_scheduler(check_interval_s: int = CHECK_INTERVAL_S) -> BlockingScheduler:
-    """Create a scheduler with the sync check, the metrics job and the back-up job."""
+    """Create a scheduler with the sync check, the metrics, back-up and surface jobs."""
     scheduler = BlockingScheduler(timezone="UTC")
     gate = MaintenanceGate()
     for job, job_id in ((sync_due_accounts, SYNC_JOB_ID), (compute_metrics_job, METRICS_JOB_ID)):
         add_interval_job(scheduler, gate.guarded(job), job_id, check_interval_s)
     add_interval_job(scheduler, BackupJob(gate), BACKUP_JOB_ID, BACKUP_CHECK_INTERVAL_S)
+    add_interval_job(scheduler, gate.guarded(surface_job), SURFACE_JOB_ID, SURFACE_CHECK_INTERVAL_S)
     return scheduler
 
 

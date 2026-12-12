@@ -9,6 +9,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 DEFAULT_DATABASE_URL = "postgresql+psycopg://move:move@db:5432/move"
 DEFAULT_SYNC_INTERVAL_MINUTES = 360
 DEFAULT_REQUESTS_PER_SECOND = 1.0
+DEFAULT_OVERPASS_URL = "https://overpass-api.de/api/interpreter"
 # users.username, plans.notes_updated_by and plan_waypoints.created_by are String(50)
 MAX_USERNAME_LENGTH = 50
 
@@ -31,6 +32,8 @@ class Settings(BaseSettings):
     auto_restore: bool = False
     sync_interval_minutes: int = DEFAULT_SYNC_INTERVAL_MINUTES
     api_requests_per_second: float = DEFAULT_REQUESTS_PER_SECOND
+    surface_lookup: bool = True  # look up the surface of plan routes in OpenStreetMap
+    overpass_url: str = DEFAULT_OVERPASS_URL
     display_timezone: str = "Europe/Amsterdam"
     log_level: str = "INFO"
 
