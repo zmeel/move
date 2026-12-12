@@ -13,7 +13,7 @@ from move.config import get_settings
 from move.db.models import PlanDay
 from move.db.queries.plan_days import day_rows
 from move.planning.day_edits import split_day
-from tests.test_brouter import geojson
+from tests.test_brouter import geojson, message
 from tests.test_surface_lookup import surfaces_of, two_day_plan, with_known_surface
 from tests.test_web_plans import post
 from tests.user_helpers import admin_client
@@ -24,6 +24,9 @@ BROUTER_URL = "https://brouter.test/brouter"
 # changed into a detour north through 50.003, 4.01.
 STRETCH = {"start": "50.0,4.005", "end": "50.0,4.015", "via": "50.003,4.01"}
 DETOUR = [[4.005, 50.0, 15.0], [4.01, 50.003, 40.0], [4.015, 50.0, 16.0]]
+# The roads of the detour: a gravel track up to its top, a dirt path down.
+DETOUR_ROADS = [message(4.01, 50.003, 400, "highway=track surface=gravel"),
+                message(4.015, 50.0, 400, "highway=path surface=dirt")]  # fmt: skip
 
 
 @pytest.fixture(autouse=True)
@@ -163,3 +166,18 @@ def test_the_map_of_a_changed_day_shows_its_previous_route(session: Session) -> 
     other_plan = two_day_plan(session)
     other_url = f"/api/plans/{other_plan.id}/map"
     assert client.get(other_url, params={"day": day_id}).json()["previous_route"] is None
+
+
+def test_the_roads_of_the_new_stretch_give_its_surface(session: Session, brouter) -> None:
+    brouter.mock(return_value=httpx.Response(200, json=geojson(DETOUR, messages=DETOUR_ROADS)))
+    plan_id, day_id = first_day(session)
+    client = admin_client(session)
+    preview = client.get(f"/api/plans/{plan_id}/days/{day_id}/reroute", params=STRETCH).json()
+    assert preview["old_surface"] == [["Asfalt / verhard", 50], ["Gravel", 50]]
+    assert preview["new_surface"] == [["Gravel", 50], ["Onverhard", 50]]
+    post(client, f"/plans/{plan_id}/days/{day_id}/route", STRETCH)
+    day = session.get(PlanDay, day_id)
+    session.refresh(day)
+    surfaces = [row[2] for row in surfaces_of(session, day_id)]
+    assert surfaces == ["gravel", "gravel", "unpaved", "paved"]
+    assert day.surface_status == "done"  # nothing left to look up

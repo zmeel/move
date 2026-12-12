@@ -3,7 +3,7 @@
 // from that place to the start, or from the end to that place; the new part shows dashed, with
 // how much longer the day gets. "Opslaan" stores it (undo is in the sidebar), "Annuleren" puts
 // the point back. Uses planView and symbolIcon from plan_map.js, rerouteView, clearReroute,
-// choicePopup, showPopupAt, fetchPreview, placeText and REROUTE_PREVIEW_STYLE from
+// choicePopup, showPopupAt, fetchPreview, placeText, sharesText and REROUTE_PREVIEW_STYLE from
 // plan_reroute.js, rememberMapView from plan_map_view.js, postForm from plan_actions.js, kmText
 // and METRES_PER_KM from plan_profile.js and textElement from common.js.
 "use strict";
@@ -41,6 +41,9 @@ function extensionLines(data) {
   const lines = [`De dag wordt ${kmText(data.added_m / METRES_PER_KM)} langer`];
   if (data.added_ascent_m !== null) {
     lines.push(`Klimmen erbij: ${Math.round(data.added_ascent_m)} m`);
+  }
+  if (data.surface.length > 0) {
+    lines.push(`Ondergrond: ${sharesText(data.surface)}`);
   }
   return lines;
 }

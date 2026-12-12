@@ -17,9 +17,14 @@ const KM_SHOWN_FACTOR = 10; // kmText shows one decimal
 const REROUTE_FAILED = "De nieuwe route kon niet laden.";
 // The map pans a popup clear of the buttons on the left, the hint bar at the top and the
 // switches on the right.
+const POPUP_SIDE_MARGIN_PX = 56;
 const REROUTE_POPUP_OPTIONS = {
-  closeButton: false, autoPanPaddingTopLeft: [56, 80], autoPanPaddingBottomRight: [56, 10],
+  closeButton: false,
+  autoPanPaddingTopLeft: [POPUP_SIDE_MARGIN_PX, 80],
+  autoPanPaddingBottomRight: [POPUP_SIDE_MARGIN_PX, 10],
 };
+const REROUTE_POPUP_MAX_WIDTH_PX = 300; // Leaflet's own maximum
+const POPUP_PADDING_PX = 40; // the popup's padding and border, outside its content
 const rerouteView = { on: false, checkbox: null, ends: [], via: null, preview: null, asked: 0 };
 
 function placeText(latlng) {
@@ -47,12 +52,30 @@ function signedKm(metres) {
   return `${km < 0 ? "−" : "+"}${kmText(Math.abs(km))}`;
 }
 
+function sharesText(shares) {
+  // [["Gravel", 60], ["Onverhard", 40]] as "Gravel 60 % · Onverhard 40 %"; a line only
+  // breaks between surfaces (non-breaking spaces within one).
+  return shares.map(([label, percent]) => `${label}\u00a0${percent}\u00a0%`).join(" · ");
+}
+
+function surfaceLines(data) {
+  // The roads of the new stretch come from BRouter; the old stretch has them if looked up.
+  const lines = [];
+  if (data.old_surface.length > 0) {
+    lines.push(`Ondergrond nu: ${sharesText(data.old_surface)}`);
+  }
+  if (data.new_surface.length > 0) {
+    lines.push(`Ondergrond straks: ${sharesText(data.new_surface)}`);
+  }
+  return lines;
+}
+
 function comparison(data) {
   const lines = [`Dit stuk: ${kmText(data.old_m / METRES_PER_KM)} → ${kmText(data.new_m / METRES_PER_KM)} (${signedKm(data.new_m - data.old_m)})`];
   if (data.old_ascent_m !== null && data.new_ascent_m !== null) {
     lines.push(`Klimmen: ${Math.round(data.old_ascent_m)} m → ${Math.round(data.new_ascent_m)} m`);
   }
-  return lines;
+  return [...lines, ...surfaceLines(data)];
 }
 
 function choicePopup(title, lines, onSave, onCancel) {
@@ -81,7 +104,10 @@ async function fetchPreview(url) {
 }
 
 function showPopupAt(marker, content) {
-  marker.unbindPopup().bindPopup(content, REROUTE_POPUP_OPTIONS).openPopup();
+  // On a narrow map the popup fits between the buttons on the left and the switches.
+  const room = planView.map.getSize().x - 2 * POPUP_SIDE_MARGIN_PX - POPUP_PADDING_PX;
+  const maxWidth = Math.min(REROUTE_POPUP_MAX_WIDTH_PX, room);
+  marker.unbindPopup().bindPopup(content, { ...REROUTE_POPUP_OPTIONS, maxWidth }).openPopup();
 }
 
 function showPreview(data) {

@@ -16,7 +16,13 @@ from move.db.queries.plan_day_edits import locate_on_route, lock_day
 from move.db.queries.plan_surface_edits import flat_lengths
 from move.db.queries.plan_surfaces import PENDING
 from move.planning.day_edits import MAX_CLICK_DISTANCE_M, DayEditError, update_climbing
-from move.planning.reroute_surface import Section, mirrored_stretches, rerouted_stretches
+from move.planning.reroute_surface import (
+    Section,
+    mirrored_stretches,
+    rerouted_stretches,
+    section_shares,
+)
+from move.planning.route_surface import part_shares, part_stretches
 from move.routing.brouter import BrouterError, BrouterRoute
 
 MIN_SECTION_M = 50.0
@@ -50,6 +56,8 @@ class RerouteSummary:
     new_m: float
     old_ascent_m: float | None
     new_ascent_m: float | None
+    old_surface: list[tuple[str, int]]  # (label, percent); empty if not known
+    new_surface: list[tuple[str, int]]
 
 
 def located(session: Session, day: PlanDay, place: LatLon) -> float:
@@ -98,19 +106,26 @@ def summarize(session: Session, day: PlanDay, reroute: Reroute) -> RerouteSummar
         new_m=queries.line_length_m(session, coordinates),
         old_ascent_m=ascent_m(old_elevations, day.has_elevation),
         new_ascent_m=ascent_m([point[2] for point in coordinates], day.has_elevation),
+        old_surface=section_shares(queries.day_stretches(session, day.id), section),
+        new_surface=part_shares(reroute.route.way_parts),
     )
 
 
-def follow_surface(session: Session, day: PlanDay, replaced: Section, old_length: float) -> None:
-    """Move the surface around the new stretch along; the day is looked up again."""
+def follow_surface(
+    session: Session, day: PlanDay, replaced: Section, old_length: float, route: BrouterRoute
+) -> None:
+    """Move the surface around the new stretch along; the stretch gets the surface of BRouter's
+    roads. Only without those (or without a surface yet) is the day looked up again."""
     stretches = queries.day_stretches(session, day.id)
+    part_surface = part_stretches(route.coordinates, route.way_parts)
     if stretches:  # a day never looked up gets no stretches yet: they must cover it all
         new_length = flat_lengths(session, day.id)[day.id] or 1.0
         start = replaced.start * old_length / new_length
         new_part = Section(start, 1.0 - (1.0 - replaced.end) * old_length / new_length)
-        moved = rerouted_stretches(stretches, replaced, new_part)
+        moved = rerouted_stretches(stretches, replaced, new_part, part_surface)
         queries.replace_stretches(session, day.id, moved)
-    day.surface_status, day.surface_attempts = PENDING, 0
+    if not (stretches and part_surface):
+        day.surface_status, day.surface_attempts = PENDING, 0
 
 
 def apply_reroute(session: Session, day: PlanDay, reroute: Reroute) -> None:
@@ -124,7 +139,7 @@ def apply_reroute(session: Session, day: PlanDay, reroute: Reroute) -> None:
     )
     day.previous_route, day.route = day.route, new_route
     update_climbing(session, day)
-    follow_surface(session, day, section, old_length)
+    follow_surface(session, day, section, old_length, reroute.route)
 
 
 def mirror_surface(session: Session, day_id: int) -> None:

@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from move.config import get_settings
 from move.db.models import PlanDay
 from move.db.queries.plan_days import day_rows
-from tests.test_brouter import geojson
+from tests.test_brouter import geojson, message
 from tests.test_reroute import BROUTER_URL, first_day, route_ends
 from tests.test_surface_lookup import surfaces_of
 from tests.test_web_plans import post
@@ -87,3 +87,17 @@ def test_a_place_too_close_or_a_wrong_side_is_refused(session: Session, brouter)
     assert [close.status_code, wrong.status_code] == [400, 400]
     assert "50 m" in close.json()["error"] and brouter.call_count == 1
     assert session.get(PlanDay, day_id).previous_route is None
+
+
+def test_a_longer_end_on_known_roads_keeps_the_day_looked_up(session: Session, brouter) -> None:
+    roads = [message(4.03, 50.0, 750, "highway=tertiary surface=asphalt")]
+    brouter.mock(return_value=httpx.Response(200, json=geojson(TO_THE_EAST, messages=roads)))
+    plan_id, day_id = first_day(session)
+    client = admin_client(session)
+    url = f"/api/plans/{plan_id}/days/{day_id}/extend"
+    preview = client.get(url, params={"side": "end", "place": "50.0,4.03"}).json()
+    assert preview["surface"] == [["Asfalt / verhard", 100]]
+    post(client, f"/plans/{plan_id}/days/{day_id}/route/extend",
+         {"side": "end", "place": "50.0,4.03"})  # fmt: skip
+    assert [row[2] for row in surfaces_of(session, day_id)] == ["gravel", "paved", "paved"]
+    assert session.get(PlanDay, day_id).surface_status == "done"

@@ -16,11 +16,24 @@ from move.routing.brouter import (
 URL = "https://brouter.test/brouter"
 
 
-def geojson(coordinates: list[list[float]], length_m: int = 900) -> dict:
+MESSAGE_HEADER = ["Longitude", "Latitude", "Elevation", "Distance", "CostPerKm", "WayTags"]
+
+
+def message(lon: float, lat: float, length_m: int, tags: str) -> list[str]:
+    """One row of BRouter's messages: a block of road ending at (lon, lat)."""
+    return [str(round(lon * 1e6)), str(round(lat * 1e6)), "0", str(length_m), "1000", tags]
+
+
+def geojson(
+    coordinates: list[list[float]], length_m: int = 900, messages: list | None = None
+) -> dict:
     """A BRouter answer with format=geojson, cut down to what Move reads."""
+    properties = {"track-length": str(length_m), "filtered ascend": "12"}
+    if messages is not None:
+        properties["messages"] = [MESSAGE_HEADER, *messages]
     feature = {
         "type": "Feature",
-        "properties": {"track-length": str(length_m), "filtered ascend": "12"},
+        "properties": properties,
         "geometry": {"type": "LineString", "coordinates": coordinates},
     }
     return {"type": "FeatureCollection", "features": [feature]}
@@ -57,3 +70,17 @@ def test_refusals_are_told_in_dutch() -> None:
             route.mock(side_effect=[answer])
             with pytest.raises(BrouterError, match=words):
                 fetch_route(http, URL, "trekking", [(4.0, 50.0), (4.01, 50.0)])
+
+
+def test_the_roads_come_with_their_tags_and_lengths() -> None:
+    rows = [message(4.01, 50.0, 716, "highway=track surface=gravel reversedirection=yes")]
+    route = parse_route(geojson([[4.0, 50.0], [4.01, 50.0]], 716, rows))
+    part = route.way_parts[0]
+    assert (part.end_lon_e6, part.end_lat_e6, part.length_m) == (4010000, 50000000, 716.0)
+    assert part.tags == {"highway": "track", "surface": "gravel", "reversedirection": "yes"}
+
+
+def test_a_route_without_readable_roads_is_still_a_route() -> None:
+    no_rows = parse_route(geojson([[4.0, 50.0], [4.01, 50.0]]))
+    broken = parse_route(geojson([[4.0, 50.0], [4.01, 50.0]], messages=[["4010000", "x"]]))
+    assert no_rows.way_parts == [] and broken.way_parts == []

@@ -1,6 +1,7 @@
 """Make a plan day longer at its start or end: BRouter finds the roads from the old start or end
 to the place it was dragged to (Route wijzigen on the page of a day). Distance, climbing and
-surface follow as for a changed stretch, and the route from before is kept, to undo it.
+surface (of BRouter's roads) follow as for a changed stretch, and the route from before is
+kept, to undo it.
 """
 
 from dataclasses import dataclass
@@ -13,6 +14,7 @@ from move.db.queries.plan_surface_edits import flat_lengths
 from move.planning.day_edits import DayEditError, update_climbing
 from move.planning.reroute import MIN_SECTION_M, FetchRoute, LatLon, ascent_m, follow_surface
 from move.planning.reroute_surface import Section
+from move.planning.route_surface import part_shares
 from move.routing.brouter import BrouterError, BrouterRoute
 
 START, END = "start", "end"
@@ -34,6 +36,7 @@ class ExtensionSummary:
 
     added_m: float
     added_ascent_m: float | None
+    surface: list[tuple[str, int]]  # (label, percent) of the new part; empty if not known
 
 
 def plan_extension(
@@ -58,6 +61,7 @@ def summarize_extension(session: Session, day: PlanDay, extension: Extension) ->
     return ExtensionSummary(
         added_m=queries.line_length_m(session, coordinates),
         added_ascent_m=ascent_m([point[2] for point in coordinates], day.has_elevation),
+        surface=part_shares(extension.route.way_parts),
     )
 
 
@@ -73,4 +77,4 @@ def apply_extension(session: Session, day: PlanDay, extension: Extension) -> Non
     day.previous_route, day.route = day.route, new_route
     update_climbing(session, day)
     edge = SIDE_FRACTION[extension.side]  # an empty stretch there grew into the new part
-    follow_surface(session, day, Section(edge, edge), old_length)
+    follow_surface(session, day, Section(edge, edge), old_length, extension.route)

@@ -5,11 +5,12 @@ the places it should pass are sent, when they ask. Tests never call the server (
 BRouter answers a request it cannot route with an error status and a line of text.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import httpx
 
 from move import __version__
+from move.routing.brouter_ways import WayPart, parse_way_parts
 
 USER_AGENT = f"Move/{__version__} (personal trip planner)"
 HTTP_TIMEOUT_S = 30.0
@@ -25,10 +26,12 @@ class BrouterError(Exception):
 
 @dataclass(frozen=True)
 class BrouterRoute:
-    """The route: (lon, lat, elevation in m; 0 where BRouter has none) and its length."""
+    """The route: (lon, lat, elevation in m; 0 where BRouter has none), its length and its
+    blocks of road with their tags (empty if BRouter sent none)."""
 
     coordinates: list[tuple[float, float, float]]
     length_m: float
+    way_parts: list[WayPart] = field(default_factory=list)
 
 
 def brouter_client() -> httpx.Client:
@@ -62,7 +65,7 @@ def parse_route(payload: object) -> BrouterRoute:
         raise BrouterError(UNREADABLE) from error
     if len(points) < 2:
         raise BrouterError(UNREADABLE)
-    return BrouterRoute(points, length_m)
+    return BrouterRoute(points, length_m, parse_way_parts(feature["properties"]))
 
 
 def fetch_route(
