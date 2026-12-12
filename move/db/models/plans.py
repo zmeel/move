@@ -12,6 +12,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import expression, func
 
 from move.db.base import Base, allowed_values
+from move.db.models.plan_surfaces import SURFACE_STATUSES
 
 WAYPOINT_CATEGORIES = (
     "camping",
@@ -70,12 +71,15 @@ class PlanDay(SharedNotes, Base):
 
     The route keeps the elevation of every point as Z; `has_elevation` tells whether those
     are real elevations (False: the GPX had none, or the day predates migration 0010).
+    `surface_status` says whether the surface of the route is known (plan_surfaces.py);
+    `surface_attempts` counts failed look-ups since the last success.
     """
 
     __tablename__ = "plan_days"
     # Deferred: moving days shifts positions one row at a time within one statement.
     __table_args__ = (
         UniqueConstraint("plan_id", "position", deferrable=True, initially="DEFERRED"),
+        allowed_values("surface_status", SURFACE_STATUSES),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -87,6 +91,8 @@ class PlanDay(SharedNotes, Base):
     has_elevation: Mapped[bool] = mapped_column(server_default=expression.false())
     ascent_m: Mapped[float | None]
     descent_m: Mapped[float | None]
+    surface_status: Mapped[str] = mapped_column(String(10), server_default="pending")
+    surface_attempts: Mapped[int] = mapped_column(server_default="0")
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
