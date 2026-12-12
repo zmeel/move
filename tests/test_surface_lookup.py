@@ -15,13 +15,15 @@ from move.db.queries.plan_days import day_rows
 from move.db.queries.plan_surfaces import store_stretches
 from move.db.queries.plans import create_plan
 from move.osm.overpass import OverpassServer, overpass_client
+from move.osm.road_fetch import BUSY_RETRY_WAIT_S
 from move.osm.surface_lookup import RunResult, look_up_pending_surfaces
 from move.planning.day_edits import join_with_next, split_day
 from move.planning.import_gpx import import_files
 from tests.gpx_helpers import TWO_DAYS
+from tests.test_overpass_slots import FREE, STATUS_URL
+from tests.test_overpass_slots import URL as OVERPASS_URL
 
 pytestmark = pytest.mark.integration
-OVERPASS_URL = "https://overpass.test/api/interpreter"
 # Day 1 runs east along latitude 50 from 4.00 to 4.02: gravel to 4.01, then asphalt. A road
 # crosses at 4.005 (the middle of one piece); it must not break the gravel stretch.
 WAYS = [
@@ -59,7 +61,8 @@ def shared(session: Session):
 
 
 def look_up(session: Session, pauses: list[float], stop: bool = False) -> RunResult:
-    """One run of the lookup against the mocked server, in the test's session."""
+    """One run of the lookup against the mocked server (slots free), in the test's session."""
+    respx.get(STATUS_URL).mock(return_value=httpx.Response(200, text=FREE))
     with overpass_client() as http:
         server = OverpassServer(http, OVERPASS_URL, pauses.append)
         return look_up_pending_surfaces(shared(session), server, lambda: stop)
@@ -75,12 +78,12 @@ def surfaces_of(session: Session, day_id: int) -> list[tuple]:
 @respx.mock
 def test_the_route_gets_the_surface_of_the_roads_it_follows(session: Session) -> None:
     plan = two_day_plan(session)
-    respx.post(OVERPASS_URL).mock(return_value=httpx.Response(200, json=overpass_answer()))
+    roads = respx.post(OVERPASS_URL).mock(return_value=httpx.Response(200, json=overpass_answer()))
     pauses: list[float] = []
     run = look_up(session, pauses)
     first, second = day_rows(session, plan.id)
-    assert (run, len(pauses)) == (RunResult(2), 1)
-    first_query = parse_qs(respx.calls[0].request.content.decode())["data"][0]
+    assert (run, pauses) == (RunResult(2), [])  # the server had a slot free each time
+    first_query = parse_qs(roads.calls[0].request.content.decode())["data"][0]
     assert "50.000000,4.000000" not in first_query  # the first 200 m may lie at home
     assert surfaces_of(session, first.id) == [
         (0.0, 0.5, "gravel", "gravel"),
@@ -100,7 +103,7 @@ def test_a_busy_server_ends_the_run_without_counting_it_against_the_day(
     run = look_up(session, pauses)
     first = session.get(PlanDay, day_rows(session, plan.id)[0].id)
     session.refresh(first)
-    assert (run.tried, run.busy.busy, pauses) == (1, True, [])
+    assert (run.tried, run.busy.busy, pauses) == (1, True, [BUSY_RETRY_WAIT_S] * 2)
     assert (first.surface_status, first.surface_attempts) == ("pending", 0)
 
 

@@ -3,8 +3,9 @@
 Per day: ask Overpass for the roads within reach of the simplified route (without its first
 and last PRIVATE_END_M, which may lie at home), classify each road, match the route in pieces
 of about 25 m to the nearest road, smooth crossings and store the stretches. A failed day is
-tried at most MAX_ATTEMPTS times. A busy server ends the run without counting it against the
-day; the job then leaves the server alone for a while (backoff.py).
+tried at most MAX_ATTEMPTS times. A part the server is busy for is tried again a few times
+(road_fetch.py); if it stays busy, the run ends without counting it against the day, and the
+job leaves the server alone for a while (backoff.py).
 """
 
 import logging
@@ -20,7 +21,8 @@ from move.config import get_settings
 from move.db.queries import plan_surfaces as queries
 from move.db.session import get_session_factory
 from move.osm.backoff import BusyBackoff
-from move.osm.overpass import OsmWay, OverpassError, OverpassServer, fetch_ways, overpass_client
+from move.osm.overpass import OsmWay, OverpassError, OverpassServer, overpass_client
+from move.osm.road_fetch import fetch_ways
 from move.planning.surfaces import (
     UNKNOWN,
     SurfaceStretch,
