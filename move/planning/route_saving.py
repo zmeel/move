@@ -30,10 +30,11 @@ def joined_labels(labels: list[str]) -> str:
 
 
 def apply_route(session: Session, day: PlanDay, working: WorkingRoute) -> None:
-    """The day gets this route, its climbing and its surface (looked up again if not known)."""
+    """The day gets this route, its climbing, legs and surface (looked up again if not known)."""
     day.route = working.route
     update_climbing(session, day)
     versions.replace_stretches(session, day.id, working.surfaces or [])
+    versions.replace_legs(session, day.id, working.legs)
     day.surface_status = PENDING if working.surfaces is None else DONE
     day.surface_attempts = 0
 

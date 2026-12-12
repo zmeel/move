@@ -1,5 +1,5 @@
 """Make a route shorter in the route editor (Inkorten): everything before a place on it, or
-after it, goes. The surface of the part kept stays.
+after it, goes. The surface and legs of the part kept stay.
 """
 
 from dataclasses import dataclass
@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from move.db.queries import route_geometry as geometry
 from move.db.queries.route_geometry import Route
 from move.planning.day_edits import MAX_CLICK_DISTANCE_M, DayEditError
+from move.planning.legs import kept_legs
 from move.planning.reroute import MIN_SECTION_M, LatLon
 from move.planning.reroute_surface import Section, kept_stretches
 from move.planning.route_draft import WorkingRoute
@@ -55,4 +56,6 @@ def trimmed(session: Session, working: WorkingRoute, place: TrimPlace, side: str
         raise DayEditError("Er moet minstens 100 m route overblijven.")
     kept = kept_section(place, side)
     route = geometry.substring(session, working.route, kept.start, kept.end)
-    return WorkingRoute(route, kept_stretches(working.surfaces, kept))
+    return WorkingRoute(
+        route, kept_stretches(working.surfaces, kept), kept_legs(working.legs, kept)
+    )

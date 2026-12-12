@@ -22,7 +22,12 @@ from move.web.auth import flash, verify_csrf
 from move.web.dependencies import FormFields
 from move.web.plan_access import DayOfPlan, OnPlan
 from move.web.plan_page import km_text
-from move.web.plan_reroute_forms import brouter_fetch, parse_extension, parse_reroute
+from move.web.plan_reroute_forms import (
+    brouter_fetch,
+    parse_extension,
+    parse_reroute,
+    parse_side_place,
+)
 from move.web.route_editor_page import signed_km
 from move.web.routes.route_editor import to_editor
 from move.web.viewer import current_viewer
@@ -68,7 +73,7 @@ def extend_edit(session: Session, day: PlanDay, working: WorkingRoute, form: For
     if wanted is None:
         raise DayEditError("Sleep het begin of het eind van de route naar een nieuwe plek.")
     with brouter_fetch() as fetch:
-        extension = plan_extension(session, working.route, *wanted, fetch)
+        extension = plan_extension(session, working.route, wanted, fetch)
     added_m = summarize_extension(session, extension, day.has_elevation).added_m
     label = f"Verlengd bij {SIDE_NAMES[extension.side]}: {signed_km(added_m)}"
     return extended(session, working, day.has_elevation, extension), label
@@ -76,7 +81,7 @@ def extend_edit(session: Session, day: PlanDay, working: WorkingRoute, form: For
 
 def trim_edit(session: Session, day: PlanDay, working: WorkingRoute, form: FormFields) -> Change:
     """Inkorten: the start (or the end) up to the place goes."""
-    wanted = parse_extension(form)
+    wanted = parse_side_place(form)
     if wanted is None:
         raise DayEditError("Kies een plek op de route en welk deel eraf moet.")
     side, place = wanted

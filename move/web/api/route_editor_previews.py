@@ -11,7 +11,6 @@ from move.planning.reroute import plan_reroute, summarize
 from move.planning.route_draft import concept_of, working_route
 from move.planning.route_extend import plan_extension, summarize_extension
 from move.planning.route_trim import trim_place
-from move.routing.brouter import BrouterRoute
 from move.web.api.route_editor import EDITOR
 from move.web.dependencies import DatabaseSession
 from move.web.plan_access import DayOfPlan
@@ -28,10 +27,10 @@ def refused(message: str) -> JSONResponse:
     return JSONResponse({"error": message}, status_code=HTTP_BAD_REQUEST)
 
 
-def lat_lon_line(route: BrouterRoute) -> list[list[float]]:
-    """BRouter's line as [lat, lon] pairs, for Leaflet."""
+def lat_lon_line(coordinates: list[tuple[float, float, float]]) -> list[list[float]]:
+    """A new line as [lat, lon] pairs, for Leaflet."""
     return [[round(lat, COORDINATE_DECIMALS), round(lon, COORDINATE_DECIMALS)]
-            for lon, lat, _ in route.coordinates]  # fmt: skip
+            for lon, lat, _ in coordinates]  # fmt: skip
 
 
 @router.get(f"{EDITOR}/reroute")
@@ -47,7 +46,7 @@ def reroute_preview(request: Request, session: DatabaseSession, day: DayOfPlan) 
     except DayEditError as error:
         return refused(str(error))
     summary = summarize(session, working, day.has_elevation, reroute)
-    return JSONResponse({"coordinates": lat_lon_line(reroute.route), **vars(summary)})
+    return JSONResponse({"coordinates": lat_lon_line(reroute.coordinates), **vars(summary)})
 
 
 @router.get(f"{EDITOR}/extend")
@@ -59,11 +58,12 @@ def extension_preview(request: Request, session: DatabaseSession, day: DayOfPlan
     working = working_route(session, day, concept_of(session, day))
     try:
         with brouter_fetch() as fetch:
-            extension = plan_extension(session, working.route, *wanted, fetch)
+            extension = plan_extension(session, working.route, wanted, fetch)
     except DayEditError as error:
         return refused(str(error))
     summary = summarize_extension(session, extension, day.has_elevation)
-    return JSONResponse({"coordinates": lat_lon_line(extension.route), **vars(summary)})
+    coordinates = lat_lon_line(extension.piece.route.coordinates)
+    return JSONResponse({"coordinates": coordinates, **vars(summary)})
 
 
 @router.get(f"{EDITOR}/trim")

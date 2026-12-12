@@ -4,7 +4,8 @@ A 'saved' version is a route the day had (the latest is the route it has). While
 has a concept open, each change is a 'draft' version; an undone change becomes 'undone' until
 it is done again or a new change replaces it. The surface goes along as JSON: a list of
 [start_fraction, end_fraction, surface, osm_surface], or NULL when it is not known (it is
-looked up again once the route is saved).
+looked up again once the route is saved). So do the legs (plan_legs.py): a list of
+[start_fraction, end_fraction, kind, profile], or NULL for one fixed leg.
 """
 
 from datetime import datetime
@@ -35,4 +36,5 @@ class PlanRouteVersion(Base):
     label: Mapped[str] = mapped_column(String(MAX_LABEL_LENGTH))
     route: Mapped[object] = mapped_column(Geometry("LINESTRINGZ", srid=4326, spatial_index=False))
     surfaces: Mapped[list | None] = mapped_column(JSONB)
+    legs: Mapped[list | None] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())

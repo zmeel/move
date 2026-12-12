@@ -3,12 +3,12 @@ done again, kept apart until they are saved (or thrown away).
 
 The working route is the newest draft step, or the day's own route when there is none. The
 first change of a concept keeps the day's route as a saved version, so every route the day
-had can be put back. Saving makes the newest step the day's route, with its climbing and
-surface; the steps become one saved version. A surface that is not known (None) is looked up
+had can be put back. Saving makes the newest step the day's route, with its climbing, surface
+and legs; the steps become one saved version. A surface that is not known (None) is looked up
 again once the route is saved.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from sqlalchemy.orm import Session
 
@@ -18,6 +18,7 @@ from move.db.queries import route_versions as versions
 from move.db.queries.plan_day_edits import lock_day
 from move.db.queries.plan_surfaces import DONE
 from move.db.queries.route_geometry import Route, same_route
+from move.planning.legs import RouteLeg, imported_legs, legs_from_json, legs_json
 from move.planning.surfaces import SurfaceStretch
 
 MAX_SAVED_VERSIONS = 20
@@ -28,10 +29,12 @@ ELLIPSIS = "…"
 
 @dataclass(frozen=True)
 class WorkingRoute:
-    """A route with its surface (None: not known), as the editor shows it or a change makes it."""
+    """A route with its surface (None: not known) and its legs, as the editor shows it or a
+    change makes it."""
 
     route: Route
     surfaces: list[SurfaceStretch] | None
+    legs: list[RouteLeg] = field(default_factory=imported_legs)
 
 
 @dataclass(frozen=True)
@@ -73,21 +76,28 @@ def day_surface(session: Session, day: PlanDay) -> list[SurfaceStretch] | None:
 
 
 def version_route(version: PlanRouteVersion) -> WorkingRoute:
-    """The route and surface of a version."""
-    return WorkingRoute(version.route, surfaces_from_json(version.surfaces))
+    """The route, surface and legs of a version."""
+    surfaces = surfaces_from_json(version.surfaces)
+    return WorkingRoute(version.route, surfaces, legs_from_json(version.legs))
+
+
+def day_route(session: Session, day: PlanDay) -> WorkingRoute:
+    """The day's own route, surface and legs."""
+    return WorkingRoute(day.route, day_surface(session, day), versions.day_legs(session, day.id))
 
 
 def working_route(session: Session, day: PlanDay, concept: Concept) -> WorkingRoute:
     """The route being edited: the newest step of the concept, else the day's route."""
     if concept.drafts:
         return version_route(concept.drafts[-1])
-    return WorkingRoute(day.route, day_surface(session, day))
+    return day_route(session, day)
 
 
 def add_version(session: Session, day: PlanDay, kind: str, label: str, route: WorkingRoute):
     """Store a version of the day's route."""
     version = PlanRouteVersion(day_id=day.id, kind=kind, label=label[:MAX_LABEL_LENGTH])
     version.route, version.surfaces = route.route, surfaces_json(route.surfaces)
+    version.legs = legs_json(route.legs)
     session.add(version)
     session.flush()
 
@@ -96,8 +106,7 @@ def keep_day_route(session: Session, day: PlanDay, concept: Concept) -> None:
     """Keep the day's route as a saved version, unless the newest saved one is that route."""
     if concept.saved and same_route(session, concept.saved[-1].route, day.route):
         return
-    own = WorkingRoute(day.route, day_surface(session, day))
-    add_version(session, day, SAVED, BEFORE_EDITING, own)
+    add_version(session, day, SAVED, BEFORE_EDITING, day_route(session, day))
 
 
 def add_step(session: Session, day: PlanDay, change: WorkingRoute, label: str) -> None:

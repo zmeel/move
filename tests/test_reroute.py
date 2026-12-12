@@ -15,7 +15,14 @@ from move.db.queries.plan_days import day_rows
 from move.planning.reroute import RerouteRequest, plan_reroute, rerouted
 from move.planning.route_draft import WorkingRoute
 from move.planning.surfaces import SurfaceStretch
-from tests.editor_helpers import editor, ends, first_day, surface_classes, working
+from tests.editor_helpers import (
+    brouter_along,
+    editor,
+    ends,
+    first_day,
+    surface_classes,
+    working,
+)
 from tests.test_brouter import geojson, message
 from tests.test_surface_lookup import surfaces_of
 from tests.test_web_plans import post
@@ -37,7 +44,7 @@ def brouter(monkeypatch: pytest.MonkeyPatch) -> respx.Route:
     monkeypatch.setenv("MOVE_BROUTER_URL", BROUTER_URL)
     get_settings.cache_clear()
     with respx.mock:
-        yield respx.get(BROUTER_URL).mock(return_value=httpx.Response(200, json=geojson(DETOUR)))
+        yield respx.get(BROUTER_URL).mock(side_effect=brouter_along(DETOUR))
 
 
 def test_the_preview_shows_the_new_stretch_and_compares_it(session: Session, brouter) -> None:
@@ -47,9 +54,12 @@ def test_the_preview_shows_the_new_stretch_and_compares_it(session: Session, bro
     assert data.json()["old_m"] == pytest.approx(716, abs=2)  # 0.01 degree of longitude at 50 N
     assert data.json()["new_m"] > data.json()["old_m"]
     assert data.json()["new_ascent_m"] > data.json()["old_ascent_m"]
-    sent = parse_qs(urlparse(str(brouter.calls.last.request.url)).query)
-    assert sent["lonlats"] == ["4.005000,50.000000|4.010000,50.003000|4.015000,50.000000"]
-    assert sent["profile"] == ["trekking"]
+    sent = [parse_qs(urlparse(str(call.request.url)).query) for call in brouter.calls]
+    assert [query["lonlats"] for query in sent] == [  # a leg to the place, a leg on from it
+        ["4.005000,50.000000|4.010000,50.003000"],
+        ["4.010000,50.003000|4.015000,50.000000"],
+    ]
+    assert {query["profile"][0] for query in sent} == {"trekking"}
 
 
 def test_a_change_is_a_step_and_the_day_keeps_its_route(session: Session) -> None:
@@ -126,15 +136,16 @@ def test_a_loop_taken_out_is_joined_straight(session: Session) -> None:
     gravel = [SurfaceStretch(0.0, 1.0, "gravel", "gravel")]
     loop = WorkingRoute(loop_route(session), gravel)
     request = RerouteRequest((50.0, 4.01), (50.0, 4.0102), [])
-    reroute = plan_reroute(session, loop.route, request, fetch=lambda _points: pytest.fail())
+    reroute = plan_reroute(session, loop.route, request, fetch=lambda *_: pytest.fail())
     changed = rerouted(session, loop, False, reroute)
-    assert reroute.straight and reroute.route.length_m == pytest.approx(14, abs=1)
+    [piece] = reroute.pieces
+    assert piece.kind == "straight" and piece.route.length_m == pytest.approx(14, abs=1)
     assert ends(session, changed.route) == (4.0, 4.02)
     assert surface_classes(changed) == ["gravel", "unknown", "gravel"]
 
 
 def test_the_roads_of_the_new_stretch_give_its_surface(session: Session, brouter) -> None:
-    brouter.mock(return_value=httpx.Response(200, json=geojson(DETOUR, messages=DETOUR_ROADS)))
+    brouter.mock(side_effect=brouter_along(DETOUR, DETOUR_ROADS))
     plan_id, day_id = first_day(session)
     client = admin_client(session)
     url = f"/api{editor(plan_id, day_id, 'reroute')}"

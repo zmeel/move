@@ -21,6 +21,7 @@ from move.db.queries.plan_day_workouts import move_links
 from move.db.queries.plan_link_parts import split_links
 from move.db.queries.plan_surface_edits import flat_lengths, join_surfaces, split_surfaces
 from move.db.queries.route_versions import forget_versions
+from move.planning.leg_edits import join_legs, split_legs
 from move.planning.part_names import as_part, renumbered
 
 MIN_PART_M = 100.0
@@ -58,10 +59,17 @@ def split_fraction(session: Session, day: PlanDay, lat: float, lon: float) -> fl
     return position.fraction
 
 
+def split_along(session: Session, day: PlanDay, second: PlanDay, fraction: float) -> None:
+    """The links, surface and legs of a day split at the fraction, over both parts."""
+    split_links(session, day.id, second.id)
+    split_surfaces(session, day, second, fraction)
+    split_legs(session, day.id, second.id, fraction)
+
+
 def split_day(session: Session, day: PlanDay, lat: float, lon: float) -> PlanDay:
     """Cut the day in two at the clicked point; the second part becomes the next day.
 
-    Notes stay; links and surface follow the route; earlier versions of the route are forgotten."""
+    Notes stay; links, surface and legs follow the route; earlier versions are forgotten."""
     lock_day(session, day)
     fraction = split_fraction(session, day, lat, lon)
     first_route = route_part(session, day.id, 0.0, fraction)
@@ -74,8 +82,7 @@ def split_day(session: Session, day: PlanDay, lat: float, lon: float) -> PlanDay
     session.add(second)
     for part in (day, second):
         update_climbing(session, part)
-    split_links(session, day.id, second.id)
-    split_surfaces(session, day, second, fraction)
+    split_along(session, day, second, fraction)
     renumber_parts(session, day.plan_id)
     return second
 
@@ -99,6 +106,7 @@ def join_with_next(session: Session, day: PlanDay) -> None:
     day.route = joined_route(session, day.id, second.id)
     forget_versions(session, day.id)  # the second day's go with it
     join_surfaces(session, day, second, (lengths[day.id], lengths[second.id]))
+    join_legs(session, day.id, second.id, (lengths[day.id], lengths[second.id]))
     day.has_elevation = day.has_elevation and second.has_elevation
     move_links(session, second.id, day.id)
     session.delete(second)
