@@ -1,11 +1,12 @@
 """Bigger edits of a plan: split a day where its route was clicked (split mode on the plan's
-map), join a day with the next one, and delete several waypoints at once. Everyone who may
-see the plan may do this.
+map), join a day with the next one, delete several waypoints at once, and look up the surface
+of a day again. Everyone who may see the plan may do this.
 """
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import Response
 
+from move.db.queries.plan_surfaces import request_lookup
 from move.db.queries.plan_waypoints import delete_waypoints
 from move.planning.day_edits import DayEditError, join_with_next, split_day
 from move.web.auth import flash, verify_csrf
@@ -69,3 +70,14 @@ def delete_selected_waypoints(on: OnPlan, form: FormFields) -> Response:
     else:
         flash(on.request, f"{waypoint_count_text(count)} verwijderd.", "success")
     return to_plan(on.plan.id, "#waypoints")
+
+
+@router.post("/days/{day_id}/surface")
+def look_up_surface_again(on: OnPlan, day: DayOfPlan) -> Response:
+    """Ask the worker to look up the surface of the day's route again, within minutes."""
+    request_lookup(on.session, day.id)
+    on.session.commit()
+    flash(
+        on.request, "De ondergrond wordt opnieuw opgehaald. Dat duurt een paar minuten.", "success"
+    )
+    return to_day(on.plan.id, day.id)

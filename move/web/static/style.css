@@ -1447,3 +1447,44 @@ dialog.notes-editor::backdrop {
 .day-page-link {
   font-weight: 600;
 }
+
+/* The surface switch on plan maps (plan_surfaces.js) and the surface of a day in its sidebar. */
+.surface-details[hidden] {
+  display: none;
+}
+
+.surface-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.surface-legend li {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.surface-swatch {
+  display: inline-block;
+  width: 1.2rem;
+  height: 0.35rem;
+  border-radius: 2px;
+}
+
+.surface-note {
+  display: block;
+}
+
+.surface-note:empty {
+  display: none;
+}
+
+.day-surface p {
+  margin: 0.3rem 0;
+}
+
+.day-surface form {
+  margin-bottom: 0.5rem;
+}

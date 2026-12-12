@@ -3,7 +3,8 @@
 // Everything is fetched through the service worker (service_worker.js), which keeps what passes.
 // Map tiles are not fetched ahead (the OpenStreetMap tile policy forbids bulk downloading): the
 // parts of the map that were looked at stay available. The page /offline lists the kept plans.
-// Uses planMapUrl (plan_map.js) and planProfileUrl (plan_profile.js).
+// Uses planMapUrl (plan_map.js), planProfileUrl (plan_profile.js) and planSurfacesUrl
+// (plan_surfaces.js).
 "use strict";
 
 const OFFLINE_PLANS_KEY = "move.offline.plans"; // [{id, name, savedAt}]
@@ -34,12 +35,14 @@ async function fetchToKeep(url) {
 }
 
 function filesOfPage(page) {
-  // The scripts, stylesheets and icons a page loads, and the data its map and profile fetch.
+  // The scripts, stylesheets and icons a page loads, and the data its map, profile and surface
+  // switch fetch.
   const elements = page.querySelectorAll("script[src], link[rel=stylesheet], link[rel=icon]");
   const files = [...elements].map((element) => element.getAttribute("src") || element.getAttribute("href"));
   const map = page.getElementById("plan-map");
   if (map) {
-    files.push(planMapUrl(map.dataset.planId, map.dataset), planProfileUrl(map.dataset.planId, map.dataset.dayId));
+    const { planId, dayId } = map.dataset;
+    files.push(planMapUrl(planId, map.dataset), planProfileUrl(planId, dayId), planSurfacesUrl(planId, dayId));
   }
   return files;
 }

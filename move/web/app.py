@@ -16,6 +16,7 @@ from move.web.api import analyses as analyses_api
 from move.web.api import map as map_api
 from move.web.api import plan_candidates as plan_candidates_api
 from move.web.api import plan_overview as plan_overview_api
+from move.web.api import plan_surfaces as plan_surfaces_api
 from move.web.api import plans as plans_api
 from move.web.api import workouts as workouts_api
 from move.web.auth import SESSION_COOKIE, SESSION_MAX_AGE_S, LoginRequiredError, session_secret
@@ -76,6 +77,7 @@ ROUTERS = (
     plan_day_workouts.router,
     plan_overview_api.router,
     plans_api.router,
+    plan_surfaces_api.router,
     plan_candidates_api.router,
     analyses.router,
     analyses_api.router,

@@ -5,9 +5,12 @@ that change the day. All editing of a day happens there; the plan page gives the
 from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
+from move.config import get_settings
 from move.db.models import Plan, PlanDay
 from move.db.queries.plan_days import day_rows
+from move.db.queries.plan_surface_rows import surface_totals_m
 from move.planning.categories import CATEGORY_SYMBOLS, category_choices
+from move.planning.surfaces import surface_shares
 from move.web.plan_access import PlanRequest
 from move.web.plan_page import DayView, day_views, ridden_context
 from move.web.plan_ridden import day_choices, ridden_days
@@ -37,6 +40,8 @@ def day_context(session: Session, viewer: Viewer, plan: Plan, day: PlanDay) -> d
         "day_count": len(views),
         "categories": category_choices(),
         "category_symbols": CATEGORY_SYMBOLS,
+        "surface_shares": surface_shares(surface_totals_m(session, day.id)),
+        "surface_lookup": get_settings().surface_lookup,
     }
 
 

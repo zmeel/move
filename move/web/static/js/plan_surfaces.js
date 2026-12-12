@@ -1,0 +1,177 @@
+// Planning pages, overlay: the switch "Ondergrond" on the map colours the routes by their surface
+// (asphalt, setts, gravel, unpaved) from OpenStreetMap, with the share of each in a legend, and
+// puts the same colours in a band under the elevation profile. The worker looks the surface up
+// (move/osm/surface_lookup.py); a day it has not done yet is named under the legend.
+// Uses planView from plan_map.js, profileView, kmText and METRES_PER_KM from plan_profile.js,
+// and fetchJsonOnce and textElement from common.js.
+"use strict";
+
+const SURFACE_PANE = "surfaces";
+const SURFACE_PANE_Z_INDEX = 450; // over the days (400), under the waypoints (600)
+const SURFACE_STYLE = { weight: 6, opacity: 0.95, interactive: false, pane: SURFACE_PANE };
+const SURFACE_COLORS = {
+  paved: "#374151", sett: "#7c3aed", gravel: "#f59e0b", unpaved: "#92400e", unknown: "#cbd5e1",
+};
+const SURFACE_DASHES = { unknown: "4 6" }; // unknown is not a surface: dashed, faint
+const SURFACE_BAND_HEIGHT_PX = 7;
+const SURFACE_PERCENT = 100;
+const surfaceView = { data: null, layer: null, checkbox: null, details: null, shown: false };
+
+function planSurfacesUrl(planId, dayId) {
+  // dayId on the page of one day; also used to keep a plan offline (plan_offline.js).
+  const oneDay = dayId ? `?day=${encodeURIComponent(dayId)}` : "";
+  return `/api/plans/${planId}/surfaces${oneDay}`;
+}
+
+function surfaceLine(stretch) {
+  const style = { ...SURFACE_STYLE, color: SURFACE_COLORS[stretch.surface] };
+  return L.polyline(stretch.coordinates, { ...style, dashArray: SURFACE_DASHES[stretch.surface] });
+}
+
+function allStretches(data) {
+  return data.days.flatMap((day) => day.stretches);
+}
+
+function metresPerSurface(stretches) {
+  const metres = {};
+  for (const stretch of stretches) {
+    metres[stretch.surface] = (metres[stretch.surface] || 0) + stretch.end_m - stretch.start_m;
+  }
+  return metres;
+}
+
+function legendRow(surface, label, metres, totalM) {
+  const row = document.createElement("li");
+  const swatch = document.createElement("span");
+  swatch.className = "surface-swatch";
+  swatch.style.background = SURFACE_COLORS[surface];
+  const share = Math.round((SURFACE_PERCENT * metres) / totalM);
+  row.append(swatch, textElement(`${label} ${kmText(metres / METRES_PER_KM)} · ${share} %`));
+  return row;
+}
+
+function surfaceLegend(data) {
+  const metres = metresPerSurface(allStretches(data));
+  const totalM = Object.values(metres).reduce((sum, value) => sum + value, 0);
+  const list = document.createElement("ul");
+  list.className = "surface-legend";
+  for (const [surface, label] of Object.entries(data.labels)) {
+    if (metres[surface] > 0) {
+      list.appendChild(legendRow(surface, label, metres[surface], totalM));
+    }
+  }
+  return list;
+}
+
+function dayNumbers(data, status) {
+  return data.days.filter((day) => day.status === status).map((day) => day.number).join(", ");
+}
+
+function surfaceNote(data) {
+  // Which days have no surface yet, and why; the page of a day has only its own day.
+  const pending = dayNumbers(data, "pending");
+  const failed = dayNumbers(data, "failed");
+  const notes = [];
+  if (pending) {
+    notes.push(data.days.length === 1 ? "Wordt nog opgehaald." : `Dag ${pending} wordt nog opgehaald.`);
+  }
+  if (failed) {
+    notes.push(data.days.length === 1 ? "Ophalen mislukt." : `Dag ${failed}: ophalen mislukt.`);
+  }
+  return notes.join(" ");
+}
+
+function showSurfaceDetails(data) {
+  const note = textElement(surfaceNote(data));
+  note.className = "muted surface-note";
+  surfaceView.details.replaceChildren(surfaceLegend(data), note);
+}
+
+function drawSurfaceBand(chart) {
+  if (!surfaceView.shown || chart !== profileView.chart) {
+    return;
+  }
+  const { ctx, chartArea } = chart;
+  const scale = chart.scales.x;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(chartArea.left, chartArea.top, chartArea.right - chartArea.left, chartArea.bottom - chartArea.top);
+  ctx.clip();
+  for (const stretch of allStretches(surfaceView.data)) {
+    const left = scale.getPixelForValue(stretch.start_m / METRES_PER_KM);
+    const right = scale.getPixelForValue(stretch.end_m / METRES_PER_KM);
+    ctx.fillStyle = SURFACE_COLORS[stretch.surface];
+    ctx.fillRect(left, chartArea.bottom - SURFACE_BAND_HEIGHT_PX, right - left, SURFACE_BAND_HEIGHT_PX);
+  }
+  ctx.restore();
+}
+
+async function loadSurfaces() {
+  const { planId, dayId } = document.getElementById("plan-map").dataset;
+  surfaceView.details.replaceChildren(textElement("laden…"));
+  try {
+    surfaceView.data = await fetchJsonOnce(planSurfacesUrl(planId, dayId));
+    surfaceView.layer = L.layerGroup(allStretches(surfaceView.data).map(surfaceLine));
+    showSurfaceDetails(surfaceView.data);
+  } catch (error) {
+    console.error(error);
+    surfaceView.details.replaceChildren(textElement("laden mislukt"));
+  }
+}
+
+async function toggleSurfaces() {
+  if (surfaceView.checkbox.checked && !surfaceView.layer) {
+    await loadSurfaces();
+  }
+  surfaceView.shown = surfaceView.checkbox.checked && surfaceView.layer !== null;
+  surfaceView.details.hidden = !surfaceView.checkbox.checked;
+  if (surfaceView.layer) {
+    surfaceView.layer[surfaceView.shown ? "addTo" : "remove"](planView.map);
+  }
+  if (profileView.chart) {
+    profileView.chart.update("none"); // draws or clears the band under the profile
+  }
+}
+
+function surfaceControl() {
+  const control = L.control({ position: "topright" });
+  control.onAdd = () => {
+    const box = L.DomUtil.create("div", "leaflet-bar nearby-control surface-control");
+    const label = document.createElement("label");
+    surfaceView.checkbox = document.createElement("input");
+    surfaceView.checkbox.type = "checkbox";
+    label.append(surfaceView.checkbox, textElement("Ondergrond"));
+    box.appendChild(label);
+    L.DomEvent.disableClickPropagation(box);
+    surfaceView.checkbox.addEventListener("change", toggleSurfaces);
+    return box;
+  };
+  return control;
+}
+
+function surfaceLegendControl() {
+  // Bottom left, apart from the switches: on a phone it would push them down over the routes.
+  const control = L.control({ position: "bottomleft" });
+  control.onAdd = () => {
+    surfaceView.details = L.DomUtil.create("div", "leaflet-bar nearby-control surface-details");
+    surfaceView.details.hidden = true;
+    L.DomEvent.disableClickPropagation(surfaceView.details);
+    return surfaceView.details;
+  };
+  return control;
+}
+
+function initPlanSurfaces() {
+  // Only for a plan with days, once plan_map.js has made the map.
+  if (!planView.map || !document.getElementById("plan-map").dataset.candidatesUrl) {
+    return;
+  }
+  const pane = planView.map.createPane(SURFACE_PANE);
+  pane.style.zIndex = SURFACE_PANE_Z_INDEX;
+  pane.style.pointerEvents = "none"; // clicks and hovers go to the day underneath
+  Chart.register({ id: "surfaceBand", afterDatasetsDraw: drawSurfaceBand });
+  surfaceControl().addTo(planView.map);
+  surfaceLegendControl().addTo(planView.map);
+}
+
+document.addEventListener("DOMContentLoaded", initPlanSurfaces);

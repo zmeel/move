@@ -1,0 +1,19 @@
+{# The surface of the day's route: what share is asphalt, gravel, ..., or why it is not known
+   yet; a button looks it up again. The map shows it with "Ondergrond" (plan_surfaces.js). #}
+<div class="day-surface" id="surface">
+  {% if view.day.surface_status == "done" and surface_shares %}
+  <p>🛣 {% for label, percent in surface_shares %}{{ label }} {{ percent }}&nbsp;%{% if not loop.last %} · {% endif %}{% endfor %}</p>
+  {% elif view.day.surface_status == "failed" %}
+  <p class="muted">🛣 De ondergrond kon niet uit OpenStreetMap worden opgehaald.</p>
+  {% elif not surface_lookup %}
+  <p class="muted">🛣 Ondergrond ophalen staat uit (<code>MOVE_SURFACE_LOOKUP</code>).</p>
+  {% else %}
+  <p class="muted">🛣 De ondergrond wordt opgehaald uit OpenStreetMap; dat duurt een paar minuten.</p>
+  {% endif %}
+  {% if surface_lookup and view.day.surface_status != "pending" %}
+  <form method="post" action="{{ day_url }}/surface" class="inline-form">
+    {% include "_csrf.html" %}
+    <button type="submit" class="link">{{ "Opnieuw proberen" if view.day.surface_status == "failed" else "Ondergrond opnieuw ophalen" }}</button>
+  </form>
+  {% endif %}
+</div>
