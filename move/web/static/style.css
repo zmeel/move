@@ -1193,6 +1193,13 @@ dialog.notes-editor::backdrop {
   background: #fff8c5;
 }
 
+.waypoint-icon.reroute-edge {
+  border-color: #fff;
+  background: #1f2933;
+  color: #fff;
+  font-weight: 700;
+}
+
 .waypoint-bulk {
   margin-top: 1rem;
   display: flex;
@@ -1344,7 +1351,8 @@ dialog.notes-editor::backdrop {
   cursor: crosshair;
 }
 
-.reroute-mode .leaflet-interactive.reroute-via {
+.reroute-mode .leaflet-interactive.reroute-via,
+.reroute-mode .leaflet-interactive.reroute-edge {
   cursor: grab;
 }
 

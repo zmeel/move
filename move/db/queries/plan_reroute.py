@@ -60,6 +60,16 @@ def route_with_section(
     return session.scalar(query)
 
 
+def extended_route(session: Session, day_id: int, part_wkt: str, *, at_start: bool) -> object:
+    """The day's route with the line part_wkt before its start or after its end."""
+    part = func.ST_GeomFromEWKT(part_wkt)
+    joined = (
+        func.ST_MakeLine(part, PlanDay.route) if at_start else func.ST_MakeLine(PlanDay.route, part)
+    )
+    query = select(func.ST_RemoveRepeatedPoints(joined)).where(PlanDay.id == day_id)
+    return session.scalar(query)
+
+
 def day_stretches(session: Session, day_id: int) -> list[SurfaceStretch]:
     """The stored surface of the day, in order."""
     stretch = PlanDaySurface

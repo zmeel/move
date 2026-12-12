@@ -1,7 +1,8 @@
-"""Reading a request to change a stretch of a plan day, and asking BRouter with the settings.
+"""Reading a request to change a stretch of a plan day or to make it longer, and asking BRouter
+with the settings.
 
-Places come as "lat,lon"; the places to pass as "lat,lon;lat,lon". The same fields serve the
-preview (a query string) and the change itself (a form).
+Places come as "lat,lon"; the places to pass as "lat,lon;lat,lon"; the side to make longer as
+"start" or "end". The same fields serve the preview (a query string) and the change (a form).
 """
 
 from collections.abc import Iterator, Mapping
@@ -9,6 +10,7 @@ from contextlib import contextmanager
 
 from move.config import get_settings
 from move.planning.reroute import FetchRoute, LatLon, RerouteRequest
+from move.planning.route_extend import SIDES
 from move.routing.brouter import BrouterRoute, brouter_client, fetch_route
 from move.web.plan_forms import MAX_LATITUDE, MAX_LONGITUDE, parse_coordinate
 
@@ -33,6 +35,12 @@ def parse_reroute(fields: Mapping[str, str]) -> RerouteRequest | None:
     if start is None or end is None or None in via:
         return None
     return RerouteRequest(start, end, via)
+
+
+def parse_extension(fields: Mapping[str, str]) -> tuple[str, LatLon] | None:
+    """The side to make longer and the place to go to; None if either is missing or invalid."""
+    side, place = fields.get("side", ""), parse_place(fields.get("place", ""))
+    return None if side not in SIDES or place is None else (side, place)
 
 
 @contextmanager

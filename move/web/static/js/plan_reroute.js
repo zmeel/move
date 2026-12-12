@@ -2,10 +2,12 @@
 // the stretch on the route; a ✏ point appears between them. Drag it (or tap the map) to where
 // the route should go: Move's server asks BRouter for the roads, and the new stretch shows
 // dashed, with its length and climbing before and after. "Opslaan" stores it and the page comes
-// back with the same view, the old route grey under the new one; the sidebar can undo it. Uses planView and symbolIcon from plan_map.js, placeOnRoute from
-// plan_geometry.js, rememberMapView from plan_map_view.js, postForm and actionButton from
-// plan_actions.js, kmText from plan_profile.js, textElement from common.js and mapSwitch from
-// map_switch.js.
+// back with the same view, the old route grey under the new one; the sidebar can undo it. The
+// start and end of the day can be dragged too, to make it longer (plan_extend.js).
+// Uses planView and symbolIcon from plan_map.js, placeOnRoute from plan_geometry.js,
+// rememberMapView from plan_map_view.js, postForm and actionButton from plan_actions.js, kmText
+// from plan_profile.js, textElement from common.js, mapSwitch from map_switch.js and
+// showExtendHandles and cancelExtension from plan_extend.js.
 "use strict";
 
 const REROUTE_MODE = "reroute";
@@ -13,9 +15,10 @@ const REROUTE_END_STYLE = { radius: 7, color: "#ffffff", weight: 2, fillColor: "
 const REROUTE_PREVIEW_STYLE = { color: "#1f2933", weight: 5, opacity: 0.9, dashArray: "8 6", interactive: false };
 const KM_SHOWN_FACTOR = 10; // kmText shows one decimal
 const REROUTE_FAILED = "De nieuwe route kon niet laden.";
-// The map pans a popup clear of the hint bar at the top and the switches on the right.
+// The map pans a popup clear of the buttons on the left, the hint bar at the top and the
+// switches on the right.
 const REROUTE_POPUP_OPTIONS = {
-  closeButton: false, autoPanPaddingTopLeft: [10, 80], autoPanPaddingBottomRight: [56, 10],
+  closeButton: false, autoPanPaddingTopLeft: [56, 80], autoPanPaddingBottomRight: [56, 10],
 };
 const rerouteView = { on: false, checkbox: null, ends: [], via: null, preview: null, asked: 0 };
 
@@ -49,20 +52,22 @@ function comparison(data) {
   if (data.old_ascent_m !== null && data.new_ascent_m !== null) {
     lines.push(`Klimmen: ${Math.round(data.old_ascent_m)} m → ${Math.round(data.new_ascent_m)} m`);
   }
-  return lines.map((line) => ["div", line]);
+  return lines;
 }
 
-function previewPopup(data) {
-  const box = popupContent([["strong", "Nieuw stuk route"], ...comparison(data)]);
+function choicePopup(title, lines, onSave, onCancel) {
+  // A new route to keep or not; also for making the day longer (plan_extend.js).
+  const box = popupContent([["strong", title], ...lines.map((line) => ["div", line])]);
   const actions = document.createElement("div");
   actions.className = "popup-actions";
-  const save = () => {
-    rememberMapView(); // the page comes back where the change was made
-    postForm(`/plans/${planView.planId}/days/${planView.dayId}/route`, rerouteFields());
-  };
-  actions.append(actionButton("Opslaan", save), actionButton("Annuleren", clearReroute));
+  actions.append(actionButton("Opslaan", onSave), actionButton("Annuleren", onCancel));
   box.appendChild(actions);
   return box;
+}
+
+function saveReroute() {
+  rememberMapView(); // the page comes back where the change was made
+  postForm(`/plans/${planView.planId}/days/${planView.dayId}/route`, rerouteFields());
 }
 
 async function fetchPreview(url) {
@@ -75,8 +80,8 @@ async function fetchPreview(url) {
   return data;
 }
 
-function showViaPopup(content) {
-  rerouteView.via.unbindPopup().bindPopup(content, REROUTE_POPUP_OPTIONS).openPopup();
+function showPopupAt(marker, content) {
+  marker.unbindPopup().bindPopup(content, REROUTE_POPUP_OPTIONS).openPopup();
 }
 
 function showPreview(data) {
@@ -84,13 +89,13 @@ function showPreview(data) {
     rerouteView.preview.remove();
   }
   rerouteView.preview = L.polyline(data.coordinates, REROUTE_PREVIEW_STYLE).addTo(planView.map);
-  showViaPopup(previewPopup(data));
+  showPopupAt(rerouteView.via, choicePopup("Nieuw stuk route", comparison(data), saveReroute, clearReroute));
 }
 
 async function askPreview() {
   const asked = ++rerouteView.asked;
   const query = new URLSearchParams(rerouteFields());
-  showViaPopup(textElement("Route zoeken…"));
+  showPopupAt(rerouteView.via, textElement("Route zoeken…"));
   try {
     const data = await fetchPreview(`/api/plans/${planView.planId}/days/${planView.dayId}/reroute?${query}`);
     if (asked === rerouteView.asked) {
@@ -98,7 +103,7 @@ async function askPreview() {
     }
   } catch (error) {
     if (asked === rerouteView.asked) {
-      showViaPopup(textElement(error.message));
+      showPopupAt(rerouteView.via, textElement(error.message));
     }
   }
 }
@@ -123,6 +128,7 @@ function placeEnd(latlng) {
 
 function onRerouteTap(latlng) {
   // Also called for a tap on the route itself (plan_actions.js) or on another day (plan_map.js).
+  cancelExtension(); // a longer start or end not saved is let go
   if (rerouteView.ends.length < 2) {
     placeEnd(latlng);
   } else {
@@ -140,6 +146,7 @@ function setRerouteMode(on) {
   rerouteView.checkbox.checked = on;
   planView.map.getContainer().classList.toggle("reroute-mode", on);
   planView.map[on ? "on" : "off"]("click", onRerouteMapTap);
+  showExtendHandles(on);
   if (on) {
     document.dispatchEvent(new CustomEvent("plan-map-mode", { detail: REROUTE_MODE }));
   } else {
@@ -150,7 +157,7 @@ function setRerouteMode(on) {
 function rerouteControl() {
   const control = L.control({ position: "topright" });
   control.onAdd = () => {
-    const hint = "Tik op begin en eind van het stuk en sleep dan ✏";
+    const hint = "Tik op begin en eind van een stuk en sleep ✏, of sleep A of B verder";
     const { box, checkbox } = mapSwitch({ className: "reroute-control", icon: "✏", name: "Route wijzigen", hint });
     rerouteView.checkbox = checkbox;
     checkbox.addEventListener("change", () => setRerouteMode(checkbox.checked));
