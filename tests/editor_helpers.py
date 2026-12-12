@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from move.db.models import PlanDay
 from move.planning.route_draft import WorkingRoute, concept_of, working_route
-from tests.test_brouter import geojson
+from tests.test_brouter import geojson, message
 from tests.test_surface_lookup import two_day_plan, with_known_surface
 
 
@@ -76,3 +76,21 @@ def brouter_along(line: list[list[float]], roads: list | None = None) -> Callabl
 def road_end(row: list[str]) -> list[float]:
     """Where a row of BRouter's messages ends, as [lon, lat]."""
     return [int(row[0]) / 1e6, int(row[1]) / 1e6]
+
+
+def brouter_direct(tags: str = "highway=track surface=gravel") -> Callable:
+    """A BRouter stand-in (respx side effect) that goes from the first point asked for to the
+    last over a bend halfway, climbing 20 m, on one road with these tags."""
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        (lon_a, lat_a), *_, (lon_b, lat_b) = lonlats_sent(request)
+        bend = [(lon_a + lon_b) / 2, (lat_a + lat_b) / 2 + 0.001, 30.0]
+        line = [[lon_a, lat_a, 10.0], bend, [lon_b, lat_b, 20.0]]
+        return httpx.Response(200, json=geojson(line, messages=[message(lon_b, lat_b, 900, tags)]))
+
+    return answer
+
+
+def profiles_sent(route: object) -> list[str]:
+    """The profile of every request a respx route answered, in order."""
+    return [parse_qs(urlparse(str(call.request.url)).query)["profile"][0] for call in route.calls]

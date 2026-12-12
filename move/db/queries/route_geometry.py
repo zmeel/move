@@ -74,10 +74,14 @@ def line_length_m(session: Session, coordinates: list[tuple[float, float, float]
 
 
 def with_section(session: Session, route: Route, section: tuple[float, float], part_wkt: str):
-    """The route with the stretch between two fractions replaced by the line part_wkt."""
+    """The route with the stretch between two fractions replaced by the line part_wkt; at the
+    start (or end) of the route, nothing of the route comes before (or after) the line."""
     start, end = section
-    first, last = func.ST_LineSubstring(route, 0.0, start), func.ST_LineSubstring(route, end, 1.0)
-    joined = func.ST_MakeLine(func.ST_MakeLine(first, func.ST_GeomFromEWKT(part_wkt)), last)
+    joined = func.ST_GeomFromEWKT(part_wkt)
+    if start > 0.0:
+        joined = func.ST_MakeLine(func.ST_LineSubstring(route, 0.0, start), joined)
+    if end < 1.0:
+        joined = func.ST_MakeLine(joined, func.ST_LineSubstring(route, end, 1.0))
     return session.scalar(select(func.ST_RemoveRepeatedPoints(joined)))
 
 

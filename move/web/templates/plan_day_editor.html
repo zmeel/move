@@ -15,6 +15,7 @@
   <script src="{{ static_url('js/plan_reroute.js') }}" defer></script>
   <script src="{{ static_url('js/plan_extend.js') }}" defer></script>
   <script src="{{ static_url('js/plan_trim.js') }}" defer></script>
+  <script src="{{ static_url('js/plan_legs.js') }}" defer></script>
   <script src="{{ static_url('js/plan_editor.js') }}" defer></script>
 {% endblock %}
 {% block body_class %}full-screen{% endblock %}
@@ -26,6 +27,8 @@
   <div class="plan-main">
     <div class="editor-bar">
       <div class="editor-tools" role="toolbar" aria-label="Gereedschap">
+        <button type="button" class="editor-tool" data-tool="draw" aria-pressed="false">✚ Tekenen</button>
+        <button type="button" class="editor-tool" data-tool="anchors" aria-pressed="false">● Steunpunten</button>
         <button type="button" class="editor-tool" data-tool="reroute" aria-pressed="false">✏ Verleggen</button>
         <button type="button" class="editor-tool" data-tool="extend" aria-pressed="false">↔ Verlengen</button>
         <button type="button" class="editor-tool" data-tool="trim" aria-pressed="false">✂ Inkorten</button>
@@ -54,6 +57,14 @@
           <button type="submit" {% if not concept.drafts %}disabled{% endif %}>Opslaan</button>
         </form>
       </div>
+    </div>
+    <div class="editor-style">
+      <label>Nieuwe stukken
+        <select id="editor-profile" aria-label="Profiel voor nieuwe stukken">
+          {% for profile, name in profiles.items() %}<option value="{{ profile }}">{{ name }}</option>{% endfor %}
+        </select>
+      </label>
+      <label><input type="checkbox" id="editor-straight"> recht (veerpont, pad dat niet op de kaart staat)</label>
     </div>
     <p id="editor-hint" class="editor-hint" aria-live="polite">Kies hierboven wat je wilt doen.</p>
     <div id="plan-map" class="overview-map" data-plan-id="{{ plan.id }}" data-day-id="{{ day.id }}"
@@ -119,7 +130,7 @@
       </ul>
     </section>
     {% endif %}
-    <p class="muted">Elke wijziging is een stap in het concept: met ↶ en ↷ ga je terug en weer vooruit. Pas met <em>Opslaan</em> krijgt de dag de nieuwe route; de grijze lijn is de opgeslagen route. Nieuwe stukken route komen van BRouter (profiel trekking).</p>
+    <p class="muted">Elke wijziging is een stap in het concept: met ↶ en ↷ ga je terug en weer vooruit. Pas met <em>Opslaan</em> krijgt de dag de nieuwe route; de grijze lijn is de opgeslagen route. Nieuwe stukken route komen van BRouter, met het profiel dat je kiest; een recht stuk is een rechte lijn. Met <em>Steunpunten</em> zie je de etappes: vaste stukken (zoals geïmporteerd) zijn grijs gestreept.</p>
     <noscript><p>De editor heeft JavaScript nodig.</p></noscript>
   </aside>
 </div>

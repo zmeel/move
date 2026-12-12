@@ -37,6 +37,7 @@ router = APIRouter(
     dependencies=[Depends(current_viewer), Depends(verify_csrf)],
 )
 SIDE_NAMES = {START: "het begin", "end": "het eind"}
+DRAW_TOOL = "draw"  # Tekenen: a new leg at the end, place by place
 Change = tuple[WorkingRoute, str]  # the new route and the label of the step
 Edit = Callable[[Session, PlanDay, WorkingRoute, FormFields], Change]
 
@@ -68,7 +69,7 @@ def reroute_edit(session: Session, day: PlanDay, working: WorkingRoute, form: Fo
 
 
 def extend_edit(session: Session, day: PlanDay, working: WorkingRoute, form: FormFields) -> Change:
-    """Verlengen at the start or the end, to the place it was dragged to."""
+    """Verlengen at the start or the end, to the place it was dragged to; or Tekenen."""
     wanted = parse_extension(form)
     if wanted is None:
         raise DayEditError("Sleep het begin of het eind van de route naar een nieuwe plek.")
@@ -76,6 +77,8 @@ def extend_edit(session: Session, day: PlanDay, working: WorkingRoute, form: For
         extension = plan_extension(session, working.route, wanted, fetch)
     added_m = summarize_extension(session, extension, day.has_elevation).added_m
     label = f"Verlengd bij {SIDE_NAMES[extension.side]}: {signed_km(added_m)}"
+    if form.get("tool") == DRAW_TOOL:
+        label = f"Getekend: {signed_km(added_m)}"
     return extended(session, working, day.has_elevation, extension), label
 
 

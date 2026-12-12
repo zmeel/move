@@ -9,13 +9,16 @@ from move.config import get_settings
 from move.db.models import Plan, PlanDay
 from move.db.queries.plan_days import day_rows
 from move.db.queries.route_geometry import length_m
-from move.db.queries.route_views import route_profile_points, route_stretch_rows
+from move.db.queries.route_views import leg_lines, route_profile_points, route_stretch_rows
+from move.planning.legs import is_movable
 from move.planning.profile import profile_days
 from move.planning.route_draft import WorkingRoute, concept_of, working_route
 from move.planning.surfaces import SURFACE_LABELS
+from move.routing.profiles import PROFILE_NAMES
 from move.web.api.plan_surfaces import stretch_feature
 from move.web.api.plans import (
     SIMPLIFY_TOLERANCE_DEG,
+    lat_lon_pairs,
     other_day_features,
     profile_series,
     route_coordinates,
@@ -28,6 +31,7 @@ from move.web.viewer import current_viewer
 
 router = APIRouter(prefix="/api/plans", tags=["plans"], dependencies=[Depends(current_viewer)])
 EDITOR = "/{plan_id}/days/{day_id}/editor"
+NO_DAY = 0  # no day of the plan has this id: all of them are the backdrop
 
 
 def day_view(session: DatabaseSession, plan: Plan, day: PlanDay) -> DayView:
@@ -45,6 +49,23 @@ def working_feature(session: DatabaseSession, view: DayView, working: WorkingRou
     }  # fmt: skip
 
 
+def leg_features(session: DatabaseSession, working: WorkingRoute) -> dict:
+    """The legs of the route being edited as lines, and its support points."""
+    lines = leg_lines(session, working.route, working.legs, SIMPLIFY_TOLERANCE_DEG)
+    legs = [
+        {"index": index, "kind": leg.kind, "profile": leg.profile,
+         "profile_name": PROFILE_NAMES.get(leg.profile or "", leg.profile),
+         "distance": km_text(line.length_m), "coordinates": lat_lon_pairs(line.geojson)}
+        for index, (leg, line) in enumerate(zip(working.legs, lines, strict=True))
+    ]  # fmt: skip
+    places = [line.start for line in lines] + [lines[-1].end]
+    anchors = [
+        {"index": index, "lat": lat, "lon": lon, "movable": is_movable(working.legs, index)}
+        for index, (lat, lon) in enumerate(places)
+    ]
+    return {"legs": legs, "anchors": anchors}
+
+
 @router.get(f"{EDITOR}/map")
 def editor_map(session: DatabaseSession, plan: VisiblePlan, day: DayOfPlan) -> dict:
     """The route being edited, the plan's other days and waypoints, and the saved route."""
@@ -57,6 +78,7 @@ def editor_map(session: DatabaseSession, plan: VisiblePlan, day: DayOfPlan) -> d
         "previous_route": saved,
         "waypoints": waypoint_features(session, plan.id),
         "ridden": [],
+        **leg_features(session, working),
     }
 
 
@@ -84,3 +106,12 @@ def editor_surfaces(session: DatabaseSession, plan: VisiblePlan, day: DayOfPlan)
     days = [{"id": day.id, "number": number, "status": status,
              "stretches": [stretch_feature(row, 0.0) for row in rows]}]  # fmt: skip
     return {"labels": SURFACE_LABELS, "lookup": get_settings().surface_lookup, "days": days}
+
+
+@router.get("/{plan_id}/draw/map")
+def draw_map(session: DatabaseSession, plan: VisiblePlan) -> dict:
+    """The plan's days (grey) and waypoints, to draw a new day among them."""
+    return {
+        "days": [], "other_days": other_day_features(session, plan.id, NO_DAY),
+        "previous_route": None, "waypoints": waypoint_features(session, plan.id), "ridden": [],
+    }  # fmt: skip

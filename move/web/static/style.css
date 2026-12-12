@@ -1356,7 +1356,7 @@ dialog.notes-editor::backdrop {
 }
 
 /* With a tool of the route editor on, a tap on a waypoint is a tap on the route under it. */
-.reroute-mode .waypoint-icon:not(.reroute-via, .reroute-edge) {
+.reroute-mode .waypoint-icon:not(.reroute-via, .reroute-edge, .leg-anchor-fixed) {
   pointer-events: none;
 }
 
@@ -1625,6 +1625,32 @@ button.editor-tool[aria-pressed="true"] {
 .editor-bar button:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+.editor-style {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding: 0.3rem 0.75rem 0;
+  font-size: 0.85rem;
+}
+
+.editor-style select {
+  margin-left: 0.4rem;
+  padding: 0.15rem 0.3rem;
+  font-size: 0.85rem;
+}
+
+.waypoint-icon.leg-anchor-fixed {
+  border-color: #7b8794;
+  background: #e4e7eb;
+  color: #3e4c59;
+  font-size: 0.8rem;
+}
+
+.popup-actions select {
+  font-size: 0.85rem;
 }
 
 .editor-hint {

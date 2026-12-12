@@ -9,6 +9,7 @@ from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
 from move.analysis.elevation import elevation_change
+from move.config import get_settings
 from move.db.models import Plan, PlanDay, PlanRouteVersion
 from move.db.models.plan_route_versions import UNDONE
 from move.db.queries.plan_days import day_rows
@@ -16,6 +17,7 @@ from move.db.queries.route_geometry import Route, elevations, length_m, same_rou
 from move.db.queries.route_views import route_stretch_rows
 from move.planning.route_draft import Concept, WorkingRoute, concept_of, working_route
 from move.planning.surfaces import surface_shares
+from move.routing.profiles import profile_choices
 from move.web.formatting import dutch_decimal, whole_text
 from move.web.plan_access import PlanRequest
 from move.web.plan_page import METRES_PER_KM, day_views, km_text
@@ -123,6 +125,7 @@ def editor_context(session: Session, plan: Plan, day: PlanDay) -> dict:
         "stats": stat_lines(now, saved, bool(concept.drafts)),
         "surface": surface_lines(session, day, working), "steps": step_lines(concept),
         "versions": version_lines(session, day, concept.saved),
+        "profiles": profile_choices(get_settings().brouter_profile),
     }  # fmt: skip
 
 

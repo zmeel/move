@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Nieuwe dag tekenen · {{ plan.name }} · Move{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{{ static_url('vendor/leaflet/leaflet.css') }}">
+  <script src="{{ static_url('vendor/leaflet/leaflet.js') }}" defer></script>
+  <script src="{{ static_url('js/common.js') }}" defer></script>
+  <script src="{{ static_url('js/plan_map.js') }}" defer></script>
+  <script src="{{ static_url('js/map_switch.js') }}" defer></script>
+  <script src="{{ static_url('js/plan_draw.js') }}" defer></script>
+{% endblock %}
+{% block body_class %}full-screen{% endblock %}
+{% block flashes %}{% endblock %}{# shown in the sidebar #}
+{% block content %}
+<div class="map-layout plan-layout plan-detail route-editor">
+  <div class="plan-main">
+    <p id="editor-hint" class="editor-hint" aria-live="polite">Tik op de kaart waar de dag begint.</p>
+    <div id="plan-map" class="overview-map reroute-mode" data-plan-id="{{ plan.id }}"
+         data-map-url="/api/plans/{{ plan.id }}/draw/map"></div>
+  </div>
+  <aside class="map-sidebar">
+    {% for message in pop_flashes(request) %}
+    <p class="flash flash-{{ message.kind }}">{{ message.message }}</p>
+    {% endfor %}
+    <p><a href="/plans/{{ plan.id }}">← {{ plan.name }}</a></p>
+    <h1>Nieuwe dag tekenen</h1>
+    <p>Tik op de kaart op het begin (A) en het eind (B) van de dag. BRouter zoekt de weg ertussen; daarna teken je verder in de editor, met elke tik een stuk erbij.</p>
+    <form method="post" action="/plans/{{ plan.id }}/draw" id="draw-form" class="plan-form">
+      {% include "_csrf.html" %}
+      <input type="hidden" name="start" id="draw-start">
+      <input type="hidden" name="end" id="draw-end">
+      <label>Profiel
+        <select name="profile">
+          {% for profile, name in profiles.items() %}<option value="{{ profile }}">{{ name }}</option>{% endfor %}
+        </select>
+      </label>
+      <label><input type="checkbox" name="straight" value="1"> recht (veerpont, pad dat niet op de kaart staat)</label>
+      <div class="popup-actions">
+        <button type="submit" id="draw-submit" disabled>Dag maken</button>
+        <button type="button" class="secondary" id="draw-reset">Opnieuw</button>
+      </div>
+    </form>
+    <p class="muted">De dag komt achteraan in de planning en heet „Getekende dag”; de naam pas je aan op de pagina van de dag.</p>
+    <noscript><p>Tekenen heeft JavaScript nodig.</p></noscript>
+  </aside>
+</div>
+{% endblock %}

@@ -17,7 +17,7 @@ const TILE_CACHE = "move-tiles"; // also emptied by pwa.js
 const OFFLINE_PAGE = "/offline";
 const TILE_HOST = "tile.openstreetmap.org";
 const PLAN_PATH = /^\/(api\/)?plans(\/|$)/; // /plans, /plans/3/days/5, /api/plans/3/map
-const EDITOR_PATH = /\/editor(\/|$)/; // the route editor and its data: only of use online
+const EDITOR_PATH = /\/(editor|draw)(\/|$)/; // the route editor and drawing a day: online only
 const LOGOUT_PATH = "/logout";
 // Most answers kept per cache, oldest out first. Tiles are about 20 kB, plan pages and data
 // mostly less than 1 MB; a plan with ten days is about 25 answers.

@@ -73,6 +73,8 @@ function onOtherDayClick(day, event) {
     placeWaypoint(event.latlng);
   } else if (typeof editorView !== "undefined") {
     onEditorTap(event.latlng);
+  } else if (typeof drawView !== "undefined") {
+    onDrawTap(event.latlng); // drawing a new day (plan_draw.js)
   } else {
     openDayPage(day);
   }
@@ -162,6 +164,8 @@ async function loadPlan(planId, dataset) {
   const data = await fetchJson(planMapUrl(planId, dataset));
   planView.days = data.days;
   planView.waypoints = data.waypoints;
+  planView.legs = data.legs || []; // the route editor's legs and support points (plan_legs.js)
+  planView.anchors = data.anchors || [];
   drawOtherDays(data.other_days);
   drawPreviousRoute(data.previous_route, dataset);
   drawDays(data.days);
