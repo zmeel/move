@@ -1,16 +1,13 @@
-// Page of a day: "✏ Route wijzigen" changes a stretch of the route. Tap the start and the end of
-// the stretch on the route; a ✏ point appears between them. Drag it (or tap the map) to where
-// the route should go: Move's server asks BRouter for the roads, and the new stretch shows
-// dashed, with its length and climbing before and after. "Opslaan" stores it and the page comes
-// back with the same view, the old route grey under the new one; the sidebar can undo it. The
-// start and end of the day can be dragged too, to make it longer (plan_extend.js).
+// Route editor, Verleggen and Stuk eruit: tap the start and the end of a stretch on the route.
+// To change it (Verleggen) a ✏ point appears between them: drag it (or tap the map) to where
+// the route should go. To take it out (Stuk eruit) its ends are joined at once. Move's server
+// asks BRouter for the roads, and the new stretch shows dashed, with its length, climbing and
+// surface before and after. "Toepassen" makes it a step of the concept (plan_editor.js).
 // Uses planView and symbolIcon from plan_map.js, placeOnRoute from plan_geometry.js,
-// rememberMapView from plan_map_view.js, postForm and actionButton from plan_actions.js, kmText
-// from plan_profile.js, textElement from common.js, mapSwitch from map_switch.js and
-// showExtendHandles and cancelExtension from plan_extend.js.
+// actionButton from plan_actions.js, kmText from plan_profile.js, textElement from common.js,
+// and editorView, editorPost and editorPreviewUrl from plan_editor.js.
 "use strict";
 
-const REROUTE_MODE = "reroute";
 const REROUTE_END_STYLE = { radius: 7, color: "#ffffff", weight: 2, fillColor: "#1f2933", fillOpacity: 1 };
 const REROUTE_PREVIEW_STYLE = { color: "#1f2933", weight: 5, opacity: 0.9, dashArray: "8 6", interactive: false };
 const KM_SHOWN_FACTOR = 10; // kmText shows one decimal
@@ -25,16 +22,21 @@ const REROUTE_POPUP_OPTIONS = {
 };
 const REROUTE_POPUP_MAX_WIDTH_PX = 300; // Leaflet's own maximum
 const POPUP_PADDING_PX = 40; // the popup's padding and border, outside its content
-const rerouteView = { on: false, checkbox: null, ends: [], via: null, preview: null, asked: 0 };
+const rerouteView = { ends: [], via: null, preview: null, asked: 0 };
 
 function placeText(latlng) {
   return `${latlng.lat.toFixed(PLAN_COORDINATE_DECIMALS)},${latlng.lng.toFixed(PLAN_COORDINATE_DECIMALS)}`;
 }
 
 function rerouteFields() {
-  // The places, as the server reads them (plan_reroute_forms.py).
+  // The places, as the server reads them (plan_reroute_forms.py); no ✏ point: Stuk eruit.
   const [start, end] = rerouteView.ends.map((marker) => placeText(marker.getLatLng()));
-  return { start, end, via: placeText(rerouteView.via.getLatLng()) };
+  return { start, end, via: rerouteView.via ? placeText(rerouteView.via.getLatLng()) : "" };
+}
+
+function rerouteAnchor() {
+  // The popup stands at the ✏ point, or at the end of a stretch taken out.
+  return rerouteView.via || rerouteView.ends[1];
 }
 
 function clearReroute() {
@@ -79,18 +81,17 @@ function comparison(data) {
 }
 
 function choicePopup(title, lines, onSave, onCancel) {
-  // A new route to keep or not; also for making the day longer (plan_extend.js).
+  // A new route to take or not; also for making the route longer (plan_extend.js).
   const box = popupContent([["strong", title], ...lines.map((line) => ["div", line])]);
   const actions = document.createElement("div");
   actions.className = "popup-actions";
-  actions.append(actionButton("Opslaan", onSave), actionButton("Annuleren", onCancel));
+  actions.append(actionButton("Toepassen", onSave), actionButton("Annuleren", onCancel));
   box.appendChild(actions);
   return box;
 }
 
 function saveReroute() {
-  rememberMapView(); // the page comes back where the change was made
-  postForm(`/plans/${planView.planId}/days/${planView.dayId}/route`, rerouteFields());
+  editorPost("reroute", rerouteFields());
 }
 
 async function fetchPreview(url) {
@@ -115,21 +116,21 @@ function showPreview(data) {
     rerouteView.preview.remove();
   }
   rerouteView.preview = L.polyline(data.coordinates, REROUTE_PREVIEW_STYLE).addTo(planView.map);
-  showPopupAt(rerouteView.via, choicePopup("Nieuw stuk route", comparison(data), saveReroute, clearReroute));
+  const title = rerouteView.via ? "Nieuw stuk route" : "Stuk eruit";
+  showPopupAt(rerouteAnchor(), choicePopup(title, comparison(data), saveReroute, clearReroute));
 }
 
 async function askPreview() {
   const asked = ++rerouteView.asked;
-  const query = new URLSearchParams(rerouteFields());
-  showPopupAt(rerouteView.via, textElement("Route zoeken…"));
+  showPopupAt(rerouteAnchor(), textElement("Route zoeken…"));
   try {
-    const data = await fetchPreview(`/api/plans/${planView.planId}/days/${planView.dayId}/reroute?${query}`);
+    const data = await fetchPreview(editorPreviewUrl("reroute", rerouteFields()));
     if (asked === rerouteView.asked) {
       showPreview(data);
     }
   } catch (error) {
     if (asked === rerouteView.asked) {
-      showPopupAt(rerouteView.via, textElement(error.message));
+      showPopupAt(rerouteAnchor(), textElement(error.message));
     }
   }
 }
@@ -140,69 +141,36 @@ function placeVia(latlng) {
   rerouteView.via.addTo(planView.map);
 }
 
+function routeMark(latlng) {
+  // A place chosen on the route: the start or end of a stretch, or where to cut (plan_trim.js).
+  return L.circleMarker(latlng, { ...REROUTE_END_STYLE, interactive: false }).addTo(planView.map);
+}
+
 function placeEnd(latlng) {
   // Start and end lie on the route; the ✏ point starts between them, on the route too.
-  const day = planView.days[0]; // the page of a day shows one day
-  const place = placeOnRoute(day, latlng).latlng;
-  rerouteView.ends.push(L.circleMarker(place, { ...REROUTE_END_STYLE, interactive: false }).addTo(planView.map));
-  if (rerouteView.ends.length === 2) {
-    const [start, end] = rerouteView.ends.map((marker) => marker.getLatLng());
-    const middle = L.latLng((start.lat + end.lat) / 2, (start.lng + end.lng) / 2);
-    placeVia(placeOnRoute(day, middle).latlng);
+  const day = planView.days[0]; // the editor shows one day
+  rerouteView.ends.push(routeMark(placeOnRoute(day, latlng).latlng));
+  if (rerouteView.ends.length < 2) {
+    return;
   }
+  if (editorView.tool === "cut") {
+    askPreview();
+    return;
+  }
+  const [start, end] = rerouteView.ends.map((marker) => marker.getLatLng());
+  placeVia(placeOnRoute(day, L.latLng((start.lat + end.lat) / 2, (start.lng + end.lng) / 2)).latlng);
 }
 
 function onRerouteTap(latlng) {
-  // Also called for a tap on the route itself (plan_actions.js) or on another day (plan_map.js).
-  cancelExtension(); // a longer start or end not saved is let go
-  if (rerouteView.ends.length < 2) {
-    placeEnd(latlng);
-  } else {
+  // A tap on the map, the route or another day (plan_editor.js); a third tap moves ✏ or, for
+  // a stretch taken out, starts again.
+  if (rerouteView.ends.length === 2 && rerouteView.via) {
     rerouteView.via.setLatLng(latlng);
     askPreview();
-  }
-}
-
-function onRerouteMapTap(event) {
-  onRerouteTap(event.latlng);
-}
-
-function setRerouteMode(on) {
-  rerouteView.on = on;
-  rerouteView.checkbox.checked = on;
-  planView.map.getContainer().classList.toggle("reroute-mode", on);
-  planView.map[on ? "on" : "off"]("click", onRerouteMapTap);
-  showExtendHandles(on);
-  if (on) {
-    document.dispatchEvent(new CustomEvent("plan-map-mode", { detail: REROUTE_MODE }));
-  } else {
-    clearReroute();
-  }
-}
-
-function rerouteControl() {
-  const control = L.control({ position: "topright" });
-  control.onAdd = () => {
-    const hint = "Tik op begin en eind van een stuk en sleep ✏, of sleep A of B verder";
-    const { box, checkbox } = mapSwitch({ className: "reroute-control", icon: "✏", name: "Route wijzigen", hint });
-    rerouteView.checkbox = checkbox;
-    checkbox.addEventListener("change", () => setRerouteMode(checkbox.checked));
-    return box;
-  };
-  return control;
-}
-
-function initPlanReroute() {
-  // The page of one day, with a route to change.
-  if (!planView.dayId || planView.days.length !== 1) {
     return;
   }
-  rerouteControl().addTo(planView.map);
-  document.addEventListener("plan-map-mode", (event) => {
-    if (event.detail !== REROUTE_MODE && rerouteView.on) {
-      setRerouteMode(false);
-    }
-  });
+  if (rerouteView.ends.length === 2) {
+    clearReroute();
+  }
+  placeEnd(latlng);
 }
-
-document.addEventListener("plan-map-loaded", initPlanReroute);

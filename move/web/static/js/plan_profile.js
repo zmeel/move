@@ -160,8 +160,8 @@ async function initProfile() {
   if (!canvas) {
     return;
   }
-  const { planId, dayId } = document.getElementById("plan-map").dataset;
-  drawProfile(canvas, (await fetchJson(planProfileUrl(planId, dayId))).days);
+  const { planId, dayId, profileUrl } = document.getElementById("plan-map").dataset;
+  drawProfile(canvas, (await fetchJson(profileUrl || planProfileUrl(planId, dayId))).days);
 }
 
 document.addEventListener("DOMContentLoaded", () => {

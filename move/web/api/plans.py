@@ -5,13 +5,14 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 
-from move.db.queries.plan_days import day_lines, day_rows
+from move.db.queries.plan_days import day_lines, day_rows, plan_day
 from move.db.queries.plan_profile import profile_points
-from move.db.queries.plan_reroute import previous_line
 from move.db.queries.plan_ridden import workout_lines
 from move.db.queries.plan_waypoints import waypoint_rows
+from move.db.queries.route_geometry import route_geojson
 from move.planning.categories import CATEGORY_LABELS, CATEGORY_SYMBOLS
 from move.planning.profile import profile_days
+from move.planning.route_saving import previous_route
 from move.web.dependencies import DatabaseSession
 from move.web.plan_access import VisiblePlan
 from move.web.plan_page import DayView, day_views
@@ -70,11 +71,15 @@ def other_day_features(session: DatabaseSession, plan_id: int, day_id: int | Non
 
 
 def previous_coordinates(session: DatabaseSession, plan_id: int, day_id: int | None) -> list | None:
-    """With day_id: that day's route before its last change, to show it apart; else None."""
-    if day_id is None:
-        return None
-    line = previous_line(session, plan_id, day_id, SIMPLIFY_TOLERANCE_DEG)
-    return lat_lon_pairs(line) if line else None
+    """With day_id: that day's route before its last save, to show it apart; else None."""
+    day = None if day_id is None else plan_day(session, plan_id, day_id)
+    route = None if day is None else previous_route(session, day)
+    return None if route is None else route_coordinates(session, route)
+
+
+def route_coordinates(session: DatabaseSession, route: object) -> list[list[float]]:
+    """A route as simplified [lat, lon] pairs."""
+    return lat_lon_pairs(route_geojson(session, route, SIMPLIFY_TOLERANCE_DEG))
 
 
 def workout_ids_from(text: str) -> set[int]:

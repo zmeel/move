@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Route bewerken · {{ day.name }} · {{ plan.name }} · Move{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{{ static_url('vendor/leaflet/leaflet.css') }}">
+  <script src="{{ static_url('vendor/leaflet/leaflet.js') }}" defer></script>
+  <script src="{{ static_url('vendor/chart.umd.min.js') }}" defer></script>
+  <script src="{{ static_url('js/common.js') }}" defer></script>
+  <script src="{{ static_url('js/plan_map.js') }}" defer></script>
+  <script src="{{ static_url('js/plan_map_view.js') }}" defer></script>
+  <script src="{{ static_url('js/map_switch.js') }}" defer></script>
+  <script src="{{ static_url('js/plan_geometry.js') }}" defer></script>
+  <script src="{{ static_url('js/plan_actions.js') }}" defer></script>
+  <script src="{{ static_url('js/plan_profile.js') }}" defer></script>
+  <script src="{{ static_url('js/plan_surfaces.js') }}" defer></script>
+  <script src="{{ static_url('js/plan_reroute.js') }}" defer></script>
+  <script src="{{ static_url('js/plan_extend.js') }}" defer></script>
+  <script src="{{ static_url('js/plan_trim.js') }}" defer></script>
+  <script src="{{ static_url('js/plan_editor.js') }}" defer></script>
+{% endblock %}
+{% block body_class %}full-screen{% endblock %}
+{% block flashes %}{% endblock %}{# shown in the sidebar #}
+{% block content %}
+{% set day_url = "/plans/%d/days/%d" % (plan.id, day.id) %}
+{% set editor_url = day_url ~ "/editor" %}
+<div class="map-layout plan-layout plan-detail route-editor">
+  <div class="plan-main">
+    <div class="editor-bar">
+      <div class="editor-tools" role="toolbar" aria-label="Gereedschap">
+        <button type="button" class="editor-tool" data-tool="reroute" aria-pressed="false">✏ Verleggen</button>
+        <button type="button" class="editor-tool" data-tool="extend" aria-pressed="false">↔ Verlengen</button>
+        <button type="button" class="editor-tool" data-tool="trim" aria-pressed="false">✂ Inkorten</button>
+        <button type="button" class="editor-tool" data-tool="cut" aria-pressed="false">✕ Stuk eruit</button>
+        <form method="post" action="{{ editor_url }}/reverse" class="keeps-map-view">
+          {% include "_csrf.html" %}
+          <button type="submit" class="editor-tool">⇄ Omdraaien</button>
+        </form>
+      </div>
+      <div class="editor-history">
+        <form method="post" action="{{ editor_url }}/undo" class="keeps-map-view">
+          {% include "_csrf.html" %}
+          <button type="submit" class="editor-tool" title="Ongedaan maken" aria-label="Ongedaan maken" {% if not concept.drafts %}disabled{% endif %}>↶</button>
+        </form>
+        <form method="post" action="{{ editor_url }}/redo" class="keeps-map-view">
+          {% include "_csrf.html" %}
+          <button type="submit" class="editor-tool" title="Opnieuw" aria-label="Opnieuw" {% if not concept.undone %}disabled{% endif %}>↷</button>
+        </form>
+        <form method="post" action="{{ editor_url }}/discard"
+              data-confirm="Alle wijzigingen weggooien? De route blijft zoals hij was opgeslagen." onsubmit="return confirm(this.dataset.confirm)">
+          {% include "_csrf.html" %}
+          <button type="submit" class="secondary" {% if not concept.is_open %}disabled{% endif %}>Weggooien</button>
+        </form>
+        <form method="post" action="{{ editor_url }}/save" class="keeps-map-view">
+          {% include "_csrf.html" %}
+          <button type="submit" {% if not concept.drafts %}disabled{% endif %}>Opslaan</button>
+        </form>
+      </div>
+    </div>
+    <p id="editor-hint" class="editor-hint" aria-live="polite">Kies hierboven wat je wilt doen.</p>
+    <div id="plan-map" class="overview-map" data-plan-id="{{ plan.id }}" data-day-id="{{ day.id }}"
+         data-map-url="/api{{ editor_url }}/map" data-profile-url="/api{{ editor_url }}/profile"
+         data-surfaces-url="/api{{ editor_url }}/surfaces" data-editor-url="{{ editor_url }}"></div>
+    <section class="plan-profile" aria-label="Hoogteprofiel">
+      <div class="plan-profile-chart"><canvas id="plan-profile"></canvas></div>
+      <p id="plan-profile-note" class="muted" hidden></p>
+    </section>
+  </div>
+  <aside class="map-sidebar">
+    {% for message in pop_flashes(request) %}
+    <p class="flash flash-{{ message.kind }}">{{ message.message }}</p>
+    {% endfor %}
+    <p><a href="{{ day_url }}">← {{ day.name }}</a></p>
+    <h1><span class="day-swatch" style="background: {{ view.color }}"></span>Route bewerken</h1>
+    {% if concept.drafts %}
+    <p class="editor-status">Concept · {{ concept.drafts | length }} {{ "wijziging" if concept.drafts | length == 1 else "wijzigingen" }} niet opgeslagen</p>
+    {% elif concept.undone %}
+    <p class="muted">Alle wijzigingen zijn ongedaan gemaakt; met ↷ doe je ze opnieuw.</p>
+    {% else %}
+    <p class="muted">Geen wijzigingen: dit is de opgeslagen route van dag {{ view.number }}.</p>
+    {% endif %}
+    <dl class="editor-stats">
+      {% for line in stats %}
+      <div><dt>{{ line.label }}</dt><dd>{{ line.value }}{% if line.change %} <span class="editor-change">{{ line.change }}</span>{% endif %}</dd></div>
+      {% endfor %}
+    </dl>
+    {% if surface is none %}
+    <p class="muted">🛣 De ondergrond is niet bekend; na opslaan wordt hij opgehaald.</p>
+    {% elif surface %}
+    <p>🛣 {% for label, percent in surface %}{{ label }} {{ percent }}&nbsp;%{% if not loop.last %} · {% endif %}{% endfor %}</p>
+    {% endif %}
+    <section class="plan-section">
+      <h2>Wijzigingen</h2>
+      {% if steps %}
+      <ol class="editor-steps">
+        {% for label, undone in steps %}
+        <li{% if undone %} class="undone" title="Ongedaan gemaakt"{% endif %}>{{ label }}</li>
+        {% endfor %}
+      </ol>
+      {% else %}
+      <p class="muted">Nog niets veranderd.</p>
+      {% endif %}
+    </section>
+    {% if versions %}
+    <section class="plan-section">
+      <h2>Opgeslagen versies</h2>
+      <ul class="editor-versions">
+        {% for version in versions %}
+        <li>
+          <span>{{ version.label }}</span>
+          <span class="muted">{{ version.moment }}{% if version.is_current %} · nu{% endif %}</span>
+          {% if not version.is_current %}
+          <form method="post" action="{{ editor_url }}/restore" class="inline-form keeps-map-view">
+            {% include "_csrf.html" %}
+            <input type="hidden" name="version" value="{{ version.id }}">
+            <button type="submit" class="link">Terugzetten</button>
+          </form>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+    <p class="muted">Elke wijziging is een stap in het concept: met ↶ en ↷ ga je terug en weer vooruit. Pas met <em>Opslaan</em> krijgt de dag de nieuwe route; de grijze lijn is de opgeslagen route. Nieuwe stukken route komen van BRouter (profiel trekking).</p>
+    <noscript><p>De editor heeft JavaScript nodig.</p></noscript>
+  </aside>
+</div>
+{% endblock %}

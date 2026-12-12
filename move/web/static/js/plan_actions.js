@@ -47,13 +47,13 @@ function openDayPage(day) {
 
 function onRouteClick(day, hitLine, event) {
   // A new waypoint gets the place on the route nearest to the click. Otherwise, on the plan page,
-  // split mode asks to split and a click opens the page of the day; the page of a day stays,
-  // unless a stretch is being changed there (plan_reroute.js, loaded on that page only).
+  // split mode asks to split and a click opens the page of the day; the page of a day stays.
+  // In the route editor a tool takes the place (plan_editor.js, loaded on that page only).
   L.DomEvent.stopPropagation(event);
-  if (waypointAddView.on) {
+  if (typeof waypointAddView !== "undefined" && waypointAddView.on) {
     placeWaypoint(nearestOnLine(hitLine, event.latlng));
-  } else if (typeof rerouteView !== "undefined" && rerouteView.on) {
-    onRerouteTap(nearestOnLine(hitLine, event.latlng));
+  } else if (typeof editorView !== "undefined") {
+    onEditorTap(nearestOnLine(hitLine, event.latlng));
   } else if (planView.dayId) {
     return;
   } else if (splitView.on) {

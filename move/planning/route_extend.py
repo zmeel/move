@@ -1,19 +1,26 @@
-"""Make a plan day longer at its start or end: BRouter finds the roads from the old start or end
-to the place it was dragged to (Route wijzigen on the page of a day). Distance, climbing and
-surface (of BRouter's roads) follow as for a changed stretch, and the route from before is
-kept, to undo it.
+"""Make a route longer at its start or end in the route editor (Verlengen): BRouter finds the
+roads from the place the start was dragged to, or from the end to the place the end was
+dragged to. The new part gets the surface of BRouter's roads.
 """
 
 from dataclasses import dataclass
 
 from sqlalchemy.orm import Session
 
-from move.db.models import PlanDay
-from move.db.queries import plan_reroute as queries
-from move.db.queries.plan_surface_edits import flat_lengths
-from move.planning.day_edits import DayEditError, update_climbing
-from move.planning.reroute import MIN_SECTION_M, FetchRoute, LatLon, ascent_m, follow_surface
-from move.planning.reroute_surface import Section
+from move.db.queries import route_geometry as geometry
+from move.db.queries.route_geometry import Route
+from move.planning.day_edits import DayEditError
+from move.planning.reroute import (
+    MIN_SECTION_M,
+    FetchRoute,
+    LatLon,
+    Reroute,
+    ascent_m,
+    flat_part,
+    part_surface,
+)
+from move.planning.reroute_surface import Section, followed_surface
+from move.planning.route_draft import WorkingRoute
 from move.planning.route_surface import part_shares
 from move.routing.brouter import BrouterError, BrouterRoute
 
@@ -32,7 +39,7 @@ class Extension:
 
 @dataclass(frozen=True)
 class ExtensionSummary:
-    """How much longer the day becomes, and the climbing of the new part (None without)."""
+    """How much longer the route becomes, and the climbing of the new part (None without)."""
 
     added_m: float
     added_ascent_m: float | None
@@ -40,41 +47,43 @@ class ExtensionSummary:
 
 
 def plan_extension(
-    session: Session, day: PlanDay, side: str, place: LatLon, fetch: FetchRoute
+    session: Session, route: Route, side: str, place: LatLon, fetch: FetchRoute
 ) -> Extension:
-    """The roads from the place to the day's start, or from its end to the place."""
+    """The roads from the place to the route's start, or from its end to the place."""
     lat, lon = place
-    end_point = queries.point_at(session, day.id, SIDE_FRACTION[side])
+    end_point = geometry.point_at(session, route, SIDE_FRACTION[side])[:2]
     points = [(lon, lat), end_point] if side == START else [end_point, (lon, lat)]
     try:
-        route = fetch(points)
+        new_part = fetch(points)
     except BrouterError as error:
         raise DayEditError(str(error)) from error
-    if queries.line_length_m(session, route.coordinates) < MIN_SECTION_M:
+    if geometry.line_length_m(session, new_part.coordinates) < MIN_SECTION_M:
         raise DayEditError("Sleep het begin of het eind minstens 50 m verder.")
-    return Extension(side, route)
+    return Extension(side, new_part)
 
 
-def summarize_extension(session: Session, day: PlanDay, extension: Extension) -> ExtensionSummary:
+def summarize_extension(
+    session: Session, extension: Extension, has_elevation: bool
+) -> ExtensionSummary:
     """The length and climbing the new part adds."""
     coordinates = extension.route.coordinates
     return ExtensionSummary(
-        added_m=queries.line_length_m(session, coordinates),
-        added_ascent_m=ascent_m([point[2] for point in coordinates], day.has_elevation),
+        added_m=geometry.line_length_m(session, coordinates),
+        added_ascent_m=ascent_m([point[2] for point in coordinates], has_elevation),
         surface=part_shares(extension.route.way_parts),
     )
 
 
-def apply_extension(session: Session, day: PlanDay, extension: Extension) -> None:
-    """Put the new part before the start or after the end; the route before is kept for undo."""
-    old_length = flat_lengths(session, day.id)[day.id]
-    part = [
-        (lon, lat, z if day.has_elevation else 0.0) for lon, lat, z in extension.route.coordinates
-    ]
-    new_route = queries.extended_route(
-        session, day.id, queries.line_wkt(part), at_start=extension.side == START
+def extended(
+    session: Session, working: WorkingRoute, has_elevation: bool, extension: Extension
+) -> WorkingRoute:
+    """The route with the new part before its start or after its end: an empty stretch at
+    that end grows into the new part."""
+    part = flat_part(extension.route.coordinates, has_elevation)
+    route = geometry.extended(session, working.route, part, at_start=extension.side == START)
+    lengths = (geometry.flat_length(session, working.route), geometry.flat_length(session, route))
+    edge = Section(SIDE_FRACTION[extension.side], SIDE_FRACTION[extension.side])
+    new_part = Reroute(edge, extension.route)
+    return WorkingRoute(
+        route, followed_surface(working.surfaces, edge, lengths, part_surface(new_part))
     )
-    day.previous_route, day.route = day.route, new_route
-    update_climbing(session, day)
-    edge = SIDE_FRACTION[extension.side]  # an empty stretch there grew into the new part
-    follow_surface(session, day, Section(edge, edge), old_length, extension.route)

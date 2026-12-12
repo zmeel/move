@@ -1,5 +1,5 @@
-"""The surface of a day after a stretch of its route was replaced (Route wijzigen), or after
-the route was turned around.
+"""The surface of a route after a stretch of it was replaced, it was made longer or shorter, or
+it was turned around (the route editor).
 
 The parts before and after the stretch keep their surface: their stretches are moved to where
 those parts now lie on the longer or shorter route. The new stretch gets the surface of the
@@ -76,3 +76,30 @@ def mirrored_stretches(stretches: list[SurfaceStretch]) -> list[SurfaceStretch]:
                        stretch.surface, stretch.osm_surface)
         for stretch in reversed(stretches)
     ]  # fmt: skip
+
+
+def followed_surface(
+    stretches: list[SurfaceStretch] | None,
+    replaced: Section,
+    flat_lengths: tuple[float, float],
+    part_surface: list[SurfaceStretch] | None,
+) -> list[SurfaceStretch] | None:
+    """The surface after replaced (old fractions) got a new part; None if not known.
+
+    flat_lengths are the flat lengths of the route before and after: the parts around the
+    stretch keep their length, so their fractions scale by old / new. Without a surface of
+    the route, or of the new part, the surface is not known."""
+    if stretches is None or part_surface is None:
+        return None
+    old_length, new_length = flat_lengths
+    scale = old_length / (new_length or 1.0)
+    new_part = Section(replaced.start * scale, 1.0 - (1.0 - replaced.end) * scale)
+    return rerouted_stretches(stretches, replaced, new_part, part_surface)
+
+
+def kept_stretches(stretches: list[SurfaceStretch] | None, kept: Section) -> list | None:
+    """The surface of the route cut back to the part kept, whose fractions run 0 to 1 again."""
+    if stretches is None:
+        return None
+    moved = [moved_part(stretch, kept, Section(0.0, 1.0)) for stretch in stretches]
+    return [stretch for stretch in moved if stretch is not None]

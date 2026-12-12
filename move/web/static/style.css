@@ -1337,8 +1337,7 @@ dialog.notes-editor::backdrop {
 }
 
 .split-mode .split-control-hint,
-.waypoint-mode .waypoint-control-hint,
-.reroute-mode .reroute-control-hint {
+.waypoint-mode .waypoint-control-hint {
   display: block;
 }
 
@@ -1354,6 +1353,11 @@ dialog.notes-editor::backdrop {
 .reroute-mode .leaflet-interactive.reroute-via,
 .reroute-mode .leaflet-interactive.reroute-edge {
   cursor: grab;
+}
+
+/* With a tool of the route editor on, a tap on a waypoint is a tap on the route under it. */
+.reroute-mode .waypoint-icon:not(.reroute-via, .reroute-edge) {
+  pointer-events: none;
 }
 
 .waypoint-popup {
@@ -1572,5 +1576,150 @@ dialog.notes-editor::backdrop {
 
   .map-mode-hints {
     right: 64px; /* clear of a status on the top switch */
+  }
+}
+
+/* Route editor of a plan day: tools above the map, numbers and steps in the sidebar */
+.editor-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  align-items: center;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.editor-tools,
+.editor-history {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.editor-history {
+  margin-left: auto;
+}
+
+.editor-bar form {
+  margin: 0;
+}
+
+.editor-bar button {
+  padding: 0.35rem 0.7rem;
+  font-size: 0.9rem;
+}
+
+button.editor-tool {
+  background: white;
+  color: var(--text);
+  border: 1px solid var(--line);
+}
+
+button.editor-tool[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+
+.editor-bar button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.editor-hint {
+  margin: 0;
+  padding: 0.3rem 0.75rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.editor-status {
+  font-weight: 600;
+  color: #9a5b00;
+}
+
+.editor-stats {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: start;
+  gap: 0.25rem 1.5rem;
+  margin: 0;
+}
+
+.editor-stats dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.editor-stats dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.editor-change {
+  display: block;
+  font-weight: 400;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.editor-steps,
+.editor-versions {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.editor-steps li.undone {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.editor-versions {
+  padding-left: 0;
+  list-style: none;
+}
+
+.editor-versions li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  align-items: baseline;
+  padding: 0.25rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.popup-actions-column {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.day-route-edit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.map-sidebar .day-route-edit a.button {
+  color: white;
+}
+
+@media (max-width: 50rem) {
+  /* One row of tools that scrolls sideways, and the undo and save buttons below it. */
+  .editor-tools {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .editor-tools button {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .editor-history {
+    margin-left: 0;
   }
 }

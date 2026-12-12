@@ -1,9 +1,14 @@
-{# Turn the route around, or undo the last change of the route (✏ Route wijzigen on the map,
-   plan_reroute.js). Both keep the map's view (plan_map_view.js). #}
-{% if day.previous_route is not none %}
-<form method="post" action="{{ day_url }}/route/undo" class="inline-form day-reroute-undo keeps-map-view">
+{# The route of the day is changed in the route editor (plan_day_editor.html). Here: a link to
+   it, whether it has a concept open, and undoing the last save (it keeps the map's view). #}
+<div class="day-route-edit">
+  <a class="button" href="{{ day_url }}/editor">✏ Route bewerken</a>
+  {% if concept_open %}<span class="muted">Er staat een concept met wijzigingen open.</span>{% endif %}
+</div>
+{% if can_undo_save %}
+<form method="post" action="{{ day_url }}/route/undo" class="inline-form day-reroute-undo keeps-map-view"
+      data-confirm="De route van vóór de laatste keer opslaan terugzetten?" onsubmit="return confirm(this.dataset.confirm)">
   {% include "_csrf.html" %}
-  <button type="submit" class="link">↶ Routewijziging ongedaan maken</button>
-  <span class="muted">De grijze lijn op de kaart is de route van vóór de wijziging.</span>
+  <button type="submit" class="link">↶ Vorige versie terugzetten</button>
+  <span class="muted">De grijze lijn op de kaart is die vorige versie.</span>
 </form>
 {% endif %}

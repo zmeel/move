@@ -109,10 +109,10 @@ function drawSurfaceBand(chart) {
 }
 
 async function loadSurfaces() {
-  const { planId, dayId } = document.getElementById("plan-map").dataset;
+  const { planId, dayId, surfacesUrl } = document.getElementById("plan-map").dataset;
   surfaceView.details.replaceChildren(textElement("laden…"));
   try {
-    surfaceView.data = await fetchJsonOnce(planSurfacesUrl(planId, dayId));
+    surfaceView.data = await fetchJsonOnce(surfacesUrl || planSurfacesUrl(planId, dayId));
     surfaceView.layer = L.layerGroup(allStretches(surfaceView.data).map(surfaceLine));
     showSurfaceDetails(surfaceView.data);
   } catch (error) {
@@ -162,8 +162,9 @@ function surfaceLegendControl() {
 }
 
 function initPlanSurfaces() {
-  // Only for a plan with days, once plan_map.js has made the map.
-  if (!planView.map || !document.getElementById("plan-map").dataset.candidatesUrl) {
+  // Only for a plan with days (or the route editor), once plan_map.js has made the map.
+  const dataset = planView.map ? document.getElementById("plan-map").dataset : {};
+  if (!dataset.candidatesUrl && !dataset.surfacesUrl) {
     return;
   }
   const pane = planView.map.createPane(SURFACE_PANE);

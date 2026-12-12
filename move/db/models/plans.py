@@ -72,8 +72,8 @@ class PlanDay(SharedNotes, Base):
     The route keeps the elevation of every point as Z; `has_elevation` tells whether those
     are real elevations (False: the GPX had none, or the day predates migration 0010).
     `surface_status` says whether the surface of the route is known (plan_surfaces.py);
-    `surface_attempts` counts failed look-ups since the last success. `previous_route` is the
-    route before the last change of a stretch (Route wijzigen), so that change can be undone.
+    `surface_attempts` counts failed look-ups since the last success. Earlier routes of the day
+    are kept as versions (plan_route_versions.py).
     """
 
     __tablename__ = "plan_days"
@@ -89,9 +89,6 @@ class PlanDay(SharedNotes, Base):
     name: Mapped[str] = mapped_column(String(200))
     source_file: Mapped[str] = mapped_column(String(255))
     route: Mapped[object] = mapped_column(Geometry("LINESTRINGZ", srid=4326, spatial_index=False))
-    previous_route: Mapped[object | None] = mapped_column(
-        Geometry("LINESTRINGZ", srid=4326, spatial_index=False)
-    )
     has_elevation: Mapped[bool] = mapped_column(server_default=expression.false())
     ascent_m: Mapped[float | None]
     descent_m: Mapped[float | None]

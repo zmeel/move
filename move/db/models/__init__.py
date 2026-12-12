@@ -1,6 +1,7 @@
 """All Move models. Importing this package registers every table on Base.metadata."""
 
 from move.db.models.accounts import Account, AthleteProfile
+from move.db.models.plan_route_versions import PlanRouteVersion
 from move.db.models.plan_surfaces import PlanDaySurface
 from move.db.models.plans import Plan, PlanDay, PlanDayWorkout, PlanMember, PlanWaypoint
 from move.db.models.sports import ActivityType, SportType
@@ -26,6 +27,7 @@ __all__ = [
     "PlanDaySurface",
     "PlanDayWorkout",
     "PlanMember",
+    "PlanRouteVersion",
     "PlanWaypoint",
     "RawFile",
     "SportType",

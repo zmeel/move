@@ -1,8 +1,8 @@
-"""Reading a request to change a stretch of a plan day or to make it longer, and asking BRouter
-with the settings.
+"""Reading what a tool of the route editor asks for, and asking BRouter with the settings.
 
-Places come as "lat,lon"; the places to pass as "lat,lon;lat,lon"; the side to make longer as
-"start" or "end". The same fields serve the preview (a query string) and the change (a form).
+Places come as "lat,lon"; the places to pass as "lat,lon;lat,lon"; the side to make longer or
+cut off as "start" or "end". The same fields serve the preview (a query string) and the change
+(a form).
 """
 
 from collections.abc import Iterator, Mapping
@@ -38,7 +38,8 @@ def parse_reroute(fields: Mapping[str, str]) -> RerouteRequest | None:
 
 
 def parse_extension(fields: Mapping[str, str]) -> tuple[str, LatLon] | None:
-    """The side to make longer and the place to go to; None if either is missing or invalid."""
+    """The side to make longer (or cut off) and the place to go to (or cut at); None if either
+    is missing or invalid."""
     side, place = fields.get("side", ""), parse_place(fields.get("place", ""))
     return None if side not in SIDES or place is None else (side, place)
 

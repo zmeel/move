@@ -5,6 +5,7 @@ from fastapi.responses import HTMLResponse
 
 from move.web.plan_access import DayOfPlan, OnPlan
 from move.web.plan_day_page import render_day
+from move.web.route_editor_page import render_editor
 from move.web.viewer import current_viewer
 
 router = APIRouter(prefix="/plans/{plan_id}", dependencies=[Depends(current_viewer)])
@@ -14,3 +15,9 @@ router = APIRouter(prefix="/plans/{plan_id}", dependencies=[Depends(current_view
 def day_page(on: OnPlan, day: DayOfPlan) -> HTMLResponse:
     """One day of a plan: map, profile, workouts and the forms that change it."""
     return render_day(on, day)
+
+
+@router.get("/days/{day_id}/editor", response_class=HTMLResponse)
+def editor_page(on: OnPlan, day: DayOfPlan) -> HTMLResponse:
+    """The route editor of a day: change the route step by step, then save or throw away."""
+    return render_editor(on, day)

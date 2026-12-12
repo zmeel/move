@@ -22,7 +22,7 @@ const OTHER_DAYS_PANE = "otherDays";
 const OTHER_DAYS_PANE_Z_INDEX = 340;
 const OTHER_DAY_STYLE = { color: "#9aa5b1", weight: 4, opacity: 0.8, pane: OTHER_DAYS_PANE };
 const OTHER_DAY_HOVER = { color: "#5f6b7a", opacity: 1 };
-// The day's route before its last change (Route wijzigen, omdraaien), under the day's own line.
+// The day's route before its last save, or in the route editor the saved route, under the day.
 const PREVIOUS_ROUTE_STYLE = { color: "#7b8794", weight: PLAN_ROUTE_WEIGHT, opacity: 0.9 };
 // Workouts added by hand: dotted instead of dashed, so they stand apart from those found.
 const ADDED_STYLE = { dashArray: "1 7", lineCap: "round" };
@@ -67,11 +67,12 @@ function drawDays(days) {
 }
 
 function onOtherDayClick(day, event) {
-  // In a map mode a grey day is just a place on the map; otherwise it opens that day's page.
-  if (waypointAddView.on) {
+  // In a map mode or the route editor (plan_editor.js) a grey day is just a place on the map;
+  // otherwise it opens that day's page.
+  if (typeof waypointAddView !== "undefined" && waypointAddView.on) {
     placeWaypoint(event.latlng);
-  } else if (typeof rerouteView !== "undefined" && rerouteView.on) {
-    onRerouteTap(event.latlng);
+  } else if (typeof editorView !== "undefined") {
+    onEditorTap(event.latlng);
   } else {
     openDayPage(day);
   }
@@ -92,11 +93,12 @@ function drawOtherDays(days) {
   }
 }
 
-function drawPreviousRoute(coordinates) {
+function drawPreviousRoute(coordinates, dataset) {
   // Only the page of a day that was changed has one; a tap on it counts as a tap on the map.
   if (coordinates) {
     const line = L.polyline(coordinates, PREVIOUS_ROUTE_STYLE).addTo(planView.map);
-    line.bindTooltip(textElement("Route vóór de laatste wijziging"), { sticky: true });
+    const name = dataset.editorUrl ? "Opgeslagen route" : "Vorige versie van de route";
+    line.bindTooltip(textElement(name), { sticky: true });
   }
 }
 
@@ -146,7 +148,11 @@ function connectListLinks() {
 }
 
 function planMapUrl(planId, dataset) {
-  // Also used to keep a plan offline (plan_offline.js): the same URL finds the kept copy.
+  // Also used to keep a plan offline (plan_offline.js): the same URL finds the kept copy. The
+  // route editor has its own (data-map-url).
+  if (dataset.mapUrl) {
+    return dataset.mapUrl;
+  }
   const ridden = encodeURIComponent(dataset.riddenIds || "");
   const oneDay = dataset.dayId ? `&day=${encodeURIComponent(dataset.dayId)}` : "";
   return `/api/plans/${planId}/map?ridden=${ridden}${oneDay}`;
@@ -157,7 +163,7 @@ async function loadPlan(planId, dataset) {
   planView.days = data.days;
   planView.waypoints = data.waypoints;
   drawOtherDays(data.other_days);
-  drawPreviousRoute(data.previous_route);
+  drawPreviousRoute(data.previous_route, dataset);
   drawDays(data.days);
   drawRidden(data.ridden, dataset.addedIds);
   drawWaypoints(data.waypoints);

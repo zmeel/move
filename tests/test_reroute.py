@@ -1,5 +1,5 @@
-"""Changing a stretch of a plan day through BRouter (mocked with respx), turning the route
-around, and undoing either."""
+"""Verleggen and Stuk eruit in the route editor, through BRouter (mocked with respx): each is a
+step of the concept, and the day keeps its route until the concept is saved."""
 
 from urllib.parse import parse_qs, urlparse
 
@@ -12,16 +12,18 @@ from sqlalchemy.orm import Session
 from move.config import get_settings
 from move.db.models import PlanDay
 from move.db.queries.plan_days import day_rows
-from move.planning.day_edits import split_day
+from move.planning.reroute import RerouteRequest, plan_reroute, rerouted
+from move.planning.route_draft import WorkingRoute
+from move.planning.surfaces import SurfaceStretch
+from tests.editor_helpers import editor, ends, first_day, surface_classes, working
 from tests.test_brouter import geojson, message
-from tests.test_surface_lookup import surfaces_of, two_day_plan, with_known_surface
+from tests.test_surface_lookup import surfaces_of
 from tests.test_web_plans import post
 from tests.user_helpers import admin_client
 
 pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("configured")]
 BROUTER_URL = "https://brouter.test/brouter"
-# Day 1 runs east along latitude 50 from 4.00 to 4.02. The stretch from 4.005 to 4.015 is
-# changed into a detour north through 50.003, 4.01.
+# The stretch of day 1 from 4.005 to 4.015 becomes a detour north through 50.003, 4.01.
 STRETCH = {"start": "50.0,4.005", "end": "50.0,4.015", "via": "50.003,4.01"}
 DETOUR = [[4.005, 50.0, 15.0], [4.01, 50.003, 40.0], [4.015, 50.0, 16.0]]
 # The roads of the detour: a gravel track up to its top, a dirt path down.
@@ -38,52 +40,47 @@ def brouter(monkeypatch: pytest.MonkeyPatch) -> respx.Route:
         yield respx.get(BROUTER_URL).mock(return_value=httpx.Response(200, json=geojson(DETOUR)))
 
 
-def first_day(session: Session) -> tuple[int, int]:
-    """A plan with two days whose surface is known; the ids of the plan and its first day."""
-    plan = two_day_plan(session)
-    first, _ = with_known_surface(session, plan)
-    return plan.id, first
-
-
 def test_the_preview_shows_the_new_stretch_and_compares_it(session: Session, brouter) -> None:
     plan_id, day_id = first_day(session)
-    url = f"/api/plans/{plan_id}/days/{day_id}/reroute"
-    data = admin_client(session).get(url, params=STRETCH).json()
-    assert data["coordinates"][1] == [50.003, 4.01]
-    assert data["old_m"] == pytest.approx(716, abs=2)  # 0.01 degree of longitude at 50 N
-    assert data["new_m"] > data["old_m"] and data["new_ascent_m"] > data["old_ascent_m"]
+    data = admin_client(session).get(f"/api{editor(plan_id, day_id, 'reroute')}", params=STRETCH)
+    assert data.json()["coordinates"][1] == [50.003, 4.01]
+    assert data.json()["old_m"] == pytest.approx(716, abs=2)  # 0.01 degree of longitude at 50 N
+    assert data.json()["new_m"] > data.json()["old_m"]
+    assert data.json()["new_ascent_m"] > data.json()["old_ascent_m"]
     sent = parse_qs(urlparse(str(brouter.calls.last.request.url)).query)
     assert sent["lonlats"] == ["4.005000,50.000000|4.010000,50.003000|4.015000,50.000000"]
     assert sent["profile"] == ["trekking"]
 
 
-def test_saving_replaces_the_stretch_and_keeps_the_rest(session: Session) -> None:
+def test_a_change_is_a_step_and_the_day_keeps_its_route(session: Session) -> None:
     plan_id, day_id = first_day(session)
     client = admin_client(session)
     before_m = day_rows(session, plan_id)[0].distance_m
-    response = post(client, f"/plans/{plan_id}/days/{day_id}/route", STRETCH)
+    response = post(client, editor(plan_id, day_id, "reroute"), STRETCH)
+    assert response.headers["location"] == editor(plan_id, day_id)
+    assert day_rows(session, plan_id)[0].distance_m == pytest.approx(before_m)
+    assert surface_classes(working(session, day_id)) is None  # BRouter sent no roads
+    page = client.get(editor(plan_id, day_id)).text
+    assert "Verlegd: 0,7 km → 1,0 km" in page and "1 wijziging niet opgeslagen" in page
+
+
+def test_saving_makes_the_concept_the_route_of_the_day(session: Session) -> None:
+    plan_id, day_id = first_day(session)
+    client = admin_client(session)
+    before_m = day_rows(session, plan_id)[0].distance_m
+    post(client, editor(plan_id, day_id, "reroute"), STRETCH)
+    response = post(client, editor(plan_id, day_id, "save"), {})
     assert response.headers["location"] == f"/plans/{plan_id}/days/{day_id}"
     day = session.get(PlanDay, day_id)
     session.refresh(day)
-    assert day.previous_route is not None and day_rows(session, plan_id)[0].distance_m > before_m
-    assert [row[2] for row in surfaces_of(session, day_id)] == ["gravel", "unknown", "paved"]
-    assert (day.surface_status, day.ascent_m > 0) == ("pending", True)
-    assert "Route gewijzigd" in client.get(f"/plans/{plan_id}/days/{day_id}").text
-
-
-def test_undo_puts_the_old_route_back(session: Session) -> None:
-    plan_id, day_id = first_day(session)
-    client = admin_client(session)
-    before_m = day_rows(session, plan_id)[0].distance_m
-    post(client, f"/plans/{plan_id}/days/{day_id}/route", STRETCH)
-    assert "Routewijziging ongedaan maken" in client.get(f"/plans/{plan_id}/days/{day_id}").text
-    post(client, f"/plans/{plan_id}/days/{day_id}/route/undo", {})
-    day = session.get(PlanDay, day_id)
-    session.refresh(day)
-    assert day.previous_route is None and surfaces_of(session, day_id) == []
-    assert day_rows(session, plan_id)[0].distance_m == pytest.approx(before_m, abs=0.5)
+    assert day_rows(session, plan_id)[0].distance_m > before_m
+    assert (day.surface_status, surfaces_of(session, day_id), day.ascent_m > 0) == (
+        "pending",
+        [],
+        True,
+    )
     page = client.get(f"/plans/{plan_id}/days/{day_id}").text
-    assert "ongedaan gemaakt" in page and "Routewijziging ongedaan maken" not in page
+    assert "De route is opgeslagen" in page and "Vorige versie terugzetten" in page
 
 
 def test_a_refusal_of_brouter_changes_nothing(session: Session, brouter) -> None:
@@ -92,14 +89,14 @@ def test_a_refusal_of_brouter_changes_nothing(session: Session, brouter) -> None
         return_value=httpx.Response(400, text="via1-position not mapped in existing datafile")
     )
     client = admin_client(session)
-    post(client, f"/plans/{plan_id}/days/{day_id}/route", STRETCH)
-    assert session.get(PlanDay, day_id).previous_route is None
-    assert "te ver van een weg" in client.get(f"/plans/{plan_id}/days/{day_id}").text
+    post(client, editor(plan_id, day_id, "reroute"), STRETCH)
+    page = client.get(editor(plan_id, day_id)).text
+    assert "te ver van een weg" in page and "Nog niets veranderd" in page
 
 
 def test_places_off_the_route_or_too_close_are_refused(session: Session, brouter) -> None:
     plan_id, day_id = first_day(session)
-    url = f"/api/plans/{plan_id}/days/{day_id}/reroute"
+    url = f"/api{editor(plan_id, day_id, 'reroute')}"
     client = admin_client(session)
     far = client.get(url, params=STRETCH | {"start": "50.1,4.005"})
     close = client.get(url, params=STRETCH | {"end": "50.0,4.0051"})
@@ -109,75 +106,49 @@ def test_places_off_the_route_or_too_close_are_refused(session: Session, brouter
     assert brouter.call_count == 0
 
 
-def test_a_split_forgets_the_change_that_could_be_undone(session: Session) -> None:
+def test_a_stretch_taken_out_goes_along_brouter_without_places(session: Session, brouter) -> None:
     plan_id, day_id = first_day(session)
-    post(admin_client(session), f"/plans/{plan_id}/days/{day_id}/route", STRETCH)
-    day = session.get(PlanDay, day_id)
-    session.refresh(day)
-    split_day(session, day, 50.0, 4.003)
-    assert day.previous_route is None
-
-
-def route_ends(session: Session, day_id: int) -> tuple[float, float]:
-    """The longitude of the first and the last point of the day's route."""
-    route = select(PlanDay.route).where(PlanDay.id == day_id).scalar_subquery()
-    query = select(func.ST_X(func.ST_StartPoint(route)), func.ST_X(func.ST_EndPoint(route)))
-    start, end = session.execute(query).one()
-    return round(start, 4), round(end, 4)
-
-
-def reversed_day(session: Session) -> tuple[int, int, PlanDay, tuple]:
-    """The first day turned around through the page; plan id, day id, the day and how it was."""
-    plan_id, day_id = first_day(session)
-    day = session.get(PlanDay, day_id)
-    before = (route_ends(session, day_id), day.ascent_m, day.descent_m)
-    post(admin_client(session), f"/plans/{plan_id}/days/{day_id}/route/reverse", {})
-    session.refresh(day)
-    return plan_id, day_id, day, before
-
-
-def test_turning_around_swaps_start_end_climbing_and_surface(session: Session) -> None:
-    _plan_id, day_id, day, ((start, end), ascent_m, descent_m) = reversed_day(session)
-    assert route_ends(session, day_id) == (end, start)
-    assert (day.ascent_m, day.descent_m) == (pytest.approx(descent_m), pytest.approx(ascent_m))
-    assert [row[2] for row in surfaces_of(session, day_id)] == ["paved", "gravel"]
-    assert (day.surface_status, day.previous_route is not None) == ("done", True)
-
-
-def test_undoing_a_turn_turns_the_surface_back_too(session: Session) -> None:
-    plan_id, day_id, day, ((start, end), _ascent_m, _descent_m) = reversed_day(session)
-    post(admin_client(session), f"/plans/{plan_id}/days/{day_id}/route/undo", {})
-    session.refresh(day)
-    assert route_ends(session, day_id) == (start, end) and day.previous_route is None
-    assert [row[:3] for row in surfaces_of(session, day_id)] == [
-        (0.0, 0.5, "gravel"), (0.5, 1.0, "paved")]  # fmt: skip
-    assert day.surface_status == "done"
-
-
-def test_the_map_of_a_changed_day_shows_its_previous_route(session: Session) -> None:
-    plan_id, day_id = first_day(session)
+    brouter.mock(return_value=httpx.Response(200, json=geojson(DETOUR[::2])))
     client = admin_client(session)
-    url = f"/api/plans/{plan_id}/map"
-    assert client.get(url, params={"day": day_id}).json()["previous_route"] is None
-    post(client, f"/plans/{plan_id}/days/{day_id}/route", STRETCH)
-    previous = client.get(url, params={"day": day_id}).json()["previous_route"]
-    assert [50.003, 4.01] not in previous and previous[0] == [50.0, 4.0]
-    assert client.get(url).json()["previous_route"] is None  # the plan page has none
-    other_plan = two_day_plan(session)
-    other_url = f"/api/plans/{other_plan.id}/map"
-    assert client.get(other_url, params={"day": day_id}).json()["previous_route"] is None
+    post(client, editor(plan_id, day_id, "reroute"), STRETCH | {"via": ""})
+    sent = parse_qs(urlparse(str(brouter.calls.last.request.url)).query)
+    assert sent["lonlats"] == ["4.005000,50.000000|4.015000,50.000000"]
+    assert "Stuk eruit: 0,7 km → 0,7 km" in client.get(editor(plan_id, day_id)).text
+
+
+def loop_route(session: Session) -> object:
+    """East from 4.00 to 4.01, a loop north and back to 4.0102 (14 m further), then to 4.02."""
+    line = "SRID=4326;LINESTRING Z (4 50 0, 4.01 50 0, 4.01 50.005 0, 4.0102 50 0, 4.02 50 0)"
+    return session.scalar(select(func.ST_GeomFromEWKT(line)))
+
+
+def test_a_loop_taken_out_is_joined_straight(session: Session) -> None:
+    gravel = [SurfaceStretch(0.0, 1.0, "gravel", "gravel")]
+    loop = WorkingRoute(loop_route(session), gravel)
+    request = RerouteRequest((50.0, 4.01), (50.0, 4.0102), [])
+    reroute = plan_reroute(session, loop.route, request, fetch=lambda _points: pytest.fail())
+    changed = rerouted(session, loop, False, reroute)
+    assert reroute.straight and reroute.route.length_m == pytest.approx(14, abs=1)
+    assert ends(session, changed.route) == (4.0, 4.02)
+    assert surface_classes(changed) == ["gravel", "unknown", "gravel"]
 
 
 def test_the_roads_of_the_new_stretch_give_its_surface(session: Session, brouter) -> None:
     brouter.mock(return_value=httpx.Response(200, json=geojson(DETOUR, messages=DETOUR_ROADS)))
     plan_id, day_id = first_day(session)
     client = admin_client(session)
-    preview = client.get(f"/api/plans/{plan_id}/days/{day_id}/reroute", params=STRETCH).json()
+    url = f"/api{editor(plan_id, day_id, 'reroute')}"
+    preview = client.get(url, params=STRETCH).json()
     assert preview["old_surface"] == [["Asfalt / verhard", 50], ["Gravel", 50]]
     assert preview["new_surface"] == [["Gravel", 50], ["Onverhard", 50]]
-    post(client, f"/plans/{plan_id}/days/{day_id}/route", STRETCH)
+    post(client, editor(plan_id, day_id, "reroute"), STRETCH)
+    post(client, editor(plan_id, day_id, "save"), {})
     day = session.get(PlanDay, day_id)
     session.refresh(day)
-    surfaces = [row[2] for row in surfaces_of(session, day_id)]
-    assert surfaces == ["gravel", "gravel", "unpaved", "paved"]
+    assert [row[2] for row in surfaces_of(session, day_id)] == [
+        "gravel",
+        "gravel",
+        "unpaved",
+        "paved",
+    ]
     assert day.surface_status == "done"  # nothing left to look up

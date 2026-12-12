@@ -1,10 +1,12 @@
-"""The surface of a day after a stretch of its route was replaced or the route turned around:
-worked out by hand."""
+"""The surface of a route after a stretch of it was replaced, it was made longer or shorter, or
+it was turned around: worked out by hand."""
 
 import pytest
 
 from move.planning.reroute_surface import (
     Section,
+    followed_surface,
+    kept_stretches,
     mirrored_stretches,
     rerouted_stretches,
     section_shares,
@@ -66,3 +68,30 @@ def test_the_surface_of_a_section_is_shared_by_its_length() -> None:
     assert section_shares([GRAVEL, ASPHALT], Section(0.3, 0.6)) == [
         ("Asfalt / verhard", 33), ("Gravel", 67)]  # fmt: skip
     assert section_shares([], Section(0.3, 0.6)) == []
+
+
+def test_followed_surface_scales_the_parts_around_by_the_flat_lengths() -> None:
+    # As the first test, with lengths: 10 before and 15 after. The new part has its own roads.
+    result = followed_surface([GRAVEL, ASPHALT], Section(0.4, 0.6), (10.0, 15.0), [GRAVEL])
+    assert rounded(result) == [
+        (0.0, 0.2667, "gravel"), (0.2667, 0.5, "gravel"), (0.7333, 1.0, "paved")]  # fmt: skip
+
+
+def test_followed_surface_is_unknown_without_a_surface_of_the_route_or_the_part() -> None:
+    assert followed_surface(None, Section(0.4, 0.6), (10.0, 15.0), []) is None
+    assert followed_surface([GRAVEL, ASPHALT], Section(0.4, 0.6), (10.0, 15.0), None) is None
+
+
+def test_a_longer_end_grows_from_an_empty_stretch_at_the_end() -> None:
+    # 10 km made 12 km at its end: the old route is 0 to 10/12, the new part 10/12 to 1.
+    result = followed_surface([GRAVEL, ASPHALT], Section(1.0, 1.0), (10.0, 12.0), [])
+    assert rounded(result) == [
+        (0.0, 0.4167, "gravel"), (0.4167, 0.8333, "paved"), (0.8333, 1.0, "unknown")]  # fmt: skip
+
+
+def test_a_shorter_route_keeps_the_surface_of_the_part_kept() -> None:
+    # The first 0.8 of the route is kept: gravel 0-0.5 becomes 0-0.625, asphalt the rest.
+    kept = kept_stretches([GRAVEL, ASPHALT], Section(0.0, 0.8))
+    assert rounded(kept) == [(0.0, 0.625, "gravel"), (0.625, 1.0, "paved")]
+    assert rounded(kept_stretches([GRAVEL, ASPHALT], Section(0.6, 1.0))) == [(0.0, 1.0, "paved")]
+    assert kept_stretches(None, Section(0.0, 0.8)) is None

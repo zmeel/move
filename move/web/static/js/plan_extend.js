@@ -1,16 +1,16 @@
-// Page of a day, with "✏ Route wijzigen" on: the start (A) and the end (B) of the day can be
-// dragged to a new place, to make the day longer there. Move's server asks BRouter for the roads
-// from that place to the start, or from the end to that place; the new part shows dashed, with
-// how much longer the day gets. "Opslaan" stores it (undo is in the sidebar), "Annuleren" puts
-// the point back. Uses planView and symbolIcon from plan_map.js, rerouteView, clearReroute,
-// choicePopup, showPopupAt, fetchPreview, placeText, sharesText and REROUTE_PREVIEW_STYLE from
-// plan_reroute.js, rememberMapView from plan_map_view.js, postForm from plan_actions.js, kmText
-// and METRES_PER_KM from plan_profile.js and textElement from common.js.
+// Route editor, Verlengen: the start (A) and the end (B) of the route can be dragged to a new
+// place, to make the route longer there. Move's server asks BRouter for the roads from that
+// place to the start, or from the end to that place; the new part shows dashed, with how much
+// longer the route gets. "Toepassen" makes it a step of the concept, "Annuleren" puts the point
+// back. Uses planView and symbolIcon from plan_map.js, clearReroute, choicePopup, showPopupAt,
+// fetchPreview, placeText, sharesText and REROUTE_PREVIEW_STYLE from plan_reroute.js, kmText
+// and METRES_PER_KM from plan_profile.js, textElement from common.js, and editorPost and
+// editorPreviewUrl from plan_editor.js.
 "use strict";
 
 const EXTEND_EDGES = [
-  { side: "start", letter: "A", index: 0, title: "Begin: sleep het om de dag daar langer te maken" },
-  { side: "end", letter: "B", index: -1, title: "Eind: sleep het om de dag daar langer te maken" },
+  { side: "start", letter: "A", index: 0, title: "Begin: sleep het om de route daar langer te maken" },
+  { side: "end", letter: "B", index: -1, title: "Eind: sleep het om de route daar langer te maken" },
 ];
 const EXTEND_HANDLE_Z_OFFSET = 1000; // above waypoints at the start or end of the day
 const extendView = { handles: [], preview: null, asked: 0 };
@@ -38,7 +38,7 @@ function extensionFields(handle) {
 }
 
 function extensionLines(data) {
-  const lines = [`De dag wordt ${kmText(data.added_m / METRES_PER_KM)} langer`];
+  const lines = [`De route wordt ${kmText(data.added_m / METRES_PER_KM)} langer`];
   if (data.added_ascent_m !== null) {
     lines.push(`Klimmen erbij: ${Math.round(data.added_ascent_m)} m`);
   }
@@ -49,8 +49,7 @@ function extensionLines(data) {
 }
 
 function saveExtension(handle) {
-  rememberMapView(); // the page comes back where the change was made
-  postForm(`/plans/${planView.planId}/days/${planView.dayId}/route/extend`, extensionFields(handle));
+  editorPost("extend", extensionFields(handle));
 }
 
 function showExtension(handle, data) {
@@ -64,10 +63,9 @@ function showExtension(handle, data) {
 
 async function askExtension(handle) {
   const asked = ++extendView.asked;
-  const query = new URLSearchParams(extensionFields(handle));
   showPopupAt(handle, textElement("Route zoeken…"));
   try {
-    const data = await fetchPreview(`/api/plans/${planView.planId}/days/${planView.dayId}/extend?${query}`);
+    const data = await fetchPreview(editorPreviewUrl("extend", extensionFields(handle)));
     if (asked === extendView.asked) {
       showExtension(handle, data);
     }
@@ -83,16 +81,13 @@ function extendHandle(edge) {
     icon: symbolIcon(edge.letter, "reroute-edge"), draggable: true, title: edge.title,
     zIndexOffset: EXTEND_HANDLE_Z_OFFSET, side: edge.side, edgeIndex: edge.index,
   });
-  handle.on("dragstart", () => {
-    clearReroute(); // one change at a time: a stretch being chosen is let go
-    cancelExtension(handle);
-  });
+  handle.on("dragstart", () => cancelExtension(handle));
   handle.on("dragend", () => askExtension(handle));
   return handle;
 }
 
 function showExtendHandles(on) {
-  // With Route wijzigen on, A and B stand at the start and end of the day.
+  // With Verlengen chosen, A and B stand at the start and end of the route.
   cancelExtension();
   extendView.handles.forEach((handle) => handle.remove());
   extendView.handles = on ? EXTEND_EDGES.map(extendHandle) : [];

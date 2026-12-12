@@ -19,8 +19,6 @@
   <script src="{{ static_url('js/plan_nearby.js') }}" defer></script>
   <script src="{{ static_url('js/plan_profile.js') }}" defer></script>
   <script src="{{ static_url('js/plan_surfaces.js') }}" defer></script>
-  <script src="{{ static_url('js/plan_reroute.js') }}" defer></script>
-  <script src="{{ static_url('js/plan_extend.js') }}" defer></script>
 {% endblock %}
 {% block body_class %}full-screen{% endblock %}
 {% block flashes %}{% endblock %}{# shown in the sidebar #}
@@ -49,7 +47,7 @@
     <p>Dag {{ view.number }} van {{ day_count }} · {{ view.distance_text }}{% if view.day.ascent_m is not none %} · ↑ {{ view.ascent_text }}{% endif %}</p>
     {% include "_plan_day_surface.html" %}
     {% include "_plan_day_reroute.html" %}
-    <p class="muted">Een waypoint zet je met <em>➕ Waypoint toevoegen</em> op de kaart; een stuk route verleg je met <em>✏ Route wijzigen</em>, en daar maak je de dag ook langer door begin (A) of eind (B) te verslepen. De andere dagen staan grijs op de kaart; klik erop om die dag te openen. Splitsen doe je op het overzicht van de planning.</p>
+    <p class="muted">Een waypoint zet je met <em>➕ Waypoint toevoegen</em> op de kaart. De route zelf verander je met <em>✏ Route bewerken</em>: verleggen, verlengen, inkorten, een stuk eruit halen of omdraaien. De andere dagen staan grijs op de kaart; klik erop om die dag te openen. Splitsen doe je op het overzicht van de planning.</p>
     {% with notes_record = day, notes_url = "/plans/%d/days/%d/notes" % (plan.id, day.id),
             notes_title = "Notities bij deze dag",
             notes_placeholder = "Camping, reservering, aankomsttijd…" %}{% include "_notes.html" %}{% endwith %}
@@ -74,11 +72,6 @@
         {% include "_csrf.html" %}
         <button type="submit" name="direction" value="up" {% if not previous %}disabled{% endif %}>Eerder</button>
         <button type="submit" name="direction" value="down" {% if not next %}disabled{% endif %}>Later</button>
-      </form>
-      <form method="post" action="{{ day_url }}/route/reverse" class="inline-form keeps-map-view"
-            data-confirm="De route van {{ view.day.name }} omdraaien? Het begin wordt het eind." onsubmit="return confirm(this.dataset.confirm)">
-        {% include "_csrf.html" %}
-        <button type="submit">Route omdraaien</button>
       </form>
       {% if next %}
       <form method="post" action="{{ day_url }}/join" class="inline-form"

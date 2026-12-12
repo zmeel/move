@@ -10,6 +10,8 @@ from move.db.models import Plan, PlanDay
 from move.db.queries.plan_days import day_rows
 from move.db.queries.plan_surface_rows import surface_totals_m
 from move.planning.categories import CATEGORY_SYMBOLS, category_choices
+from move.planning.route_draft import concept_of
+from move.planning.route_saving import previous_saved
 from move.planning.surfaces import surface_shares
 from move.web.plan_access import PlanRequest
 from move.web.plan_page import DayView, day_views, ridden_context
@@ -42,6 +44,8 @@ def day_context(session: Session, viewer: Viewer, plan: Plan, day: PlanDay) -> d
         "category_symbols": CATEGORY_SYMBOLS,
         "surface_shares": surface_shares(surface_totals_m(session, day.id)),
         "surface_lookup": get_settings().surface_lookup,
+        "concept_open": concept_of(session, day).is_open,
+        "can_undo_save": previous_saved(session, day) is not None,
     }
 
 
