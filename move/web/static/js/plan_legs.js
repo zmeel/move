@@ -1,5 +1,5 @@
 // Route editor, Steunpunten: the legs of the route between its support points. A routed leg
-// is solid, a straight one dashed, a fixed one (as imported) grey and dashed. Drag a support
+// is a solid line, a straight one dashed, a fixed one (as imported) dotted. Drag a support
 // point and BRouter lays the legs next to it again; tap one to take it out. Tap a leg to lay
 // it again with another profile or straight, or to add a support point there. Each change is
 // a step of the concept (plan_editor.js). Uses planView and symbolIcon from plan_map.js,
@@ -7,11 +7,13 @@
 // popupContent from plan_map.js, and editorPost from plan_editor.js.
 "use strict";
 
+// A thin line over the route (and its surface), with a wide invisible one to tap.
 const LEG_STYLES = {
-  routed: { color: "#1f2933", weight: 7, opacity: 0.55 },
-  straight: { color: "#1f2933", weight: 6, opacity: 0.8, dashArray: "10 8" },
-  fixed: { color: "#7b8794", weight: 6, opacity: 0.6, dashArray: "2 8" },
+  routed: { color: "#1f2933", weight: 3, opacity: 0.9 },
+  straight: { color: "#1f2933", weight: 3, opacity: 0.9, dashArray: "10 8" },
+  fixed: { color: "#52606d", weight: 3, opacity: 0.9, dashArray: "2 7" },
 };
+const LEG_HIT_STYLE = { weight: 20, opacity: 0, bubblingMouseEvents: false };
 const LEG_KIND_NAMES = { routed: "via BRouter", straight: "recht stuk", fixed: "vast stuk (zoals geïmporteerd)" };
 const ANCHOR_Z_OFFSET = 1000; // above waypoints
 const legsView = { layers: [] };
@@ -48,7 +50,8 @@ function legPopup(leg, latlng) {
 }
 
 function drawLeg(leg) {
-  const line = L.polyline(leg.coordinates, { ...LEG_STYLES[leg.kind], bubblingMouseEvents: false });
+  legsView.layers.push(L.polyline(leg.coordinates, { ...LEG_STYLES[leg.kind], interactive: false }).addTo(planView.map));
+  const line = L.polyline(leg.coordinates, LEG_HIT_STYLE);
   line.on("click", (event) => {
     L.DomEvent.stopPropagation(event);
     L.popup(REROUTE_POPUP_OPTIONS).setLatLng(event.latlng).setContent(legPopup(leg, event.latlng)).openOn(planView.map);

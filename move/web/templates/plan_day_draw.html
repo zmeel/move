@@ -33,7 +33,7 @@
           {% for profile, name in profiles.items() %}<option value="{{ profile }}">{{ name }}</option>{% endfor %}
         </select>
       </label>
-      <label><input type="checkbox" name="straight" value="1"> recht (veerpont, pad dat niet op de kaart staat)</label>
+      <label class="checkbox"><input type="checkbox" name="straight" value="1"> Recht stuk (veerpont, pad dat niet op de kaart staat)</label>
       <div class="popup-actions">
         <button type="submit" id="draw-submit" disabled>Dag maken</button>
         <button type="button" class="secondary" id="draw-reset">Opnieuw</button>

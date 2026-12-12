@@ -61,10 +61,10 @@
     <div class="editor-style">
       <label>Nieuwe stukken
         <select id="editor-profile" aria-label="Profiel voor nieuwe stukken">
-          {% for profile, name in profiles.items() %}<option value="{{ profile }}">{{ name }}</option>{% endfor %}
+          {% for value, name in profiles.items() %}<option value="{{ value }}"{% if value == profile %} selected{% endif %}>{{ name }}</option>{% endfor %}
         </select>
       </label>
-      <label><input type="checkbox" id="editor-straight"> recht (veerpont, pad dat niet op de kaart staat)</label>
+      <label class="checkbox"><input type="checkbox" id="editor-straight"> Recht stuk (veerpont, pad dat niet op de kaart staat)</label>
     </div>
     <p id="editor-hint" class="editor-hint" aria-live="polite">Kies hierboven wat je wilt doen.</p>
     <div id="plan-map" class="overview-map" data-plan-id="{{ plan.id }}" data-day-id="{{ day.id }}"
@@ -130,7 +130,7 @@
       </ul>
     </section>
     {% endif %}
-    <p class="muted">Elke wijziging is een stap in het concept: met ↶ en ↷ ga je terug en weer vooruit. Pas met <em>Opslaan</em> krijgt de dag de nieuwe route; de grijze lijn is de opgeslagen route. Nieuwe stukken route komen van BRouter, met het profiel dat je kiest; een recht stuk is een rechte lijn. Met <em>Steunpunten</em> zie je de etappes: vaste stukken (zoals geïmporteerd) zijn grijs gestreept.</p>
+    <p class="muted">Elke wijziging is een stap in het concept: met ↶ en ↷ ga je terug en weer vooruit. Pas met <em>Opslaan</em> krijgt de dag de nieuwe route; de grijze lijn is de opgeslagen route. Nieuwe stukken route komen van BRouter, met het profiel dat je kiest; een recht stuk is een rechte lijn. Met <em>Steunpunten</em> zie je de stukken tussen de steunpunten: een doorgetrokken lijn komt van BRouter, een gestreepte is recht, een gestippelde is vast (zoals geïmporteerd; verleg hem om hem te veranderen).</p>
     <noscript><p>De editor heeft JavaScript nodig.</p></noscript>
   </aside>
 </div>

@@ -1173,7 +1173,9 @@ dialog.notes-editor::backdrop {
   font: inherit;
 }
 
-.waypoint-icon {
+.waypoint-icon,
+.leaflet-marker-icon.waypoint-icon {
+  /* leaflet.css, loaded after this file, makes marker icons blocks */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1636,8 +1638,14 @@ button.editor-tool[aria-pressed="true"] {
   font-size: 0.85rem;
 }
 
+.editor-style label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 400;
+}
+
 .editor-style select {
-  margin-left: 0.4rem;
   padding: 0.15rem 0.3rem;
   font-size: 0.85rem;
 }

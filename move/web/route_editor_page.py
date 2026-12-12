@@ -113,6 +113,12 @@ def step_lines(concept: Concept) -> list[tuple[str, bool]]:
     return [(row.label, row.kind == UNDONE) for row in steps]
 
 
+def last_profile(working: WorkingRoute) -> str:
+    """The profile new legs start with: that of the last routed leg, else the settings'."""
+    routed = [leg.profile for leg in working.legs if leg.profile]
+    return routed[-1] if routed else get_settings().brouter_profile
+
+
 def editor_context(session: Session, plan: Plan, day: PlanDay) -> dict:
     """Everything plan_day_editor.html needs."""
     concept = concept_of(session, day)
@@ -126,6 +132,7 @@ def editor_context(session: Session, plan: Plan, day: PlanDay) -> dict:
         "surface": surface_lines(session, day, working), "steps": step_lines(concept),
         "versions": version_lines(session, day, concept.saved),
         "profiles": profile_choices(get_settings().brouter_profile),
+        "profile": last_profile(working),
     }  # fmt: skip
 
 
