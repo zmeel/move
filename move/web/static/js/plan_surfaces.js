@@ -15,7 +15,7 @@ const SURFACE_COLORS = {
 const SURFACE_DASHES = { unknown: "4 6" }; // unknown is not a surface: dashed, faint
 const SURFACE_BAND_HEIGHT_PX = 7;
 const SURFACE_PERCENT = 100;
-const surfaceView = { data: null, layer: null, checkbox: null, details: null, shown: false };
+const surfaceView = { data: null, layer: null, loading: null, checkbox: null, details: null, shown: false };
 
 function planSurfacesUrl(planId, dayId) {
   // dayId on the page of one day; also used to keep a plan offline (plan_offline.js).
@@ -72,7 +72,9 @@ function surfaceNote(data) {
   const pending = dayNumbers(data, "pending");
   const failed = dayNumbers(data, "failed");
   const notes = [];
-  if (pending) {
+  if (pending && !data.lookup) {
+    notes.push("Ondergrond ophalen staat uit (MOVE_SURFACE_LOOKUP).");
+  } else if (pending) {
     notes.push(data.days.length === 1 ? "Wordt nog opgehaald." : `Dag ${pending} wordt nog opgehaald.`);
   }
   if (failed) {
@@ -121,7 +123,10 @@ async function loadSurfaces() {
 
 async function toggleSurfaces() {
   if (surfaceView.checkbox.checked && !surfaceView.layer) {
-    await loadSurfaces();
+    // Switched off and on again while loading: wait for the same load, so one layer is made.
+    surfaceView.loading = surfaceView.loading || loadSurfaces();
+    await surfaceView.loading;
+    surfaceView.loading = null;
   }
   surfaceView.shown = surfaceView.checkbox.checked && surfaceView.layer !== null;
   surfaceView.details.hidden = !surfaceView.checkbox.checked;

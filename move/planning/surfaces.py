@@ -2,7 +2,8 @@
 
 Classes: paved (asphalt, concrete), sett (paving stones, cobbles), gravel (gravel, compacted),
 unpaved (dirt, ground, grass, sand) and unknown. Without a surface tag a forest track is
-estimated from its tracktype, and a main or residential road counts as paved (the OSM default).
+estimated from its tracktype, and a main, minor (unclassified) or residential road counts
+as paved (the OSM default).
 Source: OpenStreetMap wiki, "Key:surface" and "Key:tracktype".
 """
 
@@ -30,7 +31,8 @@ TRACKTYPE_SURFACE = {
 }
 PAVED_ROADS = frozenset(
     ("motorway", "trunk", "primary", "secondary", "tertiary", "motorway_link", "trunk_link",
-     "primary_link", "secondary_link", "tertiary_link", "residential", "living_street")
+     "primary_link", "secondary_link", "tertiary_link", "unclassified", "residential",
+     "living_street")
 )  # fmt: skip
 UNKNOWN_CLASS = "unknown"
 PERCENT = 100

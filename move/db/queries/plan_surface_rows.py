@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from sqlalchemy import ColumnElement, func, select
+from sqlalchemy import ColumnElement, Subquery, func, select
 from sqlalchemy.orm import Session
 
 from move.db.models import PlanDay, PlanDaySurface
@@ -31,28 +31,34 @@ def metres(line: ColumnElement) -> ColumnElement:
     return func.ST_Length(func.geography(line))
 
 
-def stretch_columns(tolerance_deg: float) -> tuple[ColumnElement, ...]:
-    """The columns of a StretchRow: day, surface, start and length in metres, simplified line."""
+def stretch_lengths(plan_id: int, day_id: int | None, tolerance_deg: float) -> Subquery:
+    """Per stretch: day, order, surface, length in metres and simplified line (GeoJSON)."""
     stretch = PlanDaySurface
     whole = route_part(stretch.start_fraction, stretch.end_fraction)
-    before = route_part(func.cast(0.0, stretch.start_fraction.type), stretch.start_fraction)
     line = func.ST_AsGeoJSON(func.ST_Simplify(whole, tolerance_deg), LINE_DECIMALS)
-    return (stretch.day_id, stretch.surface, metres(before), metres(whole), line)
+    query = (
+        select(stretch.day_id, stretch.start_fraction, stretch.surface)
+        .add_columns(metres(whole).label("length_m"), line.label("line"))
+        .join(PlanDay, PlanDay.id == stretch.day_id)
+        .where(PlanDay.plan_id == plan_id)
+    )
+    if day_id is not None:
+        query = query.where(PlanDay.id == day_id)
+    return query.subquery()
 
 
 def stretch_rows(
     session: Session, plan_id: int, day_id: int | None, tolerance_deg: float
 ) -> list[StretchRow]:
-    """The stretches of every day of the plan (or only day_id), in order along each day."""
-    stretch = PlanDaySurface
-    query = (
-        select(*stretch_columns(tolerance_deg))
-        .join(PlanDay, PlanDay.id == stretch.day_id)
-        .where(PlanDay.plan_id == plan_id)
-        .order_by(stretch.day_id, stretch.start_fraction)
-    )
-    if day_id is not None:
-        query = query.where(PlanDay.id == day_id)
+    """The stretches of every day of the plan (or only day_id), in order along each day.
+
+    A stretch starts where the ones before it end: they cover the day from 0 to 1.
+    """
+    rows = stretch_lengths(plan_id, day_id, tolerance_deg)
+    in_order = {"partition_by": rows.c.day_id, "order_by": rows.c.start_fraction}
+    start_m = func.sum(rows.c.length_m).over(**in_order) - rows.c.length_m
+    query = select(rows.c.day_id, rows.c.surface, start_m, rows.c.length_m, rows.c.line)
+    query = query.order_by(rows.c.day_id, rows.c.start_fraction)
     return [StretchRow(*row) for row in session.execute(query)]
 
 

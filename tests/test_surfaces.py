@@ -27,9 +27,10 @@ def test_without_a_surface_tag_tracktype_and_road_kind_estimate_it() -> None:
     assert classify_way({"highway": "track", "tracktype": "grade4"}) == WaySurface("unpaved", None)
     assert classify_way({"highway": "tertiary"}) == WaySurface("paved", None)
     assert classify_way({"highway": "residential"}) == WaySurface("paved", None)
+    assert classify_way({"highway": "unclassified"}) == WaySurface("paved", None)  # country lanes
 
 
-def test_unknown_tags_and_unclassified_ways_stay_unknown() -> None:
+def test_unknown_tags_and_unsure_road_kinds_stay_unknown() -> None:
     assert classify_way({"highway": "track"}) == UNKNOWN
     assert classify_way({"highway": "cycleway"}) == UNKNOWN
     assert classify_way({"highway": "path", "surface": "stepping_stones"}) == UNKNOWN
