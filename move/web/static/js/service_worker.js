@@ -17,6 +17,7 @@ const TILE_CACHE = "move-tiles"; // also emptied by pwa.js
 const OFFLINE_PAGE = "/offline";
 const TILE_HOST = "tile.openstreetmap.org";
 const PLAN_PATH = /^\/(api\/)?plans(\/|$)/; // /plans, /plans/3/days/5, /api/plans/3/map
+const PREVIEW_PATH = /\/reroute$/; // a changed stretch shown before saving: only of use online
 const LOGOUT_PATH = "/logout";
 // Most answers kept per cache, oldest out first. Tiles are about 20 kB, plan pages and data
 // mostly less than 1 MB; a plan with ten days is about 25 answers.
@@ -41,7 +42,7 @@ self.addEventListener("fetch", (event) => {
     return; // other sites: the browser as usual
   } else if (url.pathname.startsWith("/static/")) {
     event.respondWith(url.searchParams.has("v") ? cacheFirst(event) : networkFirst(event, STATIC_CACHE));
-  } else if (PLAN_PATH.test(url.pathname)) {
+  } else if (PLAN_PATH.test(url.pathname) && !PREVIEW_PATH.test(url.pathname)) {
     event.respondWith(networkFirst(event, PLAN_CACHE));
   } else if (event.request.mode === "navigate") {
     event.respondWith(fetch(event.request).catch(offlinePage));

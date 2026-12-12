@@ -10,6 +10,8 @@ DEFAULT_DATABASE_URL = "postgresql+psycopg://move:move@db:5432/move"
 DEFAULT_SYNC_INTERVAL_MINUTES = 360
 DEFAULT_REQUESTS_PER_SECOND = 1.0
 DEFAULT_OVERPASS_URL = "https://overpass-api.de/api/interpreter"
+DEFAULT_BROUTER_URL = "https://brouter.de/brouter"
+DEFAULT_BROUTER_PROFILE = "trekking"
 # users.username, plans.notes_updated_by and plan_waypoints.created_by are String(50)
 MAX_USERNAME_LENGTH = 50
 
@@ -34,6 +36,8 @@ class Settings(BaseSettings):
     api_requests_per_second: float = DEFAULT_REQUESTS_PER_SECOND
     surface_lookup: bool = False  # off: routes go to an outside server only if asked for
     overpass_url: str = DEFAULT_OVERPASS_URL
+    brouter_url: str = DEFAULT_BROUTER_URL  # rerouting a stretch of a plan day
+    brouter_profile: str = DEFAULT_BROUTER_PROFILE
     display_timezone: str = "Europe/Amsterdam"
     log_level: str = "INFO"
 

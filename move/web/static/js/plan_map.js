@@ -64,6 +64,17 @@ function drawDays(days) {
   }
 }
 
+function onOtherDayClick(day, event) {
+  // In a map mode a grey day is just a place on the map; otherwise it opens that day's page.
+  if (waypointAddView.on) {
+    placeWaypoint(event.latlng);
+  } else if (typeof rerouteView !== "undefined" && rerouteView.on) {
+    onRerouteTap(event.latlng);
+  } else {
+    openDayPage(day);
+  }
+}
+
 function drawOtherDays(days) {
   if (days.length === 0) {
     return;
@@ -74,7 +85,7 @@ function drawOtherDays(days) {
     line.bindTooltip(textElement(`${day.number}. ${day.name} · ${day.distance}`), { sticky: true });
     line.on("mouseover", () => line.setStyle(OTHER_DAY_HOVER));
     line.on("mouseout", () => line.setStyle(OTHER_DAY_STYLE));
-    line.on("click", (event) => (waypointAddView.on ? placeWaypoint(event.latlng) : openDayPage(day)));
+    line.on("click", (event) => onOtherDayClick(day, event));
     line.addTo(planView.map);
   }
 }

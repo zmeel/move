@@ -60,8 +60,7 @@ def split_fraction(session: Session, day: PlanDay, lat: float, lon: float) -> fl
 def split_day(session: Session, day: PlanDay, lat: float, lon: float) -> PlanDay:
     """Cut the day in two at the clicked point; the second part becomes the next day.
 
-    Notes stay with the first part (only a person knows which part they are about); the
-    links to workouts and the surface move along with the route."""
+    Notes stay; links and surface follow the route; an undo of a reroute is forgotten."""
     lock_day(session, day)
     fraction = split_fraction(session, day, lat, lon)
     first_route = route_part(session, day.id, 0.0, fraction)
@@ -70,6 +69,7 @@ def split_day(session: Session, day: PlanDay, lat: float, lon: float) -> PlanDay
     second = PlanDay(plan_id=day.plan_id, position=day.position + 1, name=as_part(day.name))
     second.source_file, second.has_elevation = day.source_file, day.has_elevation
     second.route, day.route, day.name = second_route, first_route, as_part(day.name)
+    day.previous_route = None
     session.add(second)
     for part in (day, second):
         update_climbing(session, part)
@@ -95,7 +95,7 @@ def join_with_next(session: Session, day: PlanDay) -> None:
     join_notes(day, second)
     climbs = (day.ascent_m, second.ascent_m, day.descent_m, second.descent_m)
     lengths = flat_lengths(session, day.id, second.id)
-    day.route = joined_route(session, day.id, second.id)
+    day.route, day.previous_route = joined_route(session, day.id, second.id), None
     join_surfaces(session, day, second, (lengths[day.id], lengths[second.id]))
     day.has_elevation = day.has_elevation and second.has_elevation
     move_links(session, second.id, day.id)

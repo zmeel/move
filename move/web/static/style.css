@@ -1188,6 +1188,11 @@ dialog.notes-editor::backdrop {
   border-style: dashed;
 }
 
+.waypoint-icon.reroute-via {
+  border-color: #1f2933;
+  background: #fff8c5;
+}
+
 .waypoint-bulk {
   margin-top: 1rem;
   display: flex;
@@ -1325,15 +1330,22 @@ dialog.notes-editor::backdrop {
 }
 
 .split-mode .split-control-hint,
-.waypoint-mode .waypoint-control-hint {
+.waypoint-mode .waypoint-control-hint,
+.reroute-mode .reroute-control-hint {
   display: block;
 }
 
 .leaflet-container.split-mode,
 .split-mode .leaflet-interactive,
 .leaflet-container.waypoint-mode,
-.waypoint-mode .leaflet-interactive {
+.waypoint-mode .leaflet-interactive,
+.leaflet-container.reroute-mode,
+.reroute-mode .leaflet-interactive {
   cursor: crosshair;
+}
+
+.reroute-mode .leaflet-interactive.reroute-via {
+  cursor: grab;
 }
 
 .waypoint-popup {
