@@ -9,7 +9,9 @@ from sqlalchemy.orm import Session
 
 from move.db.models import PlanDay, PlanDaySurface
 from move.db.queries.plan_surfaces import DONE, PENDING
+from move.planning.surfaces import UNKNOWN_CLASS
 
+GAP_MIN_FRACTION = 1e-6  # routes that meet leave no gap, only rounding
 STRETCH_COLUMNS = ("day_id", "start_fraction", "end_fraction", "surface", "osm_surface")
 
 
@@ -38,41 +40,59 @@ def keep_first_part(session: Session, first_id: int, fraction: float) -> None:
 
 
 def split_surfaces(session: Session, first: PlanDay, second: PlanDay, fraction: float) -> None:
-    """Give both parts of a split day their part of its surface (if it was looked up)."""
+    """Give both parts of a split day their part of its stretches, and its status.
+
+    Stretches always fit the current route (every change of a route moves them along), so
+    they are split whatever the status; a lookup that is still to come replaces them.
+    """
     session.flush()
-    if first.surface_status != DONE:
-        return
     copy_second_part(session, first.id, second.id, fraction)
     keep_first_part(session, first.id, fraction)
-    second.surface_status = DONE
+    second.surface_status = first.surface_status
+    second.surface_attempts = first.surface_attempts
 
 
-def first_share(session: Session, first_id: int, second_id: int) -> float:
-    """The first route's part of the two routes together, in the flat measure of fractions."""
-    length_deg = func.ST_Length(func.ST_Force2D(PlanDay.route))
-    query = select(PlanDay.id, length_deg).where(PlanDay.id.in_((first_id, second_id)))
-    lengths = {day_id: length_deg for day_id, length_deg in session.execute(query)}
-    total = lengths[first_id] + lengths[second_id]
-    return lengths[first_id] / total if total else 1.0
+def flat_lengths(session: Session, *day_ids: int) -> dict[int, float]:
+    """The flat length of each day's route, the measure of fractions (ST_LineSubstring)."""
+    length = func.ST_Length(func.ST_Force2D(PlanDay.route))
+    query = select(PlanDay.id, length).where(PlanDay.id.in_(day_ids))
+    return {day_id: length for day_id, length in session.execute(query)}
 
 
-def join_surfaces(session: Session, first: PlanDay, second: PlanDay) -> None:
-    """Before the routes are joined: the stretches of both, on the joined route.
+def add_gap(session: Session, day_id: int, start: float, end: float) -> None:
+    """The line drawn between two joined routes that did not meet: its surface is unknown."""
+    if end - start > GAP_MIN_FRACTION:
+        session.add(PlanDaySurface(
+            day_id=day_id, start_fraction=start, end_fraction=end, surface=UNKNOWN_CLASS
+        ))  # fmt: skip
 
-    If one of them was not looked up yet, the joined day is looked up again as a whole.
+
+def move_onto_joined(session: Session, first: PlanDay, second: PlanDay, lengths: tuple) -> None:
+    """Both days' stretches as fractions of the joined route: first, a gap, then second."""
+    first_length, second_length = lengths
+    total = flat_lengths(session, first.id)[first.id] or 1.0
+    first_end, second_start = first_length / total, (total - second_length) / total
+    stretch, second_share = PlanDaySurface, 1 - second_start
+    on_first = {"start_fraction": stretch.start_fraction * first_end,
+                "end_fraction": stretch.end_fraction * first_end}  # fmt: skip
+    on_second = {"day_id": first.id,
+                 "start_fraction": second_start + stretch.start_fraction * second_share,
+                 "end_fraction": second_start + stretch.end_fraction * second_share}  # fmt: skip
+    session.execute(update(stretch).where(stretch.day_id == first.id).values(on_first))
+    session.execute(update(stretch).where(stretch.day_id == second.id).values(on_second))
+    add_gap(session, first.id, first_end, second_start)
+
+
+def join_surfaces(session: Session, first: PlanDay, second: PlanDay, lengths: tuple) -> None:
+    """After first got the joined route: the stretches of both days on it.
+
+    lengths: the flat lengths of both routes before the join. If one of the days was not
+    looked up yet, the joined day is looked up again as a whole.
     """
-    stretch = PlanDaySurface
+    session.flush()
     if first.surface_status != DONE or second.surface_status != DONE:
+        stretch = PlanDaySurface
         session.execute(delete(stretch).where(stretch.day_id.in_((first.id, second.id))))
         first.surface_status, first.surface_attempts = PENDING, 0
         return
-    share = first_share(session, first.id, second.id)
-    on_first = {
-        "start_fraction": stretch.start_fraction * share,
-        "end_fraction": stretch.end_fraction * share,
-    }
-    on_second = {"day_id": first.id,
-                 "start_fraction": share + stretch.start_fraction * (1 - share),
-                 "end_fraction": share + stretch.end_fraction * (1 - share)}  # fmt: skip
-    session.execute(update(stretch).where(stretch.day_id == first.id).values(on_first))
-    session.execute(update(stretch).where(stretch.day_id == second.id).values(on_second))
+    move_onto_joined(session, first, second, lengths)

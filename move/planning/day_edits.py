@@ -11,6 +11,7 @@ from move.db.queries.plan_day_edits import (
     days_in_order,
     joined_route,
     locate_on_route,
+    lock_day,
     lock_next_day,
     make_room_after,
     route_elevations,
@@ -18,7 +19,7 @@ from move.db.queries.plan_day_edits import (
 )
 from move.db.queries.plan_day_workouts import move_links
 from move.db.queries.plan_link_parts import split_links
-from move.db.queries.plan_surface_edits import join_surfaces, split_surfaces
+from move.db.queries.plan_surface_edits import flat_lengths, join_surfaces, split_surfaces
 from move.planning.part_names import as_part, renumbered
 
 MIN_PART_M = 100.0
@@ -59,9 +60,9 @@ def split_fraction(session: Session, day: PlanDay, lat: float, lon: float) -> fl
 def split_day(session: Session, day: PlanDay, lat: float, lon: float) -> PlanDay:
     """Cut the day in two at the clicked point; the second part becomes the next day.
 
-    The notes stay with the first part: only a person knows which part they are about.
-    The surface is split along with the route.
-    """
+    Notes stay with the first part (only a person knows which part they are about); the
+    links to workouts and the surface move along with the route."""
+    lock_day(session, day)
     fraction = split_fraction(session, day, lat, lon)
     first_route = route_part(session, day.id, 0.0, fraction)
     second_route = route_part(session, day.id, fraction, 1.0)
@@ -93,8 +94,9 @@ def join_with_next(session: Session, day: PlanDay) -> None:
         raise DayEditError("Dit is de laatste dag: er is niets om mee samen te voegen.")
     join_notes(day, second)
     climbs = (day.ascent_m, second.ascent_m, day.descent_m, second.descent_m)
-    join_surfaces(session, day, second)
+    lengths = flat_lengths(session, day.id, second.id)
     day.route = joined_route(session, day.id, second.id)
+    join_surfaces(session, day, second, (lengths[day.id], lengths[second.id]))
     day.has_elevation = day.has_elevation and second.has_elevation
     move_links(session, second.id, day.id)
     session.delete(second)

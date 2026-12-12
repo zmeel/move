@@ -59,13 +59,21 @@ def make_room_after(session: Session, day: PlanDay) -> None:
     session.execute(update(PlanDay).where(later).values(position=PlanDay.position + 1))
 
 
+def lock_day(session: Session, day: PlanDay) -> None:
+    """Lock the plan's days (always first, so edits never deadlock) and this day's row, read anew.
+
+    The worker may just have stored the day's surface; a split or join must see that.
+    """
+    lock_plan_days(session, day.plan_id)
+    session.refresh(day, with_for_update=True)
+
+
 def lock_next_day(session: Session, day: PlanDay) -> PlanDay | None:
     """The day after this one, with both rows locked and read again until the transaction ends.
 
     A notes save on either day waits, then finds a new version (or no day) and is refused.
     """
-    lock_plan_days(session, day.plan_id)
-    session.refresh(day, with_for_update=True)
+    lock_day(session, day)
     later = (PlanDay.plan_id == day.plan_id) & (PlanDay.position > day.position)
     query = select(PlanDay).where(later).order_by(PlanDay.position).limit(1).with_for_update()
     return session.scalar(query.execution_options(populate_existing=True))
