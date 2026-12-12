@@ -1,6 +1,7 @@
 """Change a stretch of a plan day: between two places on its route, through places chosen on
-the map, along the roads BRouter finds (Route wijzigen on the page of a day). Distance,
-climbing and surface follow; the route from before the last change is kept, to undo it.
+the map, along the roads BRouter finds (Route wijzigen on the page of a day), or turn the whole
+route around. Distance, climbing and surface follow; the route from before the last change is
+kept, to undo it.
 """
 
 from collections.abc import Callable
@@ -15,7 +16,7 @@ from move.db.queries.plan_day_edits import locate_on_route, lock_day
 from move.db.queries.plan_surface_edits import flat_lengths
 from move.db.queries.plan_surfaces import PENDING
 from move.planning.day_edits import MAX_CLICK_DISTANCE_M, DayEditError, update_climbing
-from move.planning.reroute_surface import Section, rerouted_stretches
+from move.planning.reroute_surface import Section, mirrored_stretches, rerouted_stretches
 from move.routing.brouter import BrouterError, BrouterRoute
 
 MIN_SECTION_M = 50.0
@@ -126,13 +127,31 @@ def apply_reroute(session: Session, day: PlanDay, reroute: Reroute) -> None:
     follow_surface(session, day, section, old_length)
 
 
+def mirror_surface(session: Session, day_id: int) -> None:
+    """Turn the stored surface around with the route; nothing needs looking up again."""
+    stretches = queries.day_stretches(session, day_id)
+    queries.replace_stretches(session, day_id, mirrored_stretches(stretches))
+
+
+def reverse_day(session: Session, day: PlanDay) -> None:
+    """Ride the day the other way: start and end swap. The route before is kept for undo."""
+    lock_day(session, day)
+    day.previous_route, day.route = day.route, queries.reversed_route(session, day.id)
+    update_climbing(session, day)
+    mirror_surface(session, day.id)
+
+
 def undo_reroute(session: Session, day: PlanDay) -> bool:
     """Put back the route from before the last change; False if there is nothing to undo."""
     lock_day(session, day)
     if day.previous_route is None:
         return False
+    was_turned_around = queries.is_reversed(session, day.id)
     day.route, day.previous_route = day.previous_route, None
     update_climbing(session, day)
-    queries.replace_stretches(session, day.id, [])
-    day.surface_status, day.surface_attempts = PENDING, 0
+    if was_turned_around:
+        mirror_surface(session, day.id)
+    else:
+        queries.replace_stretches(session, day.id, [])
+        day.surface_status, day.surface_attempts = PENDING, 0
     return True

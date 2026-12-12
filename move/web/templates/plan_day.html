@@ -9,6 +9,7 @@
   <script src="{{ static_url('js/notes_drafts.js') }}" defer></script>
   <script src="{{ static_url('js/notes.js') }}" defer></script>
   <script src="{{ static_url('js/plan_map.js') }}" defer></script>
+  <script src="{{ static_url('js/plan_map_view.js') }}" defer></script>
   <script src="{{ static_url('js/map_switch.js') }}" defer></script>
   <script src="{{ static_url('js/plan_geometry.js') }}" defer></script>
   <script src="{{ static_url('js/plan_location.js') }}" defer></script>
@@ -72,6 +73,11 @@
         {% include "_csrf.html" %}
         <button type="submit" name="direction" value="up" {% if not previous %}disabled{% endif %}>Eerder</button>
         <button type="submit" name="direction" value="down" {% if not next %}disabled{% endif %}>Later</button>
+      </form>
+      <form method="post" action="{{ day_url }}/route/reverse" class="inline-form keeps-map-view"
+            data-confirm="De route van {{ view.day.name }} omdraaien? Het begin wordt het eind." onsubmit="return confirm(this.dataset.confirm)">
+        {% include "_csrf.html" %}
+        <button type="submit">Route omdraaien</button>
       </form>
       {% if next %}
       <form method="post" action="{{ day_url }}/join" class="inline-form"

@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Query
 
 from move.db.queries.plan_days import day_lines, day_rows
 from move.db.queries.plan_profile import profile_points
+from move.db.queries.plan_reroute import previous_line
 from move.db.queries.plan_ridden import workout_lines
 from move.db.queries.plan_waypoints import waypoint_rows
 from move.planning.categories import CATEGORY_LABELS, CATEGORY_SYMBOLS
@@ -68,6 +69,14 @@ def other_day_features(session: DatabaseSession, plan_id: int, day_id: int | Non
     ]
 
 
+def previous_coordinates(session: DatabaseSession, plan_id: int, day_id: int | None) -> list | None:
+    """With day_id: that day's route before its last change, to show it apart; else None."""
+    if day_id is None:
+        return None
+    line = previous_line(session, plan_id, day_id, SIMPLIFY_TOLERANCE_DEG)
+    return lat_lon_pairs(line) if line else None
+
+
 def workout_ids_from(text: str) -> set[int]:
     """'12,15' as {12, 15}; anything that is not a number is left out."""
     parts = [part.strip() for part in text.split(",")[:MAX_RIDDEN_IDS]]
@@ -115,6 +124,7 @@ def plan_map(
     return {
         "days": day_features(session, plan.id, day_id),
         "other_days": other_day_features(session, plan.id, day_id),
+        "previous_route": previous_coordinates(session, plan.id, day_id),
         "waypoints": waypoint_features(session, plan.id),
         "ridden": ridden_features(session, ridden, viewer),
     }

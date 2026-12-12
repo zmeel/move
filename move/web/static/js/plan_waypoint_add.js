@@ -3,15 +3,15 @@
 // and name; the ➕ can be dragged. Off, a tap on the map does nothing, so touching the map on a
 // phone never starts a waypoint. The form under the map (_plan_waypoint_new.html) keeps the same
 // place: it is the one sent, so a note typed there comes along, and it shows refused fields.
-// Sent from the map, the page comes back at the map with the same view (sessionStorage, read
-// once), with the mode off. Only one map mode is on at a time: an event "plan-map-mode" names
+// Sent from the map, the page comes back at the map with the same view (plan_map_view.js),
+// with the mode off. Only one map mode is on at a time: an event "plan-map-mode" names
 // the mode switched on.
-// Uses planView, symbolIcon and PLAN_COORDINATE_DECIMALS from plan_map.js, actionButton from
-// plan_actions.js, textElement from common.js and mapSwitch from map_switch.js.
+// Uses planView, symbolIcon and PLAN_COORDINATE_DECIMALS from plan_map.js, rememberMapView from
+// plan_map_view.js, actionButton from plan_actions.js, textElement from common.js and mapSwitch
+// from map_switch.js.
 "use strict";
 
 const WAYPOINT_MODE = "waypoint";
-const WAYPOINT_VIEW_KEY = "move.waypoint-view"; // the map view a waypoint was added in
 const WAYPOINT_POPUP_MARGIN_PX = 6;
 const WAYPOINT_CHOSEN_TEXT = "Plek gekozen. Vul een naam in en voeg het waypoint toe.";
 // With a mouse the name field gets the focus; on a touch screen that would open the keyboard.
@@ -45,16 +45,6 @@ function popupFields() {
   return { kind, name };
 }
 
-function rememberMapView() {
-  const center = planView.map.getCenter();
-  const view = { page: location.pathname, lat: center.lat, lng: center.lng, zoom: planView.map.getZoom() };
-  try {
-    sessionStorage.setItem(WAYPOINT_VIEW_KEY, JSON.stringify(view));
-  } catch (error) {
-    console.error(error); // without storage the page comes back at its own view
-  }
-}
-
 function sendFromPopup(event, fields) {
   // The form under the map is sent: it has the place, the note and the CSRF token.
   event.preventDefault();
@@ -66,20 +56,6 @@ function sendFromPopup(event, fields) {
   form.appendChild(back);
   rememberMapView();
   form.requestSubmit();
-}
-
-function restoreMapView() {
-  // Back from adding a waypoint on the map: the view it was added in, on the same page.
-  let view = null;
-  try {
-    view = JSON.parse(sessionStorage.getItem(WAYPOINT_VIEW_KEY));
-    sessionStorage.removeItem(WAYPOINT_VIEW_KEY);
-  } catch (error) {
-    console.error(error);
-  }
-  if (view && view.page === location.pathname) {
-    planView.map.setView([view.lat, view.lng], view.zoom);
-  }
 }
 
 function waypointPopupForm() {
@@ -196,7 +172,6 @@ function initWaypointAdd() {
     }
   });
   restoreChosenPlace();
-  restoreMapView();
 }
 
 document.addEventListener("plan-map-loaded", initWaypointAdd);

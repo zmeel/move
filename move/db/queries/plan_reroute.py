@@ -1,5 +1,5 @@
-"""Changing a stretch of a plan day's route: points on it, the stretch's length and climbing,
-and the route with the stretch replaced by a new line (from BRouter).
+"""Changing a plan day's route: points on it, a stretch's length and climbing, the route with
+a stretch replaced by a new line (from BRouter) or turned around, and the route before that.
 """
 
 from sqlalchemy import delete, func, select, text
@@ -74,3 +74,23 @@ def replace_stretches(session: Session, day_id: int, stretches: list[SurfaceStre
     """Store these stretches as the day's surface, instead of the ones it had."""
     session.execute(delete(PlanDaySurface).where(PlanDaySurface.day_id == day_id))
     session.add_all(PlanDaySurface(day_id=day_id, **vars(stretch)) for stretch in stretches)
+
+
+def reversed_route(session: Session, day_id: int) -> object:
+    """The day's route the other way round: its end becomes its start."""
+    return session.scalar(select(func.ST_Reverse(PlanDay.route)).where(PlanDay.id == day_id))
+
+
+def is_reversed(session: Session, day_id: int) -> bool:
+    """Whether the day's route is its previous route turned around, point for point."""
+    same = func.ST_OrderingEquals(PlanDay.route, func.ST_Reverse(PlanDay.previous_route))
+    return bool(session.scalar(select(same).where(PlanDay.id == day_id)))
+
+
+def previous_line(session: Session, plan_id: int, day_id: int, tolerance_deg: float) -> str | None:
+    """GeoJSON of the day's simplified route before its last change; None if there is none."""
+    simplified = func.ST_SimplifyPreserveTopology(PlanDay.previous_route, tolerance_deg)
+    query = select(func.ST_AsGeoJSON(simplified)).where(
+        PlanDay.id == day_id, PlanDay.plan_id == plan_id
+    )
+    return session.scalar(query)

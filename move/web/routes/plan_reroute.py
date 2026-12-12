@@ -1,4 +1,5 @@
-"""Change a stretch of a plan day's route (Route wijzigen on its map), or undo the last change.
+"""Change a stretch of a plan day's route (Route wijzigen on its map), turn the route around,
+or undo the last change.
 
 The new route is asked from BRouter again, as the preview was: nothing the page sends but the
 places is stored. Everyone who may see the plan may do this.
@@ -9,7 +10,13 @@ from fastapi.responses import Response
 
 from move.db.queries.plan_day_edits import lock_day
 from move.planning.day_edits import DayEditError
-from move.planning.reroute import apply_reroute, plan_reroute, summarize, undo_reroute
+from move.planning.reroute import (
+    apply_reroute,
+    plan_reroute,
+    reverse_day,
+    summarize,
+    undo_reroute,
+)
 from move.web.auth import flash, verify_csrf
 from move.web.dependencies import FormFields
 from move.web.plan_access import DayOfPlan, OnPlan
@@ -41,6 +48,15 @@ def change_stretch(on: OnPlan, day: DayOfPlan, form: FormFields) -> Response:
     on.session.commit()
     change = f"{km_text(summary.new_m)} in plaats van {km_text(summary.old_m)}"
     flash(on.request, f"Route gewijzigd: dit stuk is nu {change}.", "success")
+    return to_day(on.plan.id, day.id)
+
+
+@router.post("/days/{day_id}/route/reverse")
+def reverse_route(on: OnPlan, day: DayOfPlan) -> Response:
+    """Turn the day's route around: its end becomes its start."""
+    reverse_day(on.session, day)
+    on.session.commit()
+    flash(on.request, "De route is omgedraaid: hij begint nu bij het oude eind.", "success")
     return to_day(on.plan.id, day.id)
 
 

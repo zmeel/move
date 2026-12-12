@@ -22,6 +22,8 @@ const OTHER_DAYS_PANE = "otherDays";
 const OTHER_DAYS_PANE_Z_INDEX = 340;
 const OTHER_DAY_STYLE = { color: "#9aa5b1", weight: 4, opacity: 0.8, pane: OTHER_DAYS_PANE };
 const OTHER_DAY_HOVER = { color: "#5f6b7a", opacity: 1 };
+// The day's route before its last change (Route wijzigen, omdraaien), under the day's own line.
+const PREVIOUS_ROUTE_STYLE = { color: "#7b8794", weight: PLAN_ROUTE_WEIGHT, opacity: 0.9 };
 // Workouts added by hand: dotted instead of dashed, so they stand apart from those found.
 const ADDED_STYLE = { dashArray: "1 7", lineCap: "round" };
 const planView = {
@@ -90,6 +92,14 @@ function drawOtherDays(days) {
   }
 }
 
+function drawPreviousRoute(coordinates) {
+  // Only the page of a day that was changed has one; a tap on it counts as a tap on the map.
+  if (coordinates) {
+    const line = L.polyline(coordinates, PREVIOUS_ROUTE_STYLE).addTo(planView.map);
+    line.bindTooltip(textElement("Route vóór de laatste wijziging"), { sticky: true });
+  }
+}
+
 function drawRidden(workouts, addedIds) {
   const added = new Set((addedIds || "").split(",").filter(Boolean));
   for (const workout of workouts) {
@@ -109,11 +119,13 @@ function drawWaypoints(waypoints) {
 }
 
 function fitPlan() {
-  // The page of a day fits the day; its waypoints elsewhere on the trip stay out of view.
+  // The page of a day fits the day; its waypoints elsewhere on the trip stay out of view. Not
+  // animated: while Leaflet zooms it ignores a new view, such as the one kept (plan_map_view.js).
   const markers = planView.dayId ? [] : [...planView.markers.values()];
   const layers = [...planView.dayLines.values(), ...markers];
   if (layers.length > 0) {
-    planView.map.fitBounds(L.featureGroup(layers).getBounds(), { padding: PLAN_FIT_PADDING_PX });
+    const options = { padding: PLAN_FIT_PADDING_PX, animate: false };
+    planView.map.fitBounds(L.featureGroup(layers).getBounds(), options);
   }
 }
 
@@ -145,6 +157,7 @@ async function loadPlan(planId, dataset) {
   planView.days = data.days;
   planView.waypoints = data.waypoints;
   drawOtherDays(data.other_days);
+  drawPreviousRoute(data.previous_route);
   drawDays(data.days);
   drawRidden(data.ridden, dataset.addedIds);
   drawWaypoints(data.waypoints);

@@ -1,7 +1,9 @@
-{# Undo the last change of a stretch of the route (✏ Route wijzigen on the map, plan_reroute.js). #}
+{# Turn the route around, or undo the last change of the route (✏ Route wijzigen on the map,
+   plan_reroute.js). Both keep the map's view (plan_map_view.js). #}
 {% if day.previous_route is not none %}
-<form method="post" action="{{ day_url }}/route/undo" class="inline-form day-reroute-undo">
+<form method="post" action="{{ day_url }}/route/undo" class="inline-form day-reroute-undo keeps-map-view">
   {% include "_csrf.html" %}
   <button type="submit" class="link">↶ Routewijziging ongedaan maken</button>
+  <span class="muted">De grijze lijn op de kaart is de route van vóór de wijziging.</span>
 </form>
 {% endif %}

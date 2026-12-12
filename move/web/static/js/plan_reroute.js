@@ -1,15 +1,17 @@
 // Page of a day: "✏ Route wijzigen" changes a stretch of the route. Tap the start and the end of
 // the stretch on the route; a ✏ point appears between them. Drag it (or tap the map) to where
 // the route should go: Move's server asks BRouter for the roads, and the new stretch shows
-// dashed, with its length and climbing before and after. "Opslaan" stores it; the sidebar can
-// undo the last change. Uses planView and symbolIcon from plan_map.js, placeOnRoute from
-// plan_geometry.js, postForm and actionButton from plan_actions.js, kmText from plan_profile.js,
-// textElement from common.js and mapSwitch from map_switch.js.
+// dashed, with its length and climbing before and after. "Opslaan" stores it and the page comes
+// back with the same view, the old route grey under the new one; the sidebar can undo it. Uses planView and symbolIcon from plan_map.js, placeOnRoute from
+// plan_geometry.js, rememberMapView from plan_map_view.js, postForm and actionButton from
+// plan_actions.js, kmText from plan_profile.js, textElement from common.js and mapSwitch from
+// map_switch.js.
 "use strict";
 
 const REROUTE_MODE = "reroute";
 const REROUTE_END_STYLE = { radius: 7, color: "#ffffff", weight: 2, fillColor: "#1f2933", fillOpacity: 1 };
 const REROUTE_PREVIEW_STYLE = { color: "#1f2933", weight: 5, opacity: 0.9, dashArray: "8 6", interactive: false };
+const KM_SHOWN_FACTOR = 10; // kmText shows one decimal
 const REROUTE_FAILED = "De nieuwe route kon niet laden.";
 // The map pans a popup clear of the hint bar at the top and the switches on the right.
 const REROUTE_POPUP_OPTIONS = {
@@ -37,8 +39,9 @@ function clearReroute() {
 }
 
 function signedKm(metres) {
-  const sign = metres >= 0 ? "+" : "−";
-  return `${sign}${kmText(Math.abs(metres) / METRES_PER_KM)}`;
+  // Rounded as kmText shows it first, so a tiny shortening reads "+0 km" and not "−0 km".
+  const km = Math.round((metres / METRES_PER_KM) * KM_SHOWN_FACTOR) / KM_SHOWN_FACTOR;
+  return `${km < 0 ? "−" : "+"}${kmText(Math.abs(km))}`;
 }
 
 function comparison(data) {
@@ -53,7 +56,10 @@ function previewPopup(data) {
   const box = popupContent([["strong", "Nieuw stuk route"], ...comparison(data)]);
   const actions = document.createElement("div");
   actions.className = "popup-actions";
-  const save = () => postForm(`/plans/${planView.planId}/days/${planView.dayId}/route`, rerouteFields());
+  const save = () => {
+    rememberMapView(); // the page comes back where the change was made
+    postForm(`/plans/${planView.planId}/days/${planView.dayId}/route`, rerouteFields());
+  };
   actions.append(actionButton("Opslaan", save), actionButton("Annuleren", clearReroute));
   box.appendChild(actions);
   return box;

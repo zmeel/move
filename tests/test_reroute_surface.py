@@ -1,8 +1,9 @@
-"""The surface of a day after a stretch of its route was replaced: worked out by hand."""
+"""The surface of a day after a stretch of its route was replaced or the route turned around:
+worked out by hand."""
 
 import pytest
 
-from move.planning.reroute_surface import Section, rerouted_stretches
+from move.planning.reroute_surface import Section, mirrored_stretches, rerouted_stretches
 from move.planning.surfaces import SurfaceStretch
 
 GRAVEL = SurfaceStretch(0.0, 0.5, "gravel", "gravel")
@@ -31,3 +32,11 @@ def test_a_stretch_at_the_start_leaves_nothing_before_it() -> None:
     assert rounded(result) == [(0.0, 0.5, "unknown"), (0.5, 0.6667, "gravel"),
                                (0.6667, 1.0, "paved")]  # fmt: skip
     assert result[1].end_fraction == pytest.approx(2 / 3)
+
+
+def test_a_route_turned_around_keeps_its_surface_mirrored() -> None:
+    # Gravel 0-0.3, asphalt 0.3-1: the other way round, asphalt 0-0.7 and gravel 0.7-1.
+    gravel = SurfaceStretch(0.0, 0.3, "gravel", "gravel")
+    result = mirrored_stretches([gravel, SurfaceStretch(0.3, 1.0, "paved", "asphalt")])
+    assert rounded(result) == [(0.0, 0.7, "paved"), (0.7, 1.0, "gravel")]
+    assert result[0].osm_surface == "asphalt"

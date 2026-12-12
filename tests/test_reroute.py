@@ -1,10 +1,12 @@
-"""Changing a stretch of a plan day through BRouter (mocked with respx), and undoing it."""
+"""Changing a stretch of a plan day through BRouter (mocked with respx), turning the route
+around, and undoing either."""
 
 from urllib.parse import parse_qs, urlparse
 
 import httpx
 import pytest
 import respx
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from move.config import get_settings
@@ -111,3 +113,53 @@ def test_a_split_forgets_the_change_that_could_be_undone(session: Session) -> No
     session.refresh(day)
     split_day(session, day, 50.0, 4.003)
     assert day.previous_route is None
+
+
+def route_ends(session: Session, day_id: int) -> tuple[float, float]:
+    """The longitude of the first and the last point of the day's route."""
+    route = select(PlanDay.route).where(PlanDay.id == day_id).scalar_subquery()
+    query = select(func.ST_X(func.ST_StartPoint(route)), func.ST_X(func.ST_EndPoint(route)))
+    start, end = session.execute(query).one()
+    return round(start, 4), round(end, 4)
+
+
+def reversed_day(session: Session) -> tuple[int, int, PlanDay, tuple]:
+    """The first day turned around through the page; plan id, day id, the day and how it was."""
+    plan_id, day_id = first_day(session)
+    day = session.get(PlanDay, day_id)
+    before = (route_ends(session, day_id), day.ascent_m, day.descent_m)
+    post(admin_client(session), f"/plans/{plan_id}/days/{day_id}/route/reverse", {})
+    session.refresh(day)
+    return plan_id, day_id, day, before
+
+
+def test_turning_around_swaps_start_end_climbing_and_surface(session: Session) -> None:
+    _plan_id, day_id, day, ((start, end), ascent_m, descent_m) = reversed_day(session)
+    assert route_ends(session, day_id) == (end, start)
+    assert (day.ascent_m, day.descent_m) == (pytest.approx(descent_m), pytest.approx(ascent_m))
+    assert [row[2] for row in surfaces_of(session, day_id)] == ["paved", "gravel"]
+    assert (day.surface_status, day.previous_route is not None) == ("done", True)
+
+
+def test_undoing_a_turn_turns_the_surface_back_too(session: Session) -> None:
+    plan_id, day_id, day, ((start, end), _ascent_m, _descent_m) = reversed_day(session)
+    post(admin_client(session), f"/plans/{plan_id}/days/{day_id}/route/undo", {})
+    session.refresh(day)
+    assert route_ends(session, day_id) == (start, end) and day.previous_route is None
+    assert [row[:3] for row in surfaces_of(session, day_id)] == [
+        (0.0, 0.5, "gravel"), (0.5, 1.0, "paved")]  # fmt: skip
+    assert day.surface_status == "done"
+
+
+def test_the_map_of_a_changed_day_shows_its_previous_route(session: Session) -> None:
+    plan_id, day_id = first_day(session)
+    client = admin_client(session)
+    url = f"/api/plans/{plan_id}/map"
+    assert client.get(url, params={"day": day_id}).json()["previous_route"] is None
+    post(client, f"/plans/{plan_id}/days/{day_id}/route", STRETCH)
+    previous = client.get(url, params={"day": day_id}).json()["previous_route"]
+    assert [50.003, 4.01] not in previous and previous[0] == [50.0, 4.0]
+    assert client.get(url).json()["previous_route"] is None  # the plan page has none
+    other_plan = two_day_plan(session)
+    other_url = f"/api/plans/{other_plan.id}/map"
+    assert client.get(other_url, params={"day": day_id}).json()["previous_route"] is None
