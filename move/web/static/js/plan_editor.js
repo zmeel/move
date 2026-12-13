@@ -1,12 +1,12 @@
 // Route editor of a plan day: the tools above the map (Tekenen: here; Steunpunten:
 // plan_legs.js; Verleggen, Stuk eruit: plan_reroute.js; Verlengen: plan_extend.js; Inkorten:
 // plan_trim.js) work on the route of the concept. New legs get the profile chosen above the
-// map, or are straight. Each change is posted and the page comes back with the same view
-// (plan_map_view.js), the same tool and the new step; ↶ and ↷ (also Ctrl+Z and Ctrl+Y) step
-// back and forth. The surface is always shown. Uses planView from plan_map.js,
-// rememberMapView from plan_map_view.js, postForm from plan_actions.js, surfaceView and
-// toggleSurfaces from plan_surfaces.js, placeText from plan_reroute.js, and the clear, show
-// and tap functions of the tools.
+// map, or are straight. Each change is a step sent without leaving the page
+// (plan_editor_live.js): the tool stays on and only the route and what goes with it are drawn
+// anew. ↶ and ↷ (also Ctrl+Z and Ctrl+Y) step back and forth. The surface is always shown.
+// Uses planView from plan_map.js, editorStep and markPending from plan_editor_live.js,
+// surfaceView and toggleSurfaces from plan_surfaces.js, placeText from plan_reroute.js, and
+// the clear, show and tap functions of the tools.
 "use strict";
 
 const EDITOR_HINTS = {
@@ -18,8 +18,7 @@ const EDITOR_HINTS = {
   trim: "Tik op de route waar hij moet beginnen of eindigen.",
 };
 const EDITOR_NO_TOOL_HINT = "Kies hierboven wat je wilt doen.";
-const EDITOR_TOOL_KEY = "move.editor-tool";
-const EDITOR_KEPT_TOOLS = ["draw", "anchors"]; // stay on after a change, to go on with
+const EDITOR_START_TOOLS = ["draw", "anchors"]; // ?tool= when the editor opens
 const editorView = { tool: null, url: null };
 
 function styleFields() {
@@ -28,47 +27,19 @@ function styleFields() {
   return { profile: document.getElementById("editor-profile").value, straight: straight ? "1" : "" };
 }
 
-function rememberEditorState() {
-  // The tool, profile and "recht" stay as they were when the page comes back.
-  const state = { page: location.pathname, tool: editorView.tool, ...styleFields() };
-  try {
-    sessionStorage.setItem(EDITOR_TOOL_KEY, JSON.stringify(state));
-  } catch (error) {
-    console.error(error); // without storage the editor comes back as new
-  }
-}
-
 function editorPost(action, fields) {
-  rememberMapView(); // the editor comes back where the change was made
-  rememberEditorState();
-  postForm(`${editorView.url}/${action}`, { ...styleFields(), ...fields });
+  editorStep(action, { ...styleFields(), ...fields });
 }
 
 function editorPreviewUrl(action, fields) {
   return `/api${editorView.url}/${action}?${new URLSearchParams({ ...styleFields(), ...fields })}`;
 }
 
-function keptState() {
-  // What the editor had before a change on this page; else ?tool=draw for a day just drawn.
-  let kept = null;
-  try {
-    kept = JSON.parse(sessionStorage.getItem(EDITOR_TOOL_KEY));
-    sessionStorage.removeItem(EDITOR_TOOL_KEY);
-  } catch (error) {
-    console.error(error);
-  }
-  return kept && kept.page === location.pathname ? kept : { tool: new URLSearchParams(location.search).get("tool") };
-}
-
-function restoreEditorState() {
-  const kept = keptState();
-  const select = document.getElementById("editor-profile");
-  if (kept.profile && [...select.options].some((option) => option.value === kept.profile)) {
-    select.value = kept.profile;
-  }
-  document.getElementById("editor-straight").checked = kept.straight === "1";
-  if (EDITOR_KEPT_TOOLS.includes(kept.tool)) {
-    setTool(kept.tool);
+function startTool() {
+  // A day just drawn opens with ?tool=draw.
+  const tool = new URLSearchParams(location.search).get("tool");
+  if (EDITOR_START_TOOLS.includes(tool)) {
+    setTool(tool);
   }
 }
 
@@ -84,12 +55,23 @@ function clearTools() {
 function setTool(tool) {
   // Choosing the tool that is on switches it off; one tool at a time.
   editorView.tool = editorView.tool === tool ? null : tool;
-  clearTools();
   for (const button of document.querySelectorAll(".editor-tool[data-tool]")) {
     button.setAttribute("aria-pressed", String(button.dataset.tool === editorView.tool));
   }
   planView.map.getContainer().classList.toggle("reroute-mode", editorView.tool !== null);
-  document.getElementById("editor-hint").textContent = EDITOR_HINTS[editorView.tool] || EDITOR_NO_TOOL_HINT;
+  redrawTool();
+}
+
+function showHint() {
+  const hint = document.getElementById("editor-hint");
+  hint.textContent = EDITOR_HINTS[editorView.tool] || EDITOR_NO_TOOL_HINT;
+  hint.classList.remove("editor-hint-error");
+}
+
+function redrawTool() {
+  // The tool's points on the route as it is now: after choosing it, or after a step.
+  clearTools();
+  showHint();
   showExtendHandles(editorView.tool === "extend");
   showLegs(editorView.tool === "anchors");
 }
@@ -101,6 +83,7 @@ function onEditorTap(latlng) {
   } else if (editorView.tool === "trim") {
     onTrimTap(latlng);
   } else if (editorView.tool === "draw") {
+    markPending(latlng);
     editorPost("extend", { side: "end", place: placeText(latlng), tool: "draw" });
   }
 }
@@ -108,7 +91,7 @@ function onEditorTap(latlng) {
 function pressHistoryButton(action) {
   const button = document.querySelector(`form[action$="/editor/${action}"] button`);
   if (button && !button.disabled) {
-    button.form.requestSubmit(); // keeps the view like a click (plan_map_view.js)
+    button.form.requestSubmit(); // sent like a click (plan_editor_live.js)
   }
 }
 
@@ -135,7 +118,7 @@ function initEditor() {
   document.addEventListener("keydown", onEditorKey);
   surfaceView.checkbox.checked = true; // the editor always shows the surface
   toggleSurfaces();
-  restoreEditorState();
+  startTool();
 }
 
 document.addEventListener("plan-map-loaded", initEditor);

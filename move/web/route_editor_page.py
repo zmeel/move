@@ -136,7 +136,9 @@ def editor_context(session: Session, plan: Plan, day: PlanDay) -> dict:
     }  # fmt: skip
 
 
-def render_editor(on: PlanRequest, day: PlanDay) -> HTMLResponse:
-    """The route editor of a day."""
+def render_editor(
+    on: PlanRequest, day: PlanDay, template: str = "plan_day_editor.html"
+) -> HTMLResponse:
+    """The route editor of a day, or (template) its sidebar alone."""
     context = editor_context(on.session, on.plan, day)
-    return templates.TemplateResponse(on.request, "plan_day_editor.html", context)
+    return templates.TemplateResponse(on.request, template, context)

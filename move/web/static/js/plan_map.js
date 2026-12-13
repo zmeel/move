@@ -26,8 +26,10 @@ const OTHER_DAY_HOVER = { color: "#5f6b7a", opacity: 1 };
 const PREVIOUS_ROUTE_STYLE = { color: "#7b8794", weight: PLAN_ROUTE_WEIGHT, opacity: 0.9 };
 // Workouts added by hand: dotted instead of dashed, so they stand apart from those found.
 const ADDED_STYLE = { dashArray: "1 7", lineCap: "round" };
+// routeLayers and previousLine: what the route editor draws anew after a step (plan_editor_live.js).
 const planView = {
   planId: null, dayId: null, map: null, days: [], waypoints: [], dayLines: new Map(), markers: new Map(),
+  routeLayers: [], previousLine: null,
 };
 
 function symbolIcon(symbol, extraClass = "") {
@@ -62,7 +64,7 @@ function drawDays(days) {
     line.bindPopup(popupContent([["strong", `${day.number}. ${day.name}`], ["div", day.distance]]));
     line.addTo(planView.map);
     planView.dayLines.set(String(day.id), line);
-    addRouteActions(day);
+    planView.routeLayers.push(line, addRouteActions(day));
   }
 }
 
@@ -98,9 +100,9 @@ function drawOtherDays(days) {
 function drawPreviousRoute(coordinates, dataset) {
   // Only the page of a day that was changed has one; a tap on it counts as a tap on the map.
   if (coordinates) {
-    const line = L.polyline(coordinates, PREVIOUS_ROUTE_STYLE).addTo(planView.map);
+    planView.previousLine = L.polyline(coordinates, PREVIOUS_ROUTE_STYLE).addTo(planView.map);
     const name = dataset.editorUrl ? "Opgeslagen route" : "Vorige versie van de route";
-    line.bindTooltip(textElement(name), { sticky: true });
+    planView.previousLine.bindTooltip(textElement(name), { sticky: true });
   }
 }
 

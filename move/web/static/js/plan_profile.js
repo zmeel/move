@@ -149,6 +149,22 @@ function drawProfile(canvas, days) {
   canvas.addEventListener("mouseleave", hideProfilePlace);
 }
 
+function updateProfile(days) {
+  // The route editor after a step (plan_editor_live.js): the same chart, other points.
+  const canvas = document.getElementById("plan-profile");
+  if (!profileView.chart) {
+    canvas.parentElement.hidden = false;
+    drawProfile(canvas, days);
+    return;
+  }
+  const note = document.getElementById("plan-profile-note");
+  note.textContent = profileNote(days);
+  note.hidden = note.textContent === "";
+  profileView.chart.data.datasets = days.filter((day) => day.points.length > 0).map(profileDataset);
+  profileView.chart.options.scales.x.max = days[days.length - 1].end_m / METRES_PER_KM;
+  profileView.chart.update("none");
+}
+
 function planProfileUrl(planId, dayId) {
   // dayId on the page of one day; also used to keep a plan offline (plan_offline.js).
   const oneDay = dayId ? `?day=${encodeURIComponent(dayId)}` : "";

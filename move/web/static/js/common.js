@@ -6,8 +6,8 @@ const TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyrigh
 const TILE_MAX_ZOOM = 19;
 const TILE_REFERRER_POLICY = "strict-origin-when-cross-origin";
 
-async function fetchJson(url) {
-  const response = await fetch(url, { credentials: "same-origin" });
+async function fetchJson(url, options = {}) {
+  const response = await fetch(url, { credentials: "same-origin", ...options });
   if (!response.ok) {
     throw new Error(`${url} gaf HTTP ${response.status}`);
   }

@@ -21,3 +21,9 @@ def day_page(on: OnPlan, day: DayOfPlan) -> HTMLResponse:
 def editor_page(on: OnPlan, day: DayOfPlan) -> HTMLResponse:
     """The route editor of a day: change the route step by step, then save or throw away."""
     return render_editor(on, day)
+
+
+@router.get("/days/{day_id}/editor/panel", response_class=HTMLResponse)
+def editor_panel(on: OnPlan, day: DayOfPlan) -> HTMLResponse:
+    """The sidebar of the route editor alone, to show anew after a step."""
+    return render_editor(on, day, "_plan_day_editor_panel.html")

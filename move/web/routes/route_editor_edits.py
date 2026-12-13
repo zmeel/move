@@ -18,7 +18,7 @@ from move.planning.reroute import plan_reroute, rerouted, summarize, turned_arou
 from move.planning.route_draft import WorkingRoute, add_step, concept_of, working_route
 from move.planning.route_extend import START, extended, plan_extension, summarize_extension
 from move.planning.route_trim import removed_m, trim_place, trimmed
-from move.web.auth import flash, verify_csrf
+from move.web.auth import verify_csrf
 from move.web.dependencies import FormFields
 from move.web.plan_access import DayOfPlan, OnPlan
 from move.web.plan_page import km_text
@@ -29,7 +29,7 @@ from move.web.plan_reroute_forms import (
     parse_side_place,
 )
 from move.web.route_editor_page import signed_km
-from move.web.routes.route_editor import to_editor
+from move.web.routes.route_editor import editor_answer
 from move.web.viewer import current_viewer
 
 router = APIRouter(
@@ -48,11 +48,10 @@ def edit_route(on: OnPlan, day: PlanDay, form: FormFields, edit: Edit) -> Respon
         working = working_route(on.session, day, concept_of(on.session, day))
         change, label = edit(on.session, day, working, form)
     except DayEditError as error:  # nothing was written yet
-        flash(on.request, str(error), "error")
-        return to_editor(on.plan.id, day.id)
+        return editor_answer(on, day.id, str(error))
     add_step(on.session, day, change, label)
     on.session.commit()
-    return to_editor(on.plan.id, day.id)
+    return editor_answer(on, day.id)
 
 
 def reroute_edit(session: Session, day: PlanDay, working: WorkingRoute, form: FormFields) -> Change:

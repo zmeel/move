@@ -73,7 +73,7 @@ function addRouteActions(day) {
   hitLine.on("click", (event) => onRouteClick(day, hitLine, event));
   hitLine.on("mousemove", (event) => showRoutePlaceOnProfile(day.id, event.latlng));
   hitLine.on("mouseout", clearRoutePlace);
-  hitLine.addTo(planView.map);
+  return hitLine.addTo(planView.map);
 }
 
 function selectWaypoints(boxes, choice) {

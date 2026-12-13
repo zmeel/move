@@ -1629,6 +1629,21 @@ button.editor-tool[aria-pressed="true"] {
   cursor: default;
 }
 
+.editor-panels {
+  display: flex;
+  gap: 0.25rem;
+  margin-right: 0.5rem;
+}
+
+.route-editor.no-profile .plan-profile,
+.route-editor.no-sidebar .map-sidebar {
+  display: none;
+}
+
+.map-layout.plan-layout.route-editor.no-sidebar {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .editor-style {
   display: flex;
   flex-wrap: wrap;
@@ -1666,6 +1681,11 @@ button.editor-tool[aria-pressed="true"] {
   padding: 0.3rem 0.75rem;
   color: var(--muted);
   font-size: 0.85rem;
+}
+
+.editor-hint.editor-hint-error {
+  color: #b42318;
+  font-weight: 600;
 }
 
 .editor-status {

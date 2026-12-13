@@ -1,0 +1,61 @@
+{# The sidebar of the route editor; also sent alone after each step (editor/panel). #}
+{% set day_url = "/plans/%d/days/%d" % (plan.id, day.id) %}
+{% set editor_url = day_url ~ "/editor" %}
+<div id="editor-state" hidden data-can-undo="{{ concept.drafts | length > 0 }}"
+     data-can-redo="{{ concept.undone | length > 0 }}" data-is-open="{{ concept.is_open }}"></div>
+{% for message in pop_flashes(request) %}
+<p class="flash flash-{{ message.kind }}">{{ message.message }}</p>
+{% endfor %}
+<p><a href="{{ day_url }}">← {{ day.name }}</a></p>
+<h1><span class="day-swatch" style="background: {{ view.color }}"></span>Route bewerken</h1>
+{% if concept.drafts %}
+<p class="editor-status">Concept · {{ concept.drafts | length }} {{ "wijziging" if concept.drafts | length == 1 else "wijzigingen" }} niet opgeslagen</p>
+{% elif concept.undone %}
+<p class="muted">Alle wijzigingen zijn ongedaan gemaakt; met ↷ doe je ze opnieuw.</p>
+{% else %}
+<p class="muted">Geen wijzigingen: dit is de opgeslagen route van dag {{ view.number }}.</p>
+{% endif %}
+<dl class="editor-stats">
+  {% for line in stats %}
+  <div><dt>{{ line.label }}</dt><dd>{{ line.value }}{% if line.change %} <span class="editor-change">{{ line.change }}</span>{% endif %}</dd></div>
+  {% endfor %}
+</dl>
+{% if surface is none %}
+<p class="muted">🛣 De ondergrond is niet bekend; na opslaan wordt hij opgehaald.</p>
+{% elif surface %}
+<p>🛣 {% for label, percent in surface %}{{ label }} {{ percent }}&nbsp;%{% if not loop.last %} · {% endif %}{% endfor %}</p>
+{% endif %}
+<section class="plan-section">
+  <h2>Wijzigingen</h2>
+  {% if steps %}
+  <ol class="editor-steps">
+    {% for label, undone in steps %}
+    <li{% if undone %} class="undone" title="Ongedaan gemaakt"{% endif %}>{{ label }}</li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p class="muted">Nog niets veranderd.</p>
+  {% endif %}
+</section>
+{% if versions %}
+<section class="plan-section">
+  <h2>Opgeslagen versies</h2>
+  <ul class="editor-versions">
+    {% for version in versions %}
+    <li>
+      <span>{{ version.label }}</span>
+      <span class="muted">{{ version.moment }}{% if version.is_current %} · nu{% endif %}</span>
+      {% if not version.is_current %}
+      <form method="post" action="{{ editor_url }}/restore" class="inline-form editor-live">
+        {% include "_csrf.html" %}
+        <input type="hidden" name="version" value="{{ version.id }}">
+        <button type="submit" class="link">Terugzetten</button>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+<p class="muted">Elke wijziging is een stap in het concept: met ↶ en ↷ ga je terug en weer vooruit. Pas met <em>Opslaan</em> krijgt de dag de nieuwe route; de grijze lijn is de opgeslagen route. Nieuwe stukken route komen van BRouter, met het profiel dat je kiest; een recht stuk is een rechte lijn. Met <em>Steunpunten</em> zie je de stukken tussen de steunpunten: een doorgetrokken lijn komt van BRouter, een gestreepte is recht, een gestippelde is vast (zoals geïmporteerd; verleg hem om hem te veranderen).</p>
+<noscript><p>De editor heeft JavaScript nodig.</p></noscript>

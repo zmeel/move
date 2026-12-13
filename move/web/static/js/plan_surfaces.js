@@ -108,11 +108,13 @@ function drawSurfaceBand(chart) {
   ctx.restore();
 }
 
-async function loadSurfaces() {
+async function loadSurfaces(fresh = false) {
+  // fresh: the route editor after a step, whose surface changed.
   const { planId, dayId, surfacesUrl } = document.getElementById("plan-map").dataset;
+  const url = surfacesUrl || planSurfacesUrl(planId, dayId);
   surfaceView.details.replaceChildren(textElement("laden…"));
   try {
-    surfaceView.data = await fetchJsonOnce(surfacesUrl || planSurfacesUrl(planId, dayId));
+    surfaceView.data = await (fresh ? fetchJson(url, { cache: "no-store" }) : fetchJsonOnce(url));
     surfaceView.layer = L.layerGroup(allStretches(surfaceView.data).map(surfaceLine));
     showSurfaceDetails(surfaceView.data);
   } catch (error) {
@@ -135,6 +137,21 @@ async function toggleSurfaces() {
   }
   if (profileView.chart) {
     profileView.chart.update("none"); // draws or clears the band under the profile
+  }
+}
+
+async function reloadSurfaces() {
+  // The route editor after a step: the new surface replaces the old one at once.
+  const old = surfaceView.layer;
+  await loadSurfaces(true);
+  if (old) {
+    old.remove();
+  }
+  if (surfaceView.shown && surfaceView.layer) {
+    surfaceView.layer.addTo(planView.map);
+  }
+  if (profileView.chart) {
+    profileView.chart.update("none");
   }
 }
 

@@ -15,6 +15,7 @@ from tests.editor_helpers import brouter_direct, editor, first_day, profiles_sen
 from tests.test_reroute import BROUTER_URL
 from tests.test_web_plans import post
 from tests.user_helpers import admin_client
+from tests.web_helpers import csrf_from
 
 pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("configured")]
 # A day drawn south of the plan's days (which run east along latitude 50 from 4.00 to 4.04).
@@ -141,3 +142,24 @@ def test_legs_go_along_when_a_day_is_split_and_joined_again(session: Session) ->
     assert [leg.kind for leg in day_legs(session, second.id)] == ["routed", "fixed"]
     join_with_next(session, day)
     assert [leg.kind for leg in day_legs(session, day_id)] == ["fixed", "routed", "routed", "fixed"]
+
+
+def test_the_editor_page_gets_json_and_its_sidebar_alone(session: Session, brouter) -> None:
+    plan_id, day_id = drawn_day(session)
+    client = admin_client(session)
+    form = {"side": "end", "place": "49.99,4.02", "csrf_token": csrf_from(client, "/plans")}
+    live = {"accept": "application/json"}
+    done = client.post(editor(plan_id, day_id, "extend"), data=form, headers=live)
+    refused = client.post(
+        editor(plan_id, day_id, "anchor"), data=form | {"anchor": "9"}, headers=live
+    )
+    undone = client.post(editor(plan_id, day_id, "undo"), data=form, headers=live)
+    assert (done.status_code, done.json()) == (200, {"error": None})
+    assert (refused.status_code, refused.json()) == (
+        400,
+        {"error": "Kies een steunpunt op de route."},
+    )
+    assert undone.json() == {"error": None}
+    panel = client.get(editor(plan_id, day_id, "panel")).text
+    assert 'data-can-undo="False"' in panel and 'data-can-redo="True"' in panel
+    assert "<html" not in panel and "Alle wijzigingen zijn ongedaan gemaakt" in panel

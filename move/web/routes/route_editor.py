@@ -2,10 +2,12 @@
 version as a new step. On the page of a day, the last save can be undone.
 
 Everyone who may see the plan may do this; every action comes back to the page it came from.
+The editor's page sends its steps without leaving the page (Accept: application/json): it
+gets JSON back, {"error": null} or the reason in Dutch, and fetches what changed itself.
 """
 
-from fastapi import APIRouter, Depends
-from fastapi.responses import RedirectResponse, Response
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import JSONResponse, RedirectResponse, Response
 
 from move.planning.route_draft import (
     add_step,
@@ -18,10 +20,12 @@ from move.planning.route_saving import save_concept, saved_version, undo_last_sa
 from move.web.auth import flash, verify_csrf
 from move.web.dependencies import FormFields
 from move.web.plan_access import DayOfPlan, OnPlan
-from move.web.routes.plan_items import HTTP_SEE_OTHER, to_day
+from move.web.routes.plan_items import HTTP_BAD_REQUEST, HTTP_SEE_OTHER, to_day
 from move.web.templating import local_time
 from move.web.viewer import current_viewer
 
+JSON_TYPE = "application/json"
+HTTP_OK = 200
 router = APIRouter(
     prefix="/plans/{plan_id}/days/{day_id}",
     dependencies=[Depends(current_viewer), Depends(verify_csrf)],
@@ -33,12 +37,27 @@ def to_editor(plan_id: int, day_id: int) -> RedirectResponse:
     return RedirectResponse(f"/plans/{plan_id}/days/{day_id}/editor", status_code=HTTP_SEE_OTHER)
 
 
+def wants_json(request: Request) -> bool:
+    """Whether the editor's page sent this, to stay where it is."""
+    return JSON_TYPE in request.headers.get("accept", "")
+
+
+def editor_answer(on: OnPlan, day_id: int, error: str | None = None) -> Response:
+    """The answer to a step: JSON for the page itself, else back to the editor (with the
+    reason as a message if the step was refused)."""
+    if wants_json(on.request):
+        return JSONResponse({"error": error}, status_code=HTTP_BAD_REQUEST if error else HTTP_OK)
+    if error:
+        flash(on.request, error, "error")
+    return to_editor(on.plan.id, day_id)
+
+
 @router.post("/editor/undo")
 def undo(on: OnPlan, day: DayOfPlan) -> Response:
     """The newest step of the concept is undone."""
     if undo_step(on.session, day):
         on.session.commit()
-    return to_editor(on.plan.id, day.id)
+    return editor_answer(on, day.id)
 
 
 @router.post("/editor/redo")
@@ -46,7 +65,7 @@ def redo(on: OnPlan, day: DayOfPlan) -> Response:
     """The step undone last is done again."""
     if redo_step(on.session, day):
         on.session.commit()
-    return to_editor(on.plan.id, day.id)
+    return editor_answer(on, day.id)
 
 
 @router.post("/editor/save")
@@ -75,12 +94,11 @@ def restore(on: OnPlan, day: DayOfPlan, form: FormFields) -> Response:
     version_id = form.get("version", "")
     version = saved_version(on.session, day, int(version_id)) if version_id.isdecimal() else None
     if version is None:
-        flash(on.request, "Deze versie bestaat niet meer.", "error")
-        return to_editor(on.plan.id, day.id)
+        return editor_answer(on, day.id, "Deze versie bestaat niet meer.")
     label = f"Versie van {local_time(version.created_at)} teruggezet"
     add_step(on.session, day, version_route(version), label)
     on.session.commit()
-    return to_editor(on.plan.id, day.id)
+    return editor_answer(on, day.id)
 
 
 @router.post("/route/undo")
