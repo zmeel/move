@@ -24,7 +24,8 @@ const splitView = { on: false, checkbox: null, marker: null };
 
 function splitLabel(day, place) {
   const before = SPLIT_KM_FORMAT.format(place.beforeKm);
-  const label = `${day.number}. ${day.name}: ${before} km | ${SPLIT_KM_FORMAT.format(place.afterKm)} km`;
+  const after = SPLIT_KM_FORMAT.format(place.afterKm);
+  const label = `${dayLabel(day)}: ${before} km ervoor · ${after} km erna`;
   return place.waypoint ? `${label} · bij ${place.waypoint.symbol} ${place.waypoint.name}` : label;
 }
 
@@ -39,7 +40,7 @@ function splitQuestion(day, place) {
 function showSplitPlace(day, hitLine, latlng) {
   // In split mode the tooltip shows where the cut would be; otherwise the day's own name.
   if (!splitView.on) {
-    hitLine.setTooltipContent(textElement(`${day.number}. ${day.name} · ${day.distance}`));
+    hitLine.setTooltipContent(textElement(`${dayLabel(day)} · ${day.distance}`));
     return;
   }
   const place = nearestSplitPlace(day, latlng);
@@ -80,7 +81,7 @@ function askSplit(day, place) {
   const actions = document.createElement("div");
   actions.className = "popup-actions";
   const cancel = () => planView.map.closePopup();
-  actions.append(actionButton("Splitsen", split), actionButton("Annuleren", cancel));
+  actions.append(actionButton("Splitsen", split), actionButton("Annuleren", cancel, "secondary"));
   box.appendChild(actions);
   L.popup().setLatLng(place.latlng).setContent(box).openOn(planView.map);
 }
@@ -101,7 +102,7 @@ function setSplitMode(on) {
 function splitControl() {
   const control = L.control({ position: "topright" });
   control.onAdd = () => {
-    const hint = "Klik op een route om de dag daar te splitsen";
+    const hint = "Tik op een route om de dag daar te splitsen";
     const { box, checkbox } = mapSwitch({ className: "split-control", icon: "✂", name: "Route splitsen", hint });
     splitView.checkbox = checkbox;
     splitView.checkbox.addEventListener("change", () => setSplitMode(splitView.checkbox.checked));

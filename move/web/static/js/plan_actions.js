@@ -28,9 +28,11 @@ function postForm(action, fields) {
   form.submit();
 }
 
-function actionButton(label, onClick) {
+function actionButton(label, onClick, className = "") {
+  // className "secondary" for the button that cancels, next to the one that does it.
   const button = document.createElement("button");
   button.type = "button";
+  button.className = className;
   button.textContent = label;
   button.addEventListener("click", onClick);
   return button;
@@ -67,16 +69,21 @@ function onRouteClick(day, hitLine, event) {
 }
 
 function addRouteActions(day) {
-  const hitLine = L.polyline(day.coordinates, { opacity: 0, weight: PLAN_HIT_WEIGHT });
+  const style = { opacity: 0, weight: PLAN_HIT_WEIGHT, className: "plan-hit-line" };
+  const hitLine = L.polyline(day.coordinates, style);
   if (!planView.dayId) {
-    hitLine.bindTooltip(textElement(`${day.number}. ${day.name} · ${day.distance}`), { sticky: true });
+    hitLine.bindTooltip(textElement(`${dayLabel(day)} · ${day.distance}`), { sticky: true });
     hitLine.on("mousemove", (event) => showSplitPlace(day, hitLine, event.latlng));
     hitLine.on("mouseout", hideSplitPlace);
   }
   hitLine.on("click", (event) => onRouteClick(day, hitLine, event));
   hitLine.on("mousemove", (event) => showRoutePlaceOnProfile(day.id, event.latlng));
   hitLine.on("mouseout", clearRoutePlace);
-  return hitLine.addTo(planView.map);
+  hitLine.addTo(planView.map);
+  // Leaflet makes a line with a tooltip focusable; this invisible one is no stop for the
+  // keyboard: the links in the list of days are. (style.css hides a frame after a click.)
+  hitLine.getElement()?.removeAttribute("tabindex");
+  return hitLine;
 }
 
 function selectWaypoints(boxes, choice) {

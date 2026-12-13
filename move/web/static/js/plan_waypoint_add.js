@@ -69,7 +69,7 @@ function waypointPopupForm() {
   const add = document.createElement("button");
   add.type = "submit";
   add.textContent = "Toevoegen";
-  const cancel = actionButton("Annuleren", removeNewPlace);
+  const cancel = actionButton("Annuleren", removeNewPlace, "secondary");
   const actions = document.createElement("div");
   actions.className = "popup-actions";
   actions.append(add, cancel);

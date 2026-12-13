@@ -10,7 +10,8 @@ const NEARBY_PANE = "nearbyRoutes";
 const NEARBY_PANE_Z_INDEX = 350; // under the days (400), so a click on a day still reaches it
 const NEARBY_STYLE = { color: "#6b7280", weight: 3, opacity: 0.7 };
 const NEARBY_HOVER = { color: "#ff9f00", weight: 6, opacity: 1 }; // as in the list under a day
-const nearbyView = { url: null, layer: null, checkbox: null, status: null };
+// count: the number found, shown on the switch only while it is on.
+const nearbyView = { url: null, layer: null, checkbox: null, status: null, count: "" };
 
 function daySelect(chosenId) {
   const select = document.createElement("select");
@@ -18,7 +19,7 @@ function daySelect(chosenId) {
   for (const day of planView.days) {
     const option = document.createElement("option");
     option.value = day.id;
-    option.textContent = `${day.number}. ${day.name}`;
+    option.textContent = dayLabel(day);
     option.selected = day.id === chosenId;
     select.appendChild(option);
   }
@@ -55,7 +56,7 @@ async function loadNearby() {
   try {
     const data = await fetchJsonOnce(nearbyView.url);
     nearbyView.layer = L.layerGroup(data.workouts.map(nearbyLine));
-    nearbyView.status.textContent = data.workouts.length === 0 ? "geen" : `${data.workouts.length}`;
+    nearbyView.count = `${data.workouts.length}`;
   } catch (error) {
     console.error(error);
     nearbyView.status.textContent = "laden mislukt";
@@ -68,8 +69,10 @@ async function toggleNearby() {
   }
   if (nearbyView.layer && nearbyView.checkbox.checked) {
     nearbyView.layer.addTo(planView.map);
+    nearbyView.status.textContent = nearbyView.count;
   } else if (nearbyView.layer) {
     nearbyView.layer.remove();
+    nearbyView.status.textContent = "";
   }
 }
 

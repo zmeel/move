@@ -85,7 +85,7 @@ function choicePopup(title, lines, onSave, onCancel) {
   const box = popupContent([["strong", title], ...lines.map((line) => ["div", line])]);
   const actions = document.createElement("div");
   actions.className = "popup-actions";
-  actions.append(actionButton("Toepassen", onSave), actionButton("Annuleren", onCancel));
+  actions.append(actionButton("Toepassen", onSave), actionButton("Annuleren", onCancel, "secondary"));
   box.appendChild(actions);
   return box;
 }

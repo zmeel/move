@@ -65,7 +65,7 @@ function whereText(found, accuracyM) {
   // The lines of the panel, as plain text.
   const { day, place, offRouteM } = found;
   const lines = [
-    `📍 ${day.number}. ${day.name}`,
+    `📍 ${dayLabel(day)}`,
     `${LOCATION_KM.format(place.beforeKm)} km gedaan · nog ${LOCATION_KM.format(place.afterKm)} km`,
   ];
   if (offRouteM > OFF_ROUTE_M) {

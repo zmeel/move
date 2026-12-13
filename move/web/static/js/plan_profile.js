@@ -23,7 +23,7 @@ function profilePoint([distanceM, elevationM, lat, lon]) {
 
 function profileDataset(day) {
   return {
-    label: `${day.number}. ${day.name}`,
+    label: dayLabel(day),
     dayId: day.id,
     data: day.points.map(profilePoint),
     borderColor: day.color,
@@ -106,7 +106,7 @@ function profileOptions(totalKm) {
   const tooltip = {
     callbacks: {
       title: (items) => kmText(items[0].parsed.x),
-      label: (item) => `${item.dataset.label}: ${Math.round(item.parsed.y)} m`,
+      label: (item) => `${item.dataset.label} · ${Math.round(item.parsed.y)} m hoogte`,
     },
   };
   return {

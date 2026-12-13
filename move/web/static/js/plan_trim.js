@@ -28,7 +28,7 @@ function trimChoice(place, data) {
   actions.append(
     trimButton("start", "Begin", data.before_m, place),
     trimButton("end", "Eind", data.after_m, place),
-    actionButton("Annuleren", clearTrim),
+    actionButton("Annuleren", clearTrim, "secondary"),
   );
   box.appendChild(actions);
   return box;

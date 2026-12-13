@@ -60,7 +60,7 @@
     {% endfor %}
     {% include "_plan_day_surface.html" %}
     {% include "_plan_day_reroute.html" %}
-    <p class="muted">Klik op een lichtgrijze dag om die te openen. Splitsen doe je op de planning.</p>
+    <p class="muted">Tik op een lichtgrijze dag om die te openen. Splitsen doe je op de planning.</p>
     {% with notes_record = day, notes_url = "/plans/%d/days/%d/notes" % (plan.id, day.id),
             notes_title = "Notities bij deze dag",
             notes_placeholder = "Camping, reservering, aankomsttijd…" %}{% include "_notes.html" %}{% endwith %}

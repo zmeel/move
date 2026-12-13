@@ -2025,3 +2025,20 @@ button.link.muted-link {
     border-bottom-right-radius: 0;
   }
 }
+
+/* Numbers in the list of days line up. */
+.plan-days .muted {
+  font-variant-numeric: tabular-nums;
+}
+
+/* A waypoint reached with the keyboard comes on top of its neighbours, as with the pointer
+   (riseOnHover in plan_map.js); Leaflet sets the z-index on the element itself. */
+.leaflet-marker-icon:focus-visible {
+  z-index: 100000 !important;
+}
+
+/* The invisible wide line that makes a route easy to tap (plan_actions.js) never shows a
+   focus frame: the frame would be the box around the whole day. */
+path.plan-hit-line:focus {
+  outline: none;
+}

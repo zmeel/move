@@ -52,6 +52,12 @@ function symbolIcon(symbol, extraClass = "") {
   });
 }
 
+function dayLabel(day) {
+  // "Dag 2: door het bos" already says which day it is; another name gets its number: "2. Bos".
+  const ownNumber = new RegExp(`^dag\\s*${day.number}\\b`, "i");
+  return ownNumber.test(day.name) ? day.name : `${day.number}. ${day.name}`;
+}
+
 function popupContent(parts) {
   // Text through textContent, so names and notes typed by people are never read as HTML.
   const box = document.createElement("div");
@@ -72,7 +78,7 @@ function drawDays(days) {
     };
     const edge = L.polyline(day.coordinates, PLAN_ROUTE_EDGE).addTo(planView.map);
     const line = L.polyline(day.coordinates, style);
-    line.bindPopup(popupContent([["strong", `${day.number}. ${day.name}`], ["div", day.distance]]));
+    line.bindPopup(popupContent([["strong", dayLabel(day)], ["div", day.distance]]));
     line.addTo(planView.map);
     planView.dayLines.set(String(day.id), line);
     planView.routeLayers.push(edge, line, addRouteActions(day));
@@ -102,7 +108,7 @@ function drawOtherDays(days) {
   planView.map.createPane(OTHER_DAYS_PANE).style.zIndex = OTHER_DAYS_PANE_Z_INDEX;
   for (const day of days) {
     const line = L.polyline(day.coordinates, { ...OTHER_DAY_STYLE, bubblingMouseEvents: false });
-    line.bindTooltip(textElement(`${day.number}. ${day.name} · ${day.distance}`), { sticky: true });
+    line.bindTooltip(textElement(`${dayLabel(day)} · ${day.distance}`), { sticky: true });
     line.on("mouseover", () => line.setStyle(OTHER_DAY_HOVER));
     line.on("mouseout", () => line.setStyle(OTHER_DAY_STYLE));
     line.on("click", (event) => onOtherDayClick(day, event));
@@ -129,7 +135,8 @@ function drawRidden(workouts, addedIds) {
 
 function drawWaypoints(waypoints) {
   for (const point of waypoints) {
-    const options = { icon: symbolIcon(point.symbol), title: point.name };
+    // riseOnHover: of waypoints close together, the one under the pointer comes on top.
+    const options = { icon: symbolIcon(point.symbol), title: point.name, riseOnHover: true };
     const marker = L.marker([point.lat, point.lon], options);
     marker.bindPopup(popupContent([["strong", point.name], ["div", point.label], ["p", point.note]]));
     marker.addTo(planView.map);
@@ -197,7 +204,10 @@ function initPlanMap() {
   }
   planView.planId = element.dataset.planId;
   planView.dayId = element.dataset.dayId || null;
-  planView.map = L.map(element).setView(PLAN_DEFAULT_CENTER, PLAN_DEFAULT_ZOOM);
+  // Without zoom and fade animations for people who ask for less motion.
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const motion = { zoomAnimation: !still, fadeAnimation: !still, markerZoomAnimation: !still };
+  planView.map = L.map(element, motion).setView(PLAN_DEFAULT_CENTER, PLAN_DEFAULT_ZOOM);
   addOpenStreetMapTiles(planView.map);
   connectListLinks();
   loadPlan(planView.planId, element.dataset).catch((error) => {
