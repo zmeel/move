@@ -16,6 +16,9 @@ const WAYPOINT_POPUP_MARGIN_PX = 6;
 const WAYPOINT_CHOSEN_TEXT = "Plek gekozen. Vul een naam in en voeg het waypoint toe.";
 // With a mouse the name field gets the focus; on a touch screen that would open the keyboard.
 const FINE_POINTER = window.matchMedia("(pointer: fine)");
+// On a phone the form does not fit below the switches: it goes to the top of the map, and the
+// switches and the hint step aside while it is open (style.css, .waypoint-form-open).
+const NARROW_MAP = window.matchMedia("(max-width: 640px)");
 const waypointAddView = { on: false, checkbox: null, marker: null, nameField: null, hint: "" };
 
 function waypointFormField(selector) {
@@ -83,18 +86,28 @@ function showNewPlace(latlng) {
   const icon = symbolIcon("➕", "waypoint-new");
   waypointAddView.marker = L.marker(latlng, { icon, draggable: true }).addTo(planView.map);
   waypointAddView.marker.bindPopup(waypointPopupForm(), { closeOnClick: false });
+  const mapClasses = planView.map.getContainer().classList;
+  waypointAddView.marker.on("popupopen", () => mapClasses.add("waypoint-form-open"));
+  waypointAddView.marker.on("popupclose", () => mapClasses.remove("waypoint-form-open"));
   waypointAddView.marker.on("dragend", () => {
     setChosenPlace(waypointAddView.marker.getLatLng());
     openWaypointPopup();
   });
 }
 
-function openWaypointPopup() {
-  // The map moves so the form is in view below the switches in the top right corner, which
-  // lie over popups.
+function popupTopPadding() {
+  // Below the switches in the top right corner, which lie over popups; on a phone at the top.
+  if (NARROW_MAP.matches) {
+    return WAYPOINT_POPUP_MARGIN_PX;
+  }
   const map = planView.map.getContainer();
   const switches = map.querySelector(".leaflet-top.leaflet-right").getBoundingClientRect();
-  const top = switches.bottom - map.getBoundingClientRect().top + WAYPOINT_POPUP_MARGIN_PX;
+  return switches.bottom - map.getBoundingClientRect().top + WAYPOINT_POPUP_MARGIN_PX;
+}
+
+function openWaypointPopup() {
+  // The map moves so the form is in view.
+  const top = popupTopPadding();
   const popup = waypointAddView.marker.getPopup();
   popup.options.autoPanPaddingTopLeft = [WAYPOINT_POPUP_MARGIN_PX, top];
   waypointAddView.marker.openPopup();
