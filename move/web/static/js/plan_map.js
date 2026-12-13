@@ -25,10 +25,13 @@ const RIDDEN_STYLE = { color: "#1f2933", weight: 3, opacity: 0.9, dashArray: "6 
 // The other days on the page of a day: grey, under the nearby workouts (350) and the day (400).
 const OTHER_DAYS_PANE = "otherDays";
 const OTHER_DAYS_PANE_Z_INDEX = 340;
-const OTHER_DAY_STYLE = { color: "#9aa5b1", weight: 4, opacity: 0.8, pane: OTHER_DAYS_PANE };
+// Thin and light, so they stand apart from the previous route, which is wide and dark.
+const OTHER_DAY_STYLE = { color: "#9aa5b1", weight: 3, opacity: 0.6, pane: OTHER_DAYS_PANE };
 const OTHER_DAY_HOVER = { color: "#5f6b7a", opacity: 1 };
-// The day's route before its last save, or in the route editor the saved route, under the day.
-const PREVIOUS_ROUTE_STYLE = { color: "#7b8794", weight: PLAN_ROUTE_WEIGHT, opacity: 0.9 };
+// The day's route before its last save, or in the route editor the saved route, under the day:
+// wide and dark grey, and solid, because dashes and dots are the workouts that rode the plan.
+// Where it runs with the day, the day's white edge hides it.
+const PREVIOUS_ROUTE_STYLE = { color: "#52606d", weight: 6, opacity: 0.6 };
 // Workouts added by hand: dotted instead of dashed, so they stand apart from those found.
 const ADDED_STYLE = { dashArray: "1 7", lineCap: "round" };
 // routeLayers and previousLine: what the route editor draws anew after a step (plan_editor_live.js).
@@ -64,7 +67,9 @@ function popupContent(parts) {
 
 function drawDays(days) {
   for (const day of days) {
-    const style = { color: day.color, weight: PLAN_ROUTE_WEIGHT, opacity: PLAN_ROUTE_OPACITY };
+    const style = {
+      color: day.color, weight: PLAN_ROUTE_WEIGHT, opacity: PLAN_ROUTE_OPACITY, className: "plan-day-line",
+    };
     const edge = L.polyline(day.coordinates, PLAN_ROUTE_EDGE).addTo(planView.map);
     const line = L.polyline(day.coordinates, style);
     line.bindPopup(popupContent([["strong", `${day.number}. ${day.name}`], ["div", day.distance]]));

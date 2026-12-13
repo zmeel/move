@@ -26,7 +26,24 @@
 {% block body_class %}full-screen{% endblock %}
 {% block flashes %}{% endblock %}{# shown in the sidebar #}
 {% block content %}
-<div class="map-layout plan-layout plan-detail">
+<div class="map-layout plan-layout plan-detail plan-headed">
+  <header class="plan-head">
+    <p><a href="/plans">← Alle planningen</a></p>
+    <div class="title-row">
+      <h1>{{ plan.name }}</h1>
+      <details class="rename">
+        <summary title="Naam wijzigen" aria-label="Naam wijzigen">✏</summary>
+        <form method="post" action="/plans/{{ plan.id }}/name" class="inline-form">
+          {% include "_csrf.html" %}
+          <input name="name" maxlength="100" value="{{ plan.name }}" aria-label="Naam van de planning">
+          <button type="submit">Naam opslaan</button>
+        </form>
+      </details>
+    </div>
+    {% if days %}
+    <p class="plan-totals">{{ days | length }} {{ 'dag' if days | length == 1 else 'dagen' }} · {{ total_distance }} · {{ total_ascent }} klimmen{% if ridden_count %} · {{ ridden_count }} van {{ days | length }} gereden{% endif %}</p>
+    {% endif %}
+  </header>
   <div class="plan-main">
     <div id="plan-map" class="overview-map" data-plan-id="{{ plan.id }}"
          data-ridden-ids="{{ ridden_ids | join(',') }}" data-added-ids="{{ added_ids | join(',') }}"
@@ -42,26 +59,16 @@
     {% for message in pop_flashes(request) %}
     <p class="flash flash-{{ message.kind }}">{{ message.message }}</p>
     {% endfor %}
-    <p><a href="/plans">← Alle planningen</a></p>
-    <h1>{{ plan.name }}</h1>
     {% if days %}
     <div class="plan-offline" data-plan-id="{{ plan.id }}" data-plan-name="{{ plan.name }}" hidden>
       <button type="button" class="secondary">📥 Offline bewaren</button>
       <span class="muted plan-offline-status" role="status"></span>
     </div>
     {% endif %}
-    <details>
-      <summary>Naam wijzigen</summary>
-      <form method="post" action="/plans/{{ plan.id }}/name" class="inline-form">
-        {% include "_csrf.html" %}
-        <input name="name" maxlength="100" value="{{ plan.name }}" aria-label="Naam van de planning">
-        <button type="submit">Naam opslaan</button>
-      </form>
-    </details>
     {% include "_plan_days.html" %}
-    {% include "_plan_waypoints.html" %}
     {% with notes_record = plan, notes_url = "/plans/%d/notes" % plan.id, notes_title = "Notities",
             notes_placeholder = "Afspraken, paklijst, reserveringen…" %}{% include "_notes.html" %}{% endwith %}
+    {% include "_plan_waypoints.html" %}
     {% include "_plan_owner.html" %}
     <noscript><p>De kaart heeft JavaScript nodig.</p></noscript>
   </aside>

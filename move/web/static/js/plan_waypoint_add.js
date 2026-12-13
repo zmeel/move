@@ -29,6 +29,7 @@ function setChosenPlace(latlng) {
   waypointFormField("#waypoint-lat").value = latlng.lat.toFixed(PLAN_COORDINATE_DECIMALS);
   waypointFormField("#waypoint-lon").value = latlng.lng.toFixed(PLAN_COORDINATE_DECIMALS);
   waypointFormField("#waypoint-hint").textContent = WAYPOINT_CHOSEN_TEXT;
+  document.getElementById("waypoint-new").open = true; // the note can be typed there
 }
 
 function labelled(text, field) {

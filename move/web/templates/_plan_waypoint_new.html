@@ -1,8 +1,11 @@
 {# The form for a new waypoint; its place comes from a tap on the map with "Waypoint toevoegen"
    switched on, which also shows kind and name in a form on the map (plan_waypoint_add.js).
-   With return_day set, the form came from the page of that day and goes back there. #}
+   With return_day set, the form came from the page of that day and goes back there. Folded
+   away until a place is chosen or the server refused it. #}
 {% set result = {"errors": errors} %}
 {% set new_form = waypoint_form | default({}) %}
+<details class="waypoint-new" id="waypoint-new"{% if errors or new_form.lat %} open{% endif %}>
+<summary>Waypoint met de hand toevoegen</summary>
 <form method="post" action="/plans/{{ plan.id }}/waypoints" class="plan-form" id="waypoint-form">
   {% include "_csrf.html" %}
   {% if return_day %}<input type="hidden" name="day_id" value="{{ return_day }}">{% endif %}
@@ -23,3 +26,4 @@
     <textarea name="note" rows="2" maxlength="2000">{{ new_form.note | default('') }}</textarea></label>
   <button type="submit">Waypoint toevoegen</button>
 </form>
+</details>

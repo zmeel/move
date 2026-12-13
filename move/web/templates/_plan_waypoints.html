@@ -1,6 +1,5 @@
 <section id="waypoints" class="plan-section">
   <h2>Waypoints</h2>
-  {% include "_plan_waypoint_new.html" %}
   {% if waypoints %}
   {% set present = waypoints | map(attribute='category') | list %}
   <form method="post" action="/plans/{{ plan.id }}/waypoint-selection/delete" id="waypoint-bulk" class="waypoint-bulk">
@@ -14,7 +13,7 @@
         <option value="{{ code }}">{{ category_symbols[code] }} Alle van soort {{ label | lower }}</option>
         {% endfor %}
       </select></label>
-    <button type="submit" class="danger">Geselecteerde verwijderen (<span id="waypoint-bulk-count">0</span>)</button>
+    <button type="submit" class="danger-outline" disabled>Geselecteerde verwijderen (<span id="waypoint-bulk-count">0</span>)</button>
   </form>
   <ul class="plan-waypoints">
     {% for point in waypoints %}
@@ -49,5 +48,8 @@
     </li>
     {% endfor %}
   </ul>
+  {% else %}
+  <p class="muted">Nog geen waypoints.</p>
   {% endif %}
+  {% include "_plan_waypoint_new.html" %}
 </section>

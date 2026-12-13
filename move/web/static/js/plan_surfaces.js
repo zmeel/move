@@ -1,7 +1,9 @@
 // Planning pages, overlay: the switch "Ondergrond" on the map colours the routes by their surface
 // (asphalt, setts, gravel, unpaved) from OpenStreetMap, with the share of each in a legend, and
 // puts the same colours in a band under the elevation profile. The worker looks the surface up
-// (move/osm/surface_lookup.py); a day it has not done yet is named under the legend.
+// (move/osm/surface_lookup.py); a day it has not done yet is named under the legend. While the
+// surface shows, the days themselves turn grey (style.css, .surface-mode), so a day without a
+// surface is not read as one.
 // Uses planView from plan_map.js, profileView, kmText and METRES_PER_KM from plan_profile.js,
 // fetchJsonOnce and textElement from common.js, and mapSwitch from map_switch.js.
 "use strict";
@@ -10,8 +12,9 @@ const SURFACE_PANE = "surfaces";
 const SURFACE_PANE_Z_INDEX = 450; // over the days (400), under the waypoints (600)
 const SURFACE_STYLE = { weight: 6, opacity: 0.95, interactive: false, pane: SURFACE_PANE };
 const SURFACE_COLORS = {
-  paved: "#374151", sett: "#7c3aed", gravel: "#f59e0b", unpaved: "#92400e", unknown: "#cbd5e1",
+  paved: "#52606d", sett: "#7c3aed", gravel: "#f59e0b", unpaved: "#92400e", unknown: "#9aa5b1",
 };
+const NO_SURFACE_COLOR = "#cbd2d9"; // the grey of the days in surface mode (style.css)
 const SURFACE_DASHES = { unknown: "4 6" }; // unknown is not a surface: dashed, faint
 const SURFACE_BAND_HEIGHT_PX = 7;
 const SURFACE_PERCENT = 100;
@@ -67,13 +70,28 @@ function dayNumbers(data, status) {
   return data.days.filter((day) => day.status === status).map((day) => day.number).join(", ");
 }
 
+function missingRow(data) {
+  // The grey of the days that have no surface (yet), named.
+  const missing = data.days.filter((day) => day.status !== "done").map((day) => day.number);
+  if (missing.length === 0) {
+    return null;
+  }
+  const row = document.createElement("li");
+  const swatch = document.createElement("span");
+  swatch.className = "surface-swatch";
+  swatch.style.background = NO_SURFACE_COLOR;
+  const which = data.days.length === 1 ? "" : `: dag ${missing.join(", ")}`;
+  row.append(swatch, textElement(`Nog geen gegevens${which}`));
+  return row;
+}
+
 function surfaceNote(data) {
   // Which days have no surface yet, and why; the page of a day has only its own day.
   const pending = dayNumbers(data, "pending");
   const failed = dayNumbers(data, "failed");
   const notes = [];
   if (pending && !data.lookup) {
-    notes.push("Ondergrond ophalen staat uit (MOVE_SURFACE_LOOKUP).");
+    notes.push("Ondergrond ophalen staat uit; de beheerder kan het aanzetten.");
   } else if (pending) {
     notes.push(data.days.length === 1 ? "Wordt nog opgehaald." : `Dag ${pending} wordt nog opgehaald.`);
   }
@@ -86,7 +104,12 @@ function surfaceNote(data) {
 function showSurfaceDetails(data) {
   const note = textElement(surfaceNote(data));
   note.className = "muted surface-note";
-  surfaceView.details.replaceChildren(surfaceLegend(data), note);
+  const legend = surfaceLegend(data);
+  const missing = missingRow(data);
+  if (missing) {
+    legend.appendChild(missing);
+  }
+  surfaceView.details.replaceChildren(legend, note);
 }
 
 function drawSurfaceBand(chart) {
@@ -132,6 +155,7 @@ async function toggleSurfaces() {
   }
   surfaceView.shown = surfaceView.checkbox.checked && surfaceView.layer !== null;
   surfaceView.details.hidden = !surfaceView.checkbox.checked;
+  planView.map.getContainer().classList.toggle("surface-mode", surfaceView.shown);
   if (surfaceView.layer) {
     surfaceView.layer[surfaceView.shown ? "addTo" : "remove"](planView.map);
   }

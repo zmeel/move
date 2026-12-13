@@ -25,7 +25,26 @@
 {% block flashes %}{% endblock %}{# shown in the sidebar #}
 {% block content %}
 {% set day_url = "/plans/%d/days/%d" % (plan.id, view.day.id) %}
-<div class="map-layout plan-layout plan-detail">
+<div class="map-layout plan-layout plan-detail plan-headed">
+  <header class="plan-head">
+    <p><a href="/plans/{{ plan.id }}#days">← {{ plan.name }}</a></p>
+    <nav class="day-nav" aria-label="Andere dagen">
+      {% if previous %}<a href="/plans/{{ plan.id }}/days/{{ previous.day.id }}" rel="prev">‹ {{ previous.number }}. {{ previous.day.name }}</a>{% else %}<span></span>{% endif %}
+      {% if next %}<a href="/plans/{{ plan.id }}/days/{{ next.day.id }}" rel="next">{{ next.number }}. {{ next.day.name }} ›</a>{% endif %}
+    </nav>
+    <div class="title-row">
+      <h1><span class="day-swatch" style="background: {{ view.color }}"></span>{{ view.day.name }}</h1>
+      <details class="rename">
+        <summary title="Naam wijzigen" aria-label="Naam wijzigen">✏</summary>
+        <form method="post" action="{{ day_url }}/name" class="inline-form">
+          {% include "_csrf.html" %}
+          <input name="name" maxlength="200" value="{{ view.day.name }}" aria-label="Naam van de dag">
+          <button type="submit">Naam opslaan</button>
+        </form>
+      </details>
+    </div>
+    <p class="plan-totals">Dag {{ view.number }} van {{ day_count }} · {{ view.distance_text }}{% if view.day.ascent_m is not none %} · ↑ {{ view.ascent_text }}{% endif %}</p>
+  </header>
   <div class="plan-main">
     <div id="plan-map" class="overview-map" data-plan-id="{{ plan.id }}" data-day-id="{{ view.day.id }}"
          data-ridden-ids="{{ ridden_ids | join(',') }}" data-added-ids="{{ added_ids | join(',') }}"
@@ -39,16 +58,9 @@
     {% for message in pop_flashes(request) %}
     <p class="flash flash-{{ message.kind }}">{{ message.message }}</p>
     {% endfor %}
-    <p><a href="/plans/{{ plan.id }}#days">← {{ plan.name }}</a></p>
-    <nav class="day-nav" aria-label="Andere dagen">
-      {% if previous %}<a href="/plans/{{ plan.id }}/days/{{ previous.day.id }}" rel="prev">‹ {{ previous.number }}. {{ previous.day.name }}</a>{% else %}<span></span>{% endif %}
-      {% if next %}<a href="/plans/{{ plan.id }}/days/{{ next.day.id }}" rel="next">{{ next.number }}. {{ next.day.name }} ›</a>{% endif %}
-    </nav>
-    <h1><span class="day-swatch" style="background: {{ view.color }}"></span>{{ view.day.name }}</h1>
-    <p>Dag {{ view.number }} van {{ day_count }} · {{ view.distance_text }}{% if view.day.ascent_m is not none %} · ↑ {{ view.ascent_text }}{% endif %}</p>
     {% include "_plan_day_surface.html" %}
     {% include "_plan_day_reroute.html" %}
-    <p class="muted">Een waypoint zet je met <em>➕ Waypoint toevoegen</em> op de kaart. De route zelf verander je met <em>✏ Route bewerken</em>: verleggen, verlengen, inkorten, een stuk eruit halen of omdraaien. De andere dagen staan grijs op de kaart; klik erop om die dag te openen. Splitsen doe je op het overzicht van de planning.</p>
+    <p class="muted">Klik op een lichtgrijze dag om die te openen. Splitsen doe je op de planning.</p>
     {% with notes_record = day, notes_url = "/plans/%d/days/%d/notes" % (plan.id, day.id),
             notes_title = "Notities bij deze dag",
             notes_placeholder = "Camping, reservering, aankomsttijd…" %}{% include "_notes.html" %}{% endwith %}
@@ -57,34 +69,29 @@
       {% include "_plan_day_workouts.html" %}
     </section>
     <section id="waypoints" class="plan-section">
-      <h2>Waypoint toevoegen</h2>
+      <h2>Waypoints</h2>
       {% set return_day = view.day.id %}
       {% include "_plan_waypoint_new.html" %}
       <p class="muted">Wijzigen en verwijderen doe je bij de <a href="/plans/{{ plan.id }}#waypoints">waypoints van de planning</a>.</p>
     </section>
     <section id="edit" class="plan-section">
       <h2>Dag wijzigen</h2>
-      <form method="post" action="{{ day_url }}/name" class="inline-form">
-        {% include "_csrf.html" %}
-        <input name="name" maxlength="200" value="{{ view.day.name }}" aria-label="Naam van de dag">
-        <button type="submit">Naam opslaan</button>
-      </form>
       <form method="post" action="{{ day_url }}/move" class="inline-form">
         {% include "_csrf.html" %}
-        <button type="submit" name="direction" value="up" {% if not previous %}disabled{% endif %}>Eerder</button>
-        <button type="submit" name="direction" value="down" {% if not next %}disabled{% endif %}>Later</button>
+        <button type="submit" class="secondary" name="direction" value="up" {% if not previous %}disabled{% endif %}>↑ Dag naar voren</button>
+        <button type="submit" class="secondary" name="direction" value="down" {% if not next %}disabled{% endif %}>↓ Dag naar achteren</button>
       </form>
       {% if next %}
       <form method="post" action="{{ day_url }}/join" class="inline-form"
             data-confirm="{{ view.day.name }} en {{ next.day.name }} samenvoegen?" onsubmit="return confirm(this.dataset.confirm)">
         {% include "_csrf.html" %}
-        <button type="submit">Samenvoegen met volgende</button>
+        <button type="submit" class="secondary">Samenvoegen met volgende</button>
       </form>
       {% endif %}
       <form method="post" action="{{ day_url }}/delete" class="inline-form"
             data-confirm="{{ view.day.name }} verwijderen?" onsubmit="return confirm(this.dataset.confirm)">
         {% include "_csrf.html" %}
-        <button type="submit" class="danger">Verwijderen</button>
+        <button type="submit" class="danger-outline">Verwijderen</button>
       </form>
       <p class="muted">Uit {{ view.day.source_file }}</p>
     </section>

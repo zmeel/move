@@ -6,7 +6,7 @@
   {% elif view.day.surface_status == "failed" %}
   <p class="muted">🛣 De ondergrond kon niet uit OpenStreetMap worden opgehaald.</p>
   {% elif not surface_lookup %}
-  <p class="muted">🛣 Ondergrond ophalen staat uit (<code>MOVE_SURFACE_LOOKUP</code>).</p>
+  <p class="muted">🛣 Ondergrond ophalen staat uit; de beheerder kan het aanzetten.</p>
   {% else %}
   <p class="muted">🛣 De ondergrond wordt opgehaald uit OpenStreetMap; dat duurt een paar minuten.</p>
   {% endif %}

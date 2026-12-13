@@ -97,14 +97,19 @@ function confirmWaypointDelete(event, boxes) {
   }
 }
 
+function showSelectedCount(form, boxes) {
+  const count = boxes.filter((box) => box.checked).length;
+  document.getElementById("waypoint-bulk-count").textContent = count;
+  form.querySelector("button[type=submit]").disabled = count === 0; // nothing to delete
+}
+
 function initWaypointSelection() {
   const form = document.getElementById("waypoint-bulk");
   if (!form) {
     return;
   }
   const boxes = [...document.querySelectorAll(".waypoint-check")];
-  const counter = document.getElementById("waypoint-bulk-count");
-  const showCount = () => { counter.textContent = boxes.filter((box) => box.checked).length; };
+  const showCount = () => showSelectedCount(form, boxes);
   boxes.forEach((box) => box.addEventListener("change", showCount));
   document.getElementById("waypoint-select").addEventListener("change", (event) => {
     selectWaypoints(boxes, event.target.value);
