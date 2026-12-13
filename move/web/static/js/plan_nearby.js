@@ -1,9 +1,10 @@
 // Planning pages, overlay: a switch on the map shows the workouts near the plan (or near the
 // day, on the page of a day) that are not shown yet, as grey lines. Clicking one offers to add
-// it to a day; the day it lay most on is chosen already. The data comes from the map's
-// data-candidates-url. Uses planView and popupContent from plan_map.js, postForm and
-// actionButton from plan_actions.js, fetchJsonOnce and textElement from common.js, and
-// mapSwitch from map_switch.js.
+// it to a day; the day it lay most on is chosen already. With Street View on, a click opens
+// Street View there (plan_street_view.js). The data comes from the map's data-candidates-url.
+// Uses planView and popupContent from plan_map.js, postForm and actionButton from
+// plan_actions.js, fetchJsonOnce and textElement from common.js, and mapSwitch from
+// map_switch.js.
 "use strict";
 
 const NEARBY_PANE = "nearbyRoutes";
@@ -45,10 +46,19 @@ function nearbyLine(workout) {
   const style = { ...NEARBY_STYLE, pane: NEARBY_PANE, bubblingMouseEvents: false };
   const line = L.polyline(workout.coordinates, style);
   line.bindTooltip(textElement(`${workout.label} · ${workout.on_route}`), { sticky: true });
-  line.bindPopup(() => nearbyPopup(workout));
+  line.on("click", (event) => onNearbyClick(workout, event.latlng));
   line.on("mouseover", () => line.setStyle(NEARBY_HOVER));
   line.on("mouseout", () => line.setStyle(NEARBY_STYLE));
   return line;
+}
+
+function onNearbyClick(workout, latlng) {
+  // With Street View on (plan_street_view.js) a workout is just a place on the map.
+  if (typeof streetView !== "undefined" && streetView.on) {
+    openStreetViewHere(latlng);
+  } else {
+    L.popup().setLatLng(latlng).setContent(nearbyPopup(workout)).openOn(planView.map);
+  }
 }
 
 async function loadNearby() {

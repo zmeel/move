@@ -1,9 +1,9 @@
-// Planning pages, Street View: with "Street View" switched on, a tap on a route opens Google
-// Maps in Street View at the nearest place on the line, looking the way the day runs. It opens
-// in a new tab (or the Google Maps app on a phone); Move itself sends nothing to Google. Off,
-// a tap on a route does what it did (plan_actions.js). One map mode at a time: the event
-// "plan-map-mode" names the mode switched on (plan_waypoint_add.js, plan_split.js, and in the
-// route editor a tool, plan_editor.js).
+// Planning pages, Street View: with "Street View" switched on, a tap anywhere on the map opens
+// Google Maps in Street View there. A tap on a route snaps to the nearest place on the line and
+// looks the way the day runs. It opens in a new tab (or the Google Maps app on a phone); Move
+// itself sends nothing to Google. Off, a tap does what it did (plan_actions.js). One map mode
+// at a time: the event "plan-map-mode" names the mode switched on (plan_waypoint_add.js,
+// plan_split.js, and in the route editor a tool, plan_editor.js).
 // Uses planView from plan_map.js, closestSegment from plan_geometry.js and mapSwitch from
 // map_switch.js.
 "use strict";
@@ -53,11 +53,15 @@ function streetViewUrl(latlng, heading) {
   return `${STREET_VIEW_URL}?${params}`;
 }
 
+function openStreetViewHere(latlng, heading = null) {
+  window.open(streetViewUrl(latlng, heading), "_blank", "noopener");
+}
+
 function openStreetView(day, latlng) {
-  // From a tap on a route (plan_actions.js) while Street View is on.
+  // From a tap on a route (plan_actions.js, plan_map.js) while Street View is on.
   const segment = closestSegment(day, latlng);
   const place = planView.map.unproject(segment.place, ROUTE_PROJECT_ZOOM);
-  window.open(streetViewUrl(place, routeHeading(day, segment.index)), "_blank", "noopener");
+  openStreetViewHere(place, routeHeading(day, segment.index));
 }
 
 function setStreetViewMode(on) {
@@ -72,7 +76,7 @@ function setStreetViewMode(on) {
 function streetViewControl() {
   const control = L.control({ position: "topright" });
   control.onAdd = () => {
-    const hint = "Tik op een route om Street View te openen";
+    const hint = "Tik op de kaart om Street View te openen";
     const options = { className: "street-view-control", icon: "🚶", name: "Street View", hint };
     const { box, checkbox } = mapSwitch(options);
     streetView.checkbox = checkbox;
@@ -88,6 +92,8 @@ function initStreetView() {
     return;
   }
   streetViewControl().addTo(planView.map);
+  // A tap beside the routes: a tap on a route stops in plan_actions.js, which snaps it.
+  planView.map.on("click", (event) => streetView.on && openStreetViewHere(event.latlng));
   document.addEventListener("plan-map-mode", (event) => {
     if (event.detail !== STREET_VIEW_MODE && streetView.on) {
       setStreetViewMode(false);
