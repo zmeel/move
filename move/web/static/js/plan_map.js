@@ -12,6 +12,11 @@ const PLAN_DEFAULT_ZOOM = 7;
 const PLAN_FIT_PADDING_PX = [30, 30];
 const PLAN_ROUTE_WEIGHT = 4;
 const PLAN_ROUTE_OPACITY = 0.85;
+// A white edge under every day: the line stands out against the tiles in any colour, and where
+// two days meet the edge shows where one ends.
+const PLAN_ROUTE_EDGE = {
+  color: "#ffffff", weight: PLAN_ROUTE_WEIGHT + 3, opacity: 0.9, interactive: false,
+};
 const PLAN_COORDINATE_DECIMALS = 6; // about 10 cm
 const WAYPOINT_ZOOM = 15;
 const ICON_SIZE_PX = 28;
@@ -60,11 +65,12 @@ function popupContent(parts) {
 function drawDays(days) {
   for (const day of days) {
     const style = { color: day.color, weight: PLAN_ROUTE_WEIGHT, opacity: PLAN_ROUTE_OPACITY };
+    const edge = L.polyline(day.coordinates, PLAN_ROUTE_EDGE).addTo(planView.map);
     const line = L.polyline(day.coordinates, style);
     line.bindPopup(popupContent([["strong", `${day.number}. ${day.name}`], ["div", day.distance]]));
     line.addTo(planView.map);
     planView.dayLines.set(String(day.id), line);
-    planView.routeLayers.push(line, addRouteActions(day));
+    planView.routeLayers.push(edge, line, addRouteActions(day));
   }
 }
 

@@ -20,10 +20,13 @@ from move.web.templating import templates
 from move.web.viewer import Viewer
 
 METRES_PER_KM = 1000
-# Ten colours that stay apart on OpenStreetMap; day 11 starts again with the first.
+# Ten colours, ordered so that days next to each other (also day 10 and day 11, which starts
+# again with the first) differ clearly in normal vision and with red-green colour blindness
+# (Machado et al., 2009: CIELAB distance at least 46). Each has at least 3:1 contrast against
+# the white edge the map draws under a day.
 DAY_COLORS = (
-    "#e6194b", "#3cb44b", "#4363d8", "#f58231", "#911eb4",
-    "#008080", "#f032e6", "#9a6324", "#800000", "#000075",
+    "#4363d8", "#e6194b", "#911eb4", "#2f9e44", "#008080",
+    "#e8690c", "#f032e6", "#9a6324", "#000075", "#800000",
 )  # fmt: skip
 
 
