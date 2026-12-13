@@ -3,7 +3,7 @@
 // again: the route, its legs, the saved route under it, the profile, the surface and the
 // sidebar. The map and its view stay. Steps go one after another, each on the route the one
 // before made, so taps while drawing are not lost. Uses planView, drawDays and
-// drawPreviousRoute from plan_map.js, fetchJson from common.js, updateProfile from plan_profile.js, reloadSurfaces from
+// drawPreviousRoute from plan_map.js, fetchJson and textElement from common.js, updateProfile from plan_profile.js, reloadSurfaces from
 // plan_surfaces.js, and editorView, showHint and redrawTool from plan_editor.js.
 "use strict";
 
@@ -11,6 +11,38 @@ const STEP_FAILED = "Dat lukte niet. Probeer het opnieuw.";
 const STEP_BUSY = "Bezig…";
 const PENDING_STYLE = { radius: 6, color: "#1f2933", weight: 2, fillColor: "#ffffff", fillOpacity: 1, interactive: false };
 const editorLive = { chain: Promise.resolve(), waiting: 0, marks: [] };
+// The concept: an edge in its day colour (with a white one around it), under the surface
+// colours that cover the line itself, so it stands apart from the saved route and other days.
+const CONCEPT_EDGE_WEIGHT = 10;
+const CONCEPT_OUTLINE = { color: "#ffffff", weight: CONCEPT_EDGE_WEIGHT + 3, opacity: 0.9, interactive: false };
+
+function conceptEdge(day) {
+  // Used by drawDays (plan_map.js) on the editor page.
+  const style = { color: day.color, weight: CONCEPT_EDGE_WEIGHT, opacity: 1, interactive: false };
+  return L.layerGroup([L.polyline(day.coordinates, CONCEPT_OUTLINE), L.polyline(day.coordinates, style)]);
+}
+
+function keyRow(label, swatchStyle) {
+  const row = document.createElement("li");
+  const swatch = document.createElement("span");
+  swatch.className = "surface-swatch";
+  Object.assign(swatch.style, swatchStyle);
+  row.append(swatch, textElement(label));
+  return row;
+}
+
+function routeKeyRows() {
+  // Under the surface legend (plan_surfaces.js), once the concept differs from the saved route.
+  const day = planView.days[0];
+  if (!day || !planView.previousLine) {
+    return [];
+  }
+  const edge = { border: `3px solid ${day.color}`, boxSizing: "border-box", height: "0.75rem" };
+  return [
+    keyRow("Concept (rand in de dagkleur)", edge),
+    keyRow("Opgeslagen route", { background: "rgba(82, 96, 109, 0.25)", height: "0.75rem" }),
+  ];
+}
 
 async function sendStep(action, fields) {
   // As a form, with the token of the page; the answer says why a step was refused.
@@ -78,6 +110,9 @@ function showPanel(html) {
   // The sidebar anew (from the server's own template), and the buttons that depend on it.
   const panel = document.getElementById("editor-panel");
   panel.innerHTML = html;
+  // The numbers of the bar at the bottom of a phone come with the sidebar (the server's HTML).
+  const summary = document.getElementById("editor-summary-next");
+  document.getElementById("editor-summary").replaceChildren(summary.content.cloneNode(true));
   const state = document.getElementById("editor-state").dataset;
   const enabled = { undo: state.canUndo, redo: state.canRedo, save: state.canUndo, discard: state.isOpen };
   for (const [action, flag] of Object.entries(enabled)) {

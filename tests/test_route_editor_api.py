@@ -1,6 +1,8 @@
 """The data of the route editor: the route being edited on the map, in the profile and with its
 surface, in the shapes the page of a day uses."""
 
+import re
+
 import pytest
 from sqlalchemy.orm import Session
 
@@ -47,3 +49,23 @@ def test_the_editor_page_shows_the_numbers_and_the_versions(session: Session) ->
     page = client.get(editor(plan_id, day_id)).text
     assert "1,1 km" in page and "−0,4 km" in page and "Route vóór het bewerken" in page
     assert "Gravel 67" in page  # by metres: 0.01 of 0.015 degree
+
+
+def summary_of(html: str, element_id: str) -> str:
+    """The numbers of the bar at the bottom of a phone, as text without tags."""
+    start = html.index(f'id="{element_id}"')
+    inner = html[
+        html.index(">", start) + 1 : html.index("</", html.index("editor-change-inline", start))
+    ]
+    return " ".join(re.sub(r"<[^>]+>", " ", inner).split())
+
+
+def test_the_phone_bar_shows_distance_and_climbing_with_their_change(session: Session) -> None:
+    plan_id, day_id = first_day(session)
+    client = admin_client(session)
+    post(client, editor(plan_id, day_id, "trim"), {"place": "50.0,4.015", "side": "end"})
+    page = client.get(editor(plan_id, day_id)).text
+    panel = client.get(editor(plan_id, day_id, "panel")).text
+    assert summary_of(page, "editor-summary").startswith("1,1 km −0,4 km")
+    assert summary_of(panel, "editor-summary-next").startswith("1,1 km −0,4 km")
+    assert 'class="editor-discard-here"' in panel

@@ -1,6 +1,7 @@
 // Route editor: more room for the map. "Profiel" hides the elevation profile and "Zijbalk"
 // the column with text on the right; a second click shows it again. The choice is kept in
-// localStorage for every day. Uses planView from plan_map.js (the map is told its new size).
+// localStorage for every day. On a phone the row of tools fades out where it scrolls on.
+// Uses planView from plan_map.js (the map is told its new size).
 "use strict";
 
 const EDITOR_LAYOUT_KEY = "move.editor-layout";
@@ -35,7 +36,17 @@ function toggleEditorPanel(panel) {
   showEditorPanel(panel, layout[panel]);
 }
 
+function markToolsEnd(tools) {
+  // On a phone the tools scroll sideways and fade out on the right while more follow.
+  const atEnd = tools.scrollLeft + tools.clientWidth >= tools.scrollWidth - 1;
+  tools.classList.toggle("editor-tools-end", atEnd);
+}
+
 function initEditorLayout() {
+  const tools = document.querySelector(".editor-tools");
+  tools.addEventListener("scroll", () => markToolsEnd(tools), { passive: true });
+  window.addEventListener("resize", () => markToolsEnd(tools));
+  markToolsEnd(tools);
   const layout = readEditorLayout();
   for (const button of document.querySelectorAll(".editor-panels [data-panel]")) {
     showEditorPanel(button.dataset.panel, layout[button.dataset.panel] !== false);

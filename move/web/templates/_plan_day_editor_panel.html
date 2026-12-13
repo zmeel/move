@@ -3,6 +3,8 @@
 {% set editor_url = day_url ~ "/editor" %}
 <div id="editor-state" hidden data-can-undo="{{ concept.drafts | length > 0 }}"
      data-can-redo="{{ concept.undone | length > 0 }}" data-is-open="{{ concept.is_open }}"></div>
+{# The numbers for the bar at the bottom of a phone, copied there after a step (plan_editor_live.js). #}
+<template id="editor-summary-next">{% include "_plan_day_editor_summary.html" %}</template>
 {% for message in pop_flashes(request) %}
 <p class="flash flash-{{ message.kind }}">{{ message.message }}</p>
 {% endfor %}
@@ -25,6 +27,12 @@
 {% elif surface %}
 <p>🛣 {% for label, percent in surface %}{{ label }} {{ percent }}&nbsp;%{% if not loop.last %} · {% endif %}{% endfor %}</p>
 {% endif %}
+{# On a phone Weggooien is here, not in the bar at the bottom (style.css). #}
+<form method="post" action="{{ editor_url }}/discard" class="editor-discard-here"
+      data-confirm="Alle wijzigingen weggooien? De route blijft zoals hij was opgeslagen." onsubmit="return confirm(this.dataset.confirm)">
+  {% include "_csrf.html" %}
+  <button type="submit" class="danger-outline" {% if not concept.is_open %}disabled{% endif %}>Concept weggooien</button>
+</form>
 <section class="plan-section">
   <h2>Wijzigingen</h2>
   {% if steps %}
@@ -57,5 +65,5 @@
   </ul>
 </section>
 {% endif %}
-<p class="muted">Elke wijziging is een stap in het concept: met ↶ en ↷ ga je terug en weer vooruit. Pas met <em>Opslaan</em> krijgt de dag de nieuwe route; de donkergrijze lijn is de opgeslagen route. Nieuwe stukken route komen van BRouter, met het profiel dat je kiest; een recht stuk is een rechte lijn. Met <em>Steunpunten</em> zie je de stukken tussen de steunpunten: een doorgetrokken lijn komt van BRouter, een gestreepte is recht, een gestippelde is vast (zoals geïmporteerd; verleg hem om hem te veranderen).</p>
+<p class="muted">Elke wijziging is een stap in het concept: met ↶ en ↷ ga je terug en weer vooruit. Pas met <em>Opslaan</em> krijgt de dag de nieuwe route. Op de kaart is de brede grijze band de opgeslagen route, en heeft het concept een rand in de kleur van de dag. Nieuwe stukken route komen van BRouter, met het profiel dat je kiest; een recht stuk is een rechte lijn. Met <em>Steunpunten</em> zie je de stukken tussen de steunpunten: een doorgetrokken lijn komt van BRouter, een gestreepte is recht, een gestippelde is vast (zoals geïmporteerd; verleg hem om hem te veranderen).</p>
 <noscript><p>De editor heeft JavaScript nodig.</p></noscript>

@@ -109,6 +109,9 @@ function showSurfaceDetails(data) {
   if (missing) {
     legend.appendChild(missing);
   }
+  if (typeof routeKeyRows === "function") {
+    legend.append(...routeKeyRows()); // the route editor: concept and saved route
+  }
   surfaceView.details.replaceChildren(legend, note);
 }
 

@@ -7,7 +7,11 @@
 // popupContent from plan_map.js, and editorPost from plan_editor.js.
 "use strict";
 
-// A thin line over the route (and its surface), with a wide invisible one to tap.
+// A thin line on a white edge over the route and its surface (a pane of its own above the
+// surface, 450 in plan_surfaces.js), with a wide invisible one to tap.
+const LEGS_PANE = "legs";
+const LEGS_PANE_Z_INDEX = 460;
+const LEG_EDGE_STYLE = { color: "#ffffff", weight: 7, opacity: 0.9 };
 const LEG_STYLES = {
   routed: { color: "#1f2933", weight: 3, opacity: 0.9 },
   straight: { color: "#1f2933", weight: 3, opacity: 0.9, dashArray: "10 8" },
@@ -49,8 +53,20 @@ function legPopup(leg, latlng) {
   return box;
 }
 
+function legsPane() {
+  if (!planView.map.getPane(LEGS_PANE)) {
+    const pane = planView.map.createPane(LEGS_PANE);
+    pane.style.zIndex = LEGS_PANE_Z_INDEX;
+    pane.style.pointerEvents = "none"; // taps go to the wide line under it
+  }
+  return LEGS_PANE;
+}
+
 function drawLeg(leg) {
-  legsView.layers.push(L.polyline(leg.coordinates, { ...LEG_STYLES[leg.kind], interactive: false }).addTo(planView.map));
+  const shown = { interactive: false, pane: legsPane() };
+  for (const style of [LEG_EDGE_STYLE, LEG_STYLES[leg.kind]]) {
+    legsView.layers.push(L.polyline(leg.coordinates, { ...style, ...shown }).addTo(planView.map));
+  }
   const line = L.polyline(leg.coordinates, LEG_HIT_STYLE);
   line.on("click", (event) => {
     L.DomEvent.stopPropagation(event);

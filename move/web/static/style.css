@@ -1734,8 +1734,11 @@ button.editor-tool[aria-pressed="true"] {
   font-size: 0.85rem;
 }
 
+/* A support point that cannot move: grey, and dotted, so it differs not only in colour. */
 .waypoint-icon.leg-anchor-fixed {
-  border-color: #7b8794;
+  border-color: #52606d;
+  border-style: dotted;
+  border-width: 3px;
   background: #e4e7eb;
   color: #3e4c59;
   font-size: 0.8rem;
@@ -2041,4 +2044,133 @@ button.link.muted-link {
    focus frame: the frame would be the box around the whole day. */
 path.plan-hit-line:focus {
   outline: none;
+}
+
+/* An open popup (a step to apply, a waypoint) goes before the surface legend, which would
+   cover its buttons on a small map. The legend comes back when the popup closes. */
+.leaflet-container:has(.leaflet-popup) .surface-details {
+  display: none;
+}
+
+/* Route editor: the numbers in front of ↶ and ↷ only show in the bar at the bottom of a phone,
+   and Weggooien in the sidebar only there (the bar has no room for it). */
+.editor-summary,
+.editor-discard-here {
+  display: none;
+}
+
+.editor-change-inline {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+@media (max-width: 50rem) {
+  /* The parts of the editor become rows of one column: tools, style, hint, map, profile and
+     sidebar, with ↶, ↷ and Opslaan in a bar that stays at the bottom of the screen. */
+  .route-editor > .plan-main,
+  .route-editor .editor-bar {
+    display: contents;
+  }
+
+  .map-layout.plan-layout.route-editor {
+    grid-template-rows: none;
+  }
+
+  .route-editor .editor-tools {
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--line);
+    mask-image: linear-gradient(to right, #000 85%, transparent);
+  }
+
+  .route-editor .editor-tools.editor-tools-end {
+    mask-image: none;
+  }
+
+  .route-editor .editor-bar button,
+  .editor-style select {
+    min-height: 44px;
+  }
+
+  .editor-style select {
+    font-size: 1rem; /* smaller, and iOS zooms in when it is tapped */
+  }
+
+  .editor-style input[type="checkbox"] {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .route-editor .editor-history {
+    order: 1;
+    position: sticky;
+    bottom: 0;
+    z-index: 1100; /* over the map's panes and controls */
+    flex-wrap: nowrap;
+    gap: 0.35rem;
+    padding: 0.4rem 0.75rem;
+    background: white;
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -2px 6px rgb(0 0 0 / 8%);
+  }
+
+  .route-editor .editor-summary {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-weight: 600;
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.3;
+  }
+
+  .editor-summary-part {
+    display: block; /* distance above climbing */
+    white-space: nowrap;
+  }
+
+  .route-editor .editor-panels {
+    margin-right: 0;
+  }
+
+  /* The sidebar is under the map here: always shown, so no button to hide it. */
+  .route-editor [data-panel="sidebar"],
+  .route-editor .editor-discard,
+  .editor-tool-label {
+    display: none;
+  }
+
+  .route-editor.no-sidebar .map-sidebar {
+    display: block;
+  }
+
+  .route-editor .editor-discard-here {
+    display: block;
+    margin: 0.5rem 0;
+  }
+
+  /* The choice for new legs on one line: the why of a straight leg is in its title. */
+  .editor-style {
+    gap: 0.25rem 0.75rem;
+  }
+
+  .editor-straight-why {
+    display: none;
+  }
+}
+
+/* A phone on its side: the map as high as the screen above the bar, once scrolled to. */
+@media (max-width: 50rem) and (max-height: 30rem) {
+  .route-editor .plan-main .overview-map {
+    height: calc(100dvh - 4rem);
+  }
+}
+
+/* Profiel and Zijbalk show what the editor shows, they are no tool: as the switches on the
+   map, a ring when on, so the chosen tool and Opslaan stay the only filled buttons. */
+.editor-panels button.editor-tool[aria-pressed="true"] {
+  background: #dff2e9;
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  color: var(--text);
 }

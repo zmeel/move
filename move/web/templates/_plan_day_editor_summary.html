@@ -1,0 +1,3 @@
+{# Distance and climbing of the concept, with the change against the saved route: the bar at
+   the bottom of the route editor on a phone. #}
+{% for line in stats if line.label != "Dalen" %}<span class="editor-summary-part">{% if line.label == "Klimmen" %}↑ {% endif %}{{ line.value }}{% if line.change %} <span class="editor-change-inline">{{ line.change }}</span>{% endif %}</span>{% endfor %}

@@ -42,8 +42,10 @@
         </form>
       </div>
       <div class="editor-history">
+        {# On a phone this is a bar at the bottom of the screen, with the numbers in front. #}
+        <p class="editor-summary" id="editor-summary">{% include "_plan_day_editor_summary.html" %}</p>
         <div class="editor-panels" role="group" aria-label="Weergave">
-          <button type="button" class="editor-tool" data-panel="profile" aria-pressed="true" title="Hoogteprofiel tonen of verbergen">▁▃ Profiel</button>
+          <button type="button" class="editor-tool" data-panel="profile" aria-pressed="true" aria-label="Profiel" title="Hoogteprofiel tonen of verbergen">▁▃ <span class="editor-tool-label">Profiel</span></button>
           <button type="button" class="editor-tool" data-panel="sidebar" aria-pressed="true" title="Zijbalk tonen of verbergen">▤ Zijbalk</button>
         </div>
         <form method="post" action="{{ editor_url }}/undo" class="editor-live">
@@ -54,7 +56,7 @@
           {% include "_csrf.html" %}
           <button type="submit" class="editor-tool" title="Opnieuw" aria-label="Opnieuw" {% if not concept.undone %}disabled{% endif %}>↷</button>
         </form>
-        <form method="post" action="{{ editor_url }}/discard"
+        <form method="post" action="{{ editor_url }}/discard" class="editor-discard"
               data-confirm="Alle wijzigingen weggooien? De route blijft zoals hij was opgeslagen." onsubmit="return confirm(this.dataset.confirm)">
           {% include "_csrf.html" %}
           <button type="submit" class="secondary" {% if not concept.is_open %}disabled{% endif %}>Weggooien</button>
@@ -71,7 +73,7 @@
           {% for value, name in profiles.items() %}<option value="{{ value }}"{% if value == profile %} selected{% endif %}>{{ name }}</option>{% endfor %}
         </select>
       </label>
-      <label class="checkbox"><input type="checkbox" id="editor-straight"> Recht stuk (veerpont, pad dat niet op de kaart staat)</label>
+      <label class="checkbox" title="Een rechte lijn: een veerpont, of een pad dat niet op de kaart staat"><input type="checkbox" id="editor-straight"> Recht stuk<span class="editor-straight-why"> (veerpont, pad dat niet op de kaart staat)</span></label>
     </div>
     <p id="editor-hint" class="editor-hint" aria-live="polite">Kies hierboven wat je wilt doen.</p>
     <div id="plan-map" class="overview-map" data-plan-id="{{ plan.id }}" data-day-id="{{ day.id }}"
