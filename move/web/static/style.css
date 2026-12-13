@@ -2174,3 +2174,18 @@ path.plan-hit-line:focus {
   box-shadow: inset 0 0 0 1px var(--accent);
   color: var(--text);
 }
+
+/* Route editor (plan_editor_live.js): the concept's edge in its day colour shows only with the
+   surface on. Then the surface is narrower and lies inside it, so with the white outline the
+   route is 9 px wide, about as wide as a day elsewhere (7 px). */
+.leaflet-container:not(.surface-mode) path.plan-concept-edge {
+  display: none;
+}
+
+.route-editor .surface-mode path.plan-concept-outline {
+  stroke-width: 9px;
+}
+
+.route-editor .leaflet-surfaces-pane path {
+  stroke-width: 4px;
+}

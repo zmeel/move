@@ -2,23 +2,28 @@
 // Terugzetten) goes to the server in the background, and then only what changed is drawn
 // again: the route, its legs, the saved route under it, the profile, the surface and the
 // sidebar. The map and its view stay. Steps go one after another, each on the route the one
-// before made, so taps while drawing are not lost. Uses planView, drawDays and
-// drawPreviousRoute from plan_map.js, fetchJson and textElement from common.js, updateProfile from plan_profile.js, reloadSurfaces from
-// plan_surfaces.js, and editorView, showHint and redrawTool from plan_editor.js.
+// before made, so taps while drawing are not lost. Uses planView, drawDays, drawPreviousRoute
+// and PLAN_ROUTE_EDGE from plan_map.js, fetchJson and textElement from common.js,
+// updateProfile from plan_profile.js, reloadSurfaces from plan_surfaces.js, and editorView,
+// showHint and redrawTool from plan_editor.js.
 "use strict";
 
 const STEP_FAILED = "Dat lukte niet. Probeer het opnieuw.";
 const STEP_BUSY = "Bezig…";
 const PENDING_STYLE = { radius: 6, color: "#1f2933", weight: 2, fillColor: "#ffffff", fillOpacity: 1, interactive: false };
 const editorLive = { chain: Promise.resolve(), waiting: 0, marks: [] };
-// The concept: an edge in its day colour (with a white one around it), under the surface
-// colours that cover the line itself, so it stands apart from the saved route and other days.
-const CONCEPT_EDGE_WEIGHT = 10;
-const CONCEPT_OUTLINE = { color: "#ffffff", weight: CONCEPT_EDGE_WEIGHT + 3, opacity: 0.9, interactive: false };
+// The concept: with the surface shown, an edge in its day colour around the surface colours,
+// so it stands apart from the saved route and the other days. style.css shows the edge only
+// then, and makes the surface and the white outline narrower, so the route is no wider than
+// elsewhere; without the surface the concept looks like any day.
+const CONCEPT_EDGE_WEIGHT = 7;
+const CONCEPT_OUTLINE = { ...PLAN_ROUTE_EDGE, className: "plan-concept-outline" };
 
 function conceptEdge(day) {
   // Used by drawDays (plan_map.js) on the editor page.
-  const style = { color: day.color, weight: CONCEPT_EDGE_WEIGHT, opacity: 1, interactive: false };
+  const style = {
+    color: day.color, weight: CONCEPT_EDGE_WEIGHT, opacity: 1, interactive: false, className: "plan-concept-edge",
+  };
   return L.layerGroup([L.polyline(day.coordinates, CONCEPT_OUTLINE), L.polyline(day.coordinates, style)]);
 }
 
