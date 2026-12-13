@@ -14,6 +14,7 @@
   <script src="{{ static_url('js/plan_profile.js') }}" defer></script>
   <script src="{{ static_url('js/plan_surfaces.js') }}" defer></script>
   <script src="{{ static_url('js/plan_reroute.js') }}" defer></script>
+  <script src="{{ static_url('js/plan_preview.js') }}" defer></script>
   <script src="{{ static_url('js/plan_extend.js') }}" defer></script>
   <script src="{{ static_url('js/plan_trim.js') }}" defer></script>
   <script src="{{ static_url('js/plan_street_view.js') }}" defer></script>
@@ -29,7 +30,7 @@
 <div class="map-layout plan-layout plan-detail route-editor">
   <div class="plan-main">
     <div class="editor-bar">
-      <div class="editor-tools" role="toolbar" aria-label="Gereedschap">
+      <div class="editor-tools" role="group" aria-label="Gereedschap">
         <button type="button" class="editor-tool" data-tool="draw" aria-pressed="false">✚ Tekenen</button>
         <button type="button" class="editor-tool" data-tool="anchors" aria-pressed="false">● Steunpunten</button>
         <button type="button" class="editor-tool" data-tool="reroute" aria-pressed="false">✏ Verleggen</button>
@@ -41,13 +42,16 @@
           <button type="submit" class="editor-tool">⇄ Omdraaien</button>
         </form>
       </div>
+      <div class="editor-style">
+        <label>Nieuwe stukken via
+          <select id="editor-profile">
+            {% include "_leg_style_options.html" %}
+          </select>
+        </label>
+      </div>
       <div class="editor-history">
         {# On a phone this is a bar at the bottom of the screen, with the numbers in front. #}
         <p class="editor-summary" id="editor-summary">{% include "_plan_day_editor_summary.html" %}</p>
-        <div class="editor-panels" role="group" aria-label="Weergave">
-          <button type="button" class="editor-tool" data-panel="profile" aria-pressed="true" aria-label="Profiel" title="Hoogteprofiel tonen of verbergen">▁▃ <span class="editor-tool-label">Profiel</span></button>
-          <button type="button" class="editor-tool" data-panel="sidebar" aria-pressed="true" title="Zijbalk tonen of verbergen">▤ Zijbalk</button>
-        </div>
         <form method="post" action="{{ editor_url }}/undo" class="editor-live">
           {% include "_csrf.html" %}
           <button type="submit" class="editor-tool" title="Ongedaan maken" aria-label="Ongedaan maken" {% if not concept.drafts %}disabled{% endif %}>↶</button>
@@ -59,23 +63,22 @@
         <form method="post" action="{{ editor_url }}/discard" class="editor-discard"
               data-confirm="Alle wijzigingen weggooien? De route blijft zoals hij was opgeslagen." onsubmit="return confirm(this.dataset.confirm)">
           {% include "_csrf.html" %}
-          <button type="submit" class="secondary" {% if not concept.is_open %}disabled{% endif %}>Weggooien</button>
+          <button type="submit" class="danger-outline" {% if not concept.is_open %}disabled{% endif %}>Weggooien</button>
         </form>
         <form method="post" action="{{ editor_url }}/save" class="keeps-map-view">
           {% include "_csrf.html" %}
           <button type="submit" {% if not concept.drafts %}disabled{% endif %}>Opslaan</button>
         </form>
+        {# What the editor shows, apart from the tools and the actions: icons, as the switches on the map. #}
+        <div class="editor-panels" role="group" aria-label="Weergave">
+          <button type="button" class="editor-tool" data-panel="profile" aria-pressed="true" aria-label="Profiel" title="Hoogteprofiel tonen of verbergen">▁▃</button>
+          <button type="button" class="editor-tool" data-panel="sidebar" aria-pressed="true" aria-label="Zijbalk" title="Zijbalk tonen of verbergen">▤</button>
+        </div>
       </div>
     </div>
-    <div class="editor-style">
-      <label>Nieuwe stukken
-        <select id="editor-profile" aria-label="Profiel voor nieuwe stukken">
-          {% for value, name in profiles.items() %}<option value="{{ value }}"{% if value == profile %} selected{% endif %}>{{ name }}</option>{% endfor %}
-        </select>
-      </label>
-      <label class="checkbox" title="Een rechte lijn: een veerpont, of een pad dat niet op de kaart staat"><input type="checkbox" id="editor-straight"> Recht stuk<span class="editor-straight-why"> (veerpont, pad dat niet op de kaart staat)</span></label>
-    </div>
-    <p id="editor-hint" class="editor-hint" aria-live="polite">Kies hierboven wat je wilt doen.</p>
+    {# Moved onto the map, into the bar with the hint of a mode (plan_editor.js). #}
+    <p id="editor-hint" class="editor-hint"></p>
+    <p id="editor-announce" class="visually-hidden" role="status"></p>
     <div id="plan-map" class="overview-map" data-plan-id="{{ plan.id }}" data-day-id="{{ day.id }}"
          data-map-url="/api{{ editor_url }}/map" data-profile-url="/api{{ editor_url }}/profile"
          data-surfaces-url="/api{{ editor_url }}/surfaces" data-editor-url="{{ editor_url }}"></div>
@@ -84,7 +87,7 @@
       <p id="plan-profile-note" class="muted" hidden></p>
     </section>
   </div>
-  <aside class="map-sidebar" id="editor-panel" data-panel-url="{{ editor_url }}/panel" aria-live="polite">
+  <aside class="map-sidebar" id="editor-panel" data-panel-url="{{ editor_url }}/panel">
     {% include "_plan_day_editor_panel.html" %}
   </aside>
 </div>

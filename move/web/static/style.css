@@ -1671,14 +1671,19 @@ dialog.notes-editor::backdrop {
 }
 
 .editor-bar button {
-  padding: 0.35rem 0.7rem;
-  font-size: 0.9rem;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.875rem;
 }
 
+/* A border of 3.5:1 against the bar (WCAG 1.4.11), so the tools read as buttons in bright light. */
 button.editor-tool {
   background: white;
   color: var(--text);
-  border: 1px solid var(--line);
+  border: 1px solid #7b8794;
+}
+
+button.editor-tool:hover:not(:disabled, [aria-pressed="true"]) {
+  background: #eef2f0;
 }
 
 button.editor-tool[aria-pressed="true"] {
@@ -1698,10 +1703,13 @@ button.editor-tool[aria-pressed="true"] {
   gap: 0.5rem 1.25rem;
 }
 
+/* Profiel and Zijbalk: icons at the end of the bar, apart from the actions. */
 .editor-panels {
   display: flex;
   gap: 0.25rem;
-  margin-right: 0.5rem;
+  margin-left: 0.25rem;
+  padding-left: 0.6rem;
+  border-left: 1px solid var(--line);
 }
 
 .route-editor.no-profile .plan-profile,
@@ -1718,7 +1726,7 @@ button.editor-tool[aria-pressed="true"] {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem 1rem;
-  padding: 0.3rem 0.75rem 0;
+  min-width: 0;
   font-size: 0.85rem;
 }
 
@@ -1729,9 +1737,17 @@ button.editor-tool[aria-pressed="true"] {
   font-weight: 400;
 }
 
+/* No wider than the screen: a select is as wide as its longest option ("Rechte lijn …"). */
 .editor-style select {
+  min-width: 0;
+  max-width: min(18rem, 100%);
   padding: 0.15rem 0.3rem;
   font-size: 0.85rem;
+}
+
+.editor-style label {
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* A support point that cannot move: grey, and dotted, so it differs not only in colour. */
@@ -2073,6 +2089,7 @@ path.plan-hit-line:focus {
   }
 
   .map-layout.plan-layout.route-editor {
+    grid-template-columns: minmax(0, 1fr); /* never wider than the screen */
     grid-template-rows: none;
   }
 
@@ -2086,6 +2103,10 @@ path.plan-hit-line:focus {
     mask-image: none;
   }
 
+  .route-editor .editor-style {
+    padding: 0.3rem 0.75rem 0;
+  }
+
   .route-editor .editor-bar button,
   .editor-style select {
     min-height: 44px;
@@ -2093,11 +2114,6 @@ path.plan-hit-line:focus {
 
   .editor-style select {
     font-size: 1rem; /* smaller, and iOS zooms in when it is tapped */
-  }
-
-  .editor-style input[type="checkbox"] {
-    width: 1.25rem;
-    height: 1.25rem;
   }
 
   .route-editor .editor-history {
@@ -2114,6 +2130,7 @@ path.plan-hit-line:focus {
   }
 
   .route-editor .editor-summary {
+    order: -2;
     display: block;
     flex: 1;
     min-width: 0;
@@ -2130,13 +2147,15 @@ path.plan-hit-line:focus {
   }
 
   .route-editor .editor-panels {
-    margin-right: 0;
+    order: -1; /* before ↶, as an icon next to the numbers */
+    margin-left: 0;
+    padding-left: 0;
+    border-left: none;
   }
 
   /* The sidebar is under the map here: always shown, so no button to hide it. */
   .route-editor [data-panel="sidebar"],
-  .route-editor .editor-discard,
-  .editor-tool-label {
+  .route-editor .editor-discard {
     display: none;
   }
 
@@ -2147,15 +2166,6 @@ path.plan-hit-line:focus {
   .route-editor .editor-discard-here {
     display: block;
     margin: 0.5rem 0;
-  }
-
-  /* The choice for new legs on one line: the why of a straight leg is in its title. */
-  .editor-style {
-    gap: 0.25rem 0.75rem;
-  }
-
-  .editor-straight-why {
-    display: none;
   }
 }
 
@@ -2188,4 +2198,121 @@ path.plan-hit-line:focus {
 
 .route-editor .leaflet-surfaces-pane path {
   stroke-width: 4px;
+}
+
+/* For screen readers only: a message after each step in the route editor (plan_editor_live.js). */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Above a phone the switches on the map carry their names: the hints stay left of them. */
+@media (min-width: 641px) {
+  .route-editor .map-mode-hints {
+    right: 15rem; /* the widest switch, Ondergrond, is about 14rem */
+  }
+}
+
+/* The hint of the editor's tool, on the map with that of Street View (plan_editor.js); none
+   without a tool. A refused step shows there in red. */
+.map-mode-hints .editor-hint {
+  margin: 0;
+  padding: 0.25rem 0.6rem;
+  border-radius: 4px;
+  background: rgb(31 41 51 / 85%);
+  color: #fff;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.map-mode-hints .editor-hint:empty {
+  display: none;
+}
+
+.map-mode-hints .editor-hint.editor-hint-error {
+  background: #b42318;
+  color: #fff;
+  font-weight: 600;
+}
+
+@media (pointer: coarse) {
+  .editor-style select {
+    min-height: 44px;
+    font-size: 1rem; /* iOS zooms in on a smaller one when it is tapped */
+  }
+}
+
+/* The preview of a new stretch in the route editor (plan_preview.js): the numbers now, after
+   and the change in columns, and the surface as two bars with one key. */
+.preview-numbers {
+  margin: 0.4rem 0 0.2rem;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.preview-numbers th,
+.preview-numbers td {
+  padding: 0.1rem 0 0.1rem 0.6rem;
+  text-align: right;
+}
+
+.preview-numbers th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.preview-numbers tr:first-child th {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.preview-numbers td:last-child {
+  font-weight: 600;
+}
+
+.preview-surface-row {
+  display: grid;
+  grid-template-columns: 3.2rem 1fr;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.preview-surface-bar {
+  display: flex;
+  height: 0.6rem;
+  overflow: hidden;
+  border-radius: 2px;
+}
+
+.preview-surface-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem 0.4rem;
+  margin-top: 0.25rem;
+  font-size: 0.8rem;
+}
+
+.preview-surface-key > span {
+  white-space: nowrap;
+}
+
+.preview-surface-key .surface-swatch {
+  margin-right: 0.25rem;
+  vertical-align: middle;
+}
+
+/* Inkorten (plan_trim.js): what is left in a second, smaller line of each button. */
+.trim-choice button small {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 400;
+  opacity: 0.9;
 }

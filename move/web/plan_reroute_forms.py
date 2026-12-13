@@ -1,9 +1,10 @@
 """Reading what a tool of the route editor asks for, and asking BRouter with the settings.
 
 Places come as "lat,lon"; the places to pass as "lat,lon;lat,lon"; the side to make longer or
-cut off as "start" or "end"; how new legs are laid as "profile" (a BRouter profile) and
-"straight" ("1" for a straight line). The same fields serve the preview (a query string) and
-the change (a form).
+cut off as "start" or "end"; how new legs are laid as "profile" (a BRouter profile, or
+"straight" for a straight line, as the one choice in the editor's bar offers it) or with
+"straight" ("1", as the popup of a leg sends it). The same fields serve the preview (a query
+string) and the change (a form).
 """
 
 from collections.abc import Iterator, Mapping
@@ -20,6 +21,7 @@ from move.web.plan_forms import MAX_LATITUDE, MAX_LONGITUDE, parse_coordinate
 PLACE_SEPARATOR = ";"
 PLACE_PARTS = 2  # latitude and longitude
 CHECKED = "1"
+STRAIGHT_PROFILE = "straight"  # the option "Rechte lijn" of the choice for new legs
 
 
 def parse_place(raw: str) -> LatLon | None:
@@ -34,8 +36,10 @@ def parse_place(raw: str) -> LatLon | None:
 def parse_style(fields: Mapping[str, str]) -> LegStyle | None:
     """How to lay new legs; the profile of the settings if none is given; None if the profile
     is not one Move offers."""
-    profile = allowed_profile(fields.get("profile", ""), get_settings().brouter_profile)
-    straight = fields.get("straight", "") == CHECKED
+    raw = fields.get("profile", "")
+    straight = fields.get("straight", "") == CHECKED or raw == STRAIGHT_PROFILE
+    default = get_settings().brouter_profile
+    profile = allowed_profile("" if raw == STRAIGHT_PROFILE else raw, default)
     return None if profile is None else LegStyle(straight, profile)
 
 

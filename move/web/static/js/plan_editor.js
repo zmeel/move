@@ -1,10 +1,11 @@
 // Route editor of a plan day: the tools above the map (Tekenen: here; Steunpunten:
 // plan_legs.js; Verleggen, Stuk eruit: plan_reroute.js; Verlengen: plan_extend.js; Inkorten:
 // plan_trim.js) work on the route of the concept. New legs get the profile chosen above the
-// map, or are straight. Each change is a step sent without leaving the page
-// (plan_editor_live.js): the tool stays on and only the route and what goes with it are drawn
-// anew. ↶ and ↷ (also Ctrl+Z and Ctrl+Y) step back and forth. The surface is always shown.
-// Uses planView from plan_map.js, editorStep and markPending from plan_editor_live.js,
+// map, or are straight ("Rechte lijn" in the same choice). The tool's hint shows in the bar on
+// the map, with the hint of Street View (map_switch.js). Each change is a step sent without
+// leaving the page (plan_editor_live.js): the tool stays on and only the route and what goes
+// with it are drawn anew. ↶ and ↷ (also Ctrl+Z and Ctrl+Y) step back and forth. The surface is always shown.
+// Uses planView from plan_map.js, modeHintBar from map_switch.js, editorStep and markPending from plan_editor_live.js,
 // surfaceView and toggleSurfaces from plan_surfaces.js, placeText from plan_reroute.js, and
 // the clear, show and tap functions of the tools.
 "use strict";
@@ -17,7 +18,9 @@ const EDITOR_HINTS = {
   extend: "Sleep A (begin) of B (eind) naar waar de route moet beginnen of eindigen.",
   trim: "Tik op de route waar hij moet beginnen of eindigen.",
 };
-const EDITOR_NO_TOOL_HINT = "Kies hierboven wat je wilt doen.";
+// Tools that lay no new legs: the choice for them is off meanwhile.
+const EDITOR_TOOLS_WITHOUT_LEGS = ["trim", "anchors"];
+const EDITOR_NO_LEGS_TITLE = "Dit gereedschap legt geen nieuwe stukken";
 const EDITOR_START_TOOLS = ["draw", "anchors"]; // ?tool= when the editor opens
 // In the event "plan-map-mode": a tool and Street View (plan_street_view.js) are never on
 // together, so a tap on the route is either a change or a look.
@@ -25,9 +28,8 @@ const EDITOR_MODE = "editor";
 const editorView = { tool: null, url: null };
 
 function styleFields() {
-  // How new legs are laid, as the server reads it (plan_reroute_forms.py).
-  const straight = document.getElementById("editor-straight").checked;
-  return { profile: document.getElementById("editor-profile").value, straight: straight ? "1" : "" };
+  // How new legs are laid, as the server reads it (plan_reroute_forms.py): a profile or "straight".
+  return { profile: document.getElementById("editor-profile").value };
 }
 
 function editorPost(action, fields) {
@@ -76,15 +78,23 @@ function onMapMode(event) {
 }
 
 function showHint() {
+  // Nothing without a tool: the buttons say what they do.
   const hint = document.getElementById("editor-hint");
-  hint.textContent = EDITOR_HINTS[editorView.tool] || EDITOR_NO_TOOL_HINT;
+  hint.textContent = EDITOR_HINTS[editorView.tool] || "";
   hint.classList.remove("editor-hint-error");
+}
+
+function showStyleChoice() {
+  const select = document.getElementById("editor-profile");
+  select.disabled = EDITOR_TOOLS_WITHOUT_LEGS.includes(editorView.tool);
+  select.title = select.disabled ? EDITOR_NO_LEGS_TITLE : "";
 }
 
 function redrawTool() {
   // The tool's points on the route as it is now: after choosing it, or after a step.
   clearTools();
   showHint();
+  showStyleChoice();
   showExtendHandles(editorView.tool === "extend");
   showLegs(editorView.tool === "anchors");
 }
@@ -128,6 +138,7 @@ function initEditor() {
     button.addEventListener("click", () => setTool(button.dataset.tool));
   }
   planView.map.on("click", (event) => onEditorTap(event.latlng));
+  modeHintBar().appendChild(document.getElementById("editor-hint")); // map_switch.js
   document.addEventListener("keydown", onEditorKey);
   document.addEventListener("plan-map-mode", onMapMode);
   surfaceView.checkbox.checked = true; // the editor always shows the surface

@@ -111,6 +111,15 @@ function redrawRoute(data, dataset) {
   drawDays(data.days);
 }
 
+function announceStep(panel) {
+  // For a screen reader, after each step: the state of the concept and its numbers. The
+  // sidebar itself is drawn anew and so is not read out (a live region must stay in place).
+  const status = panel.querySelector(".editor-status, .editor-state-text");
+  const numbers = document.getElementById("editor-summary").textContent;
+  const words = [status ? status.textContent : "", numbers].map((text) => text.replace(/\s+/g, " ").trim());
+  document.getElementById("editor-announce").textContent = words.filter(Boolean).join(". ");
+}
+
 function showPanel(html) {
   // The sidebar anew (from the server's own template), and the buttons that depend on it.
   const panel = document.getElementById("editor-panel");
@@ -118,6 +127,7 @@ function showPanel(html) {
   // The numbers of the bar at the bottom of a phone come with the sidebar (the server's HTML).
   const summary = document.getElementById("editor-summary-next");
   document.getElementById("editor-summary").replaceChildren(summary.content.cloneNode(true));
+  announceStep(panel);
   const state = document.getElementById("editor-state").dataset;
   const enabled = { undo: state.canUndo, redo: state.canRedo, save: state.canUndo, discard: state.isOpen };
   for (const [action, flag] of Object.entries(enabled)) {

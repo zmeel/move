@@ -13,9 +13,9 @@
 {% if concept.drafts %}
 <p class="editor-status">Concept · {{ concept.drafts | length }} {{ "wijziging" if concept.drafts | length == 1 else "wijzigingen" }} niet opgeslagen</p>
 {% elif concept.undone %}
-<p class="muted">Alle wijzigingen zijn ongedaan gemaakt; met ↷ doe je ze opnieuw.</p>
+<p class="muted editor-state-text">Alle wijzigingen zijn ongedaan gemaakt; met ↷ doe je ze opnieuw.</p>
 {% else %}
-<p class="muted">Geen wijzigingen: dit is de opgeslagen route van dag {{ view.number }}.</p>
+<p class="muted editor-state-text">Geen wijzigingen: dit is de opgeslagen route van dag {{ view.number }}.</p>
 {% endif %}
 <dl class="editor-stats">
   {% for line in stats %}

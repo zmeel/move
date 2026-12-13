@@ -2,9 +2,9 @@
 // is a solid line, a straight one dashed, a fixed one (as imported) dotted. Drag a support
 // point and BRouter lays the legs next to it again; tap one to take it out. Tap a leg to lay
 // it again with another profile or straight, or to add a support point there. Each change is
-// a step of the concept (plan_editor.js). Uses planView and symbolIcon from plan_map.js,
-// showPopupAt, placeText and REROUTE_POPUP_OPTIONS from plan_reroute.js, actionButton from plan_actions.js,
-// popupContent from plan_map.js, and editorPost from plan_editor.js.
+// a step of the concept (plan_editor.js). Uses planView, symbolIcon and popupContent from
+// plan_map.js, showPopupAt, placeText and editorPopupOptions from plan_reroute.js,
+// actionButton from plan_actions.js, and editorPost from plan_editor.js.
 "use strict";
 
 // A thin line on a white edge over the route and its surface (a pane of its own above the
@@ -18,7 +18,7 @@ const LEG_STYLES = {
   fixed: { color: "#52606d", weight: 3, opacity: 0.9, dashArray: "2 7" },
 };
 const LEG_HIT_STYLE = { weight: 20, opacity: 0, bubblingMouseEvents: false };
-const LEG_KIND_NAMES = { routed: "via BRouter", straight: "recht stuk", fixed: "vast stuk (zoals geïmporteerd)" };
+const LEG_KIND_NAMES = { straight: "recht", fixed: "vast (zoals geïmporteerd)" }; // routed: its profile
 const ANCHOR_Z_OFFSET = 1000; // above waypoints
 const legsView = { layers: [] };
 
@@ -27,29 +27,42 @@ function clearLegs() {
   legsView.layers = [];
 }
 
-function profileSelect(current) {
-  // The profiles of the editor bar, the leg's own chosen.
-  const select = document.getElementById("editor-profile").cloneNode(true);
+function profileSelect(leg) {
+  // The profiles of the bar without "Rechte lijn" (a button here): the leg's own chosen, else
+  // the bar's.
+  const bar = document.getElementById("editor-profile");
+  const select = bar.cloneNode(true);
   select.removeAttribute("id");
-  select.value = current || select.options[0].value;
+  Object.assign(select, { disabled: false, title: "" });
+  select.setAttribute("aria-label", "Profiel");
+  select.querySelectorAll("optgroup").forEach((group) => group.remove());
+  const barProfile = [...select.options].some((option) => option.value === bar.value) ? bar.value : "";
+  select.value = leg.profile || barProfile || select.options[0].value;
   return select;
 }
 
+function legTitle(leg) {
+  const how = leg.kind === "routed" ? leg.profile_name : LEG_KIND_NAMES[leg.kind];
+  return `Stuk ${leg.index + 1} · ${leg.distance} · ${how}`;
+}
+
 function legPopup(leg, latlng) {
-  const how = leg.kind === "routed" ? `${LEG_KIND_NAMES.routed} · ${leg.profile_name}` : LEG_KIND_NAMES[leg.kind];
-  const box = popupContent([["strong", `Stuk ${leg.index + 1} · ${leg.distance}`], ["div", how]]);
-  const select = profileSelect(leg.profile);
-  const actions = document.createElement("div");
-  actions.className = "popup-actions popup-actions-column";
-  actions.append(
-    select,
-    actionButton("Via BRouter leggen", () => editorPost("leg", { leg: leg.index, profile: select.value, straight: "" })),
-    actionButton("Recht maken", () => editorPost("leg", { leg: leg.index, straight: "1" })),
-  );
-  if (leg.kind !== "fixed") {
-    actions.append(actionButton("Steunpunt hier", () => editorPost("anchor/add", { place: placeText(latlng) })));
+  // Lay it again with a profile (the one action that stands out), or straight, or add a
+  // support point; a straight leg is not made straight, a fixed one gets no support point.
+  const box = popupContent([["strong", legTitle(leg)]]);
+  const select = profileSelect(leg);
+  const lay = document.createElement("div");
+  lay.className = "popup-actions";
+  lay.append(select, actionButton("Opnieuw leggen", () => editorPost("leg", { leg: leg.index, profile: select.value, straight: "" })));
+  const more = document.createElement("div");
+  more.className = "popup-actions";
+  if (leg.kind !== "straight") {
+    more.append(actionButton("Recht maken", () => editorPost("leg", { leg: leg.index, straight: "1" }), "secondary"));
   }
-  box.appendChild(actions);
+  if (leg.kind !== "fixed") {
+    more.append(actionButton("Steunpunt hier", () => editorPost("anchor/add", { place: placeText(latlng) }), "secondary"));
+  }
+  box.append(lay, ...(more.children.length > 0 ? [more] : []));
   return box;
 }
 
@@ -70,7 +83,7 @@ function drawLeg(leg) {
   const line = L.polyline(leg.coordinates, LEG_HIT_STYLE);
   line.on("click", (event) => {
     L.DomEvent.stopPropagation(event);
-    L.popup(REROUTE_POPUP_OPTIONS).setLatLng(event.latlng).setContent(legPopup(leg, event.latlng)).openOn(planView.map);
+    L.popup(editorPopupOptions()).setLatLng(event.latlng).setContent(legPopup(leg, event.latlng)).openOn(planView.map);
   });
   legsView.layers.push(line.addTo(planView.map));
 }
@@ -83,7 +96,10 @@ function anchorPopup(anchor) {
   }
   const box = popupContent(lines);
   if (inner && anchor.movable) {
-    box.appendChild(actionButton("Weghalen", () => editorPost("anchor/remove", { anchor: anchor.index })));
+    const actions = document.createElement("div");
+    actions.className = "popup-actions";
+    actions.appendChild(actionButton("Weghalen", () => editorPost("anchor/remove", { anchor: anchor.index })));
+    box.appendChild(actions);
   }
   return box;
 }
@@ -94,7 +110,10 @@ function drawAnchor(anchor) {
     draggable: anchor.movable, zIndexOffset: ANCHOR_Z_OFFSET, title: `Steunpunt ${anchor.index + 1}`,
   });
   marker.on("dragend", () => editorPost("anchor", { anchor: anchor.index, place: placeText(marker.getLatLng()) }));
-  marker.on("click", () => showPopupAt(marker, anchorPopup(anchor)));
+  marker.on("click", () => {
+    const content = anchorPopup(anchor);
+    showPopupAt(marker, content, { closeButton: !content.querySelector("button") }); // only words: a ×
+  });
   legsView.layers.push(marker.addTo(planView.map));
 }
 

@@ -2,15 +2,14 @@
 // To change it (Verleggen) a ✏ point appears between them: drag it (or tap the map) to where
 // the route should go. To take it out (Stuk eruit) its ends are joined at once. Move's server
 // asks BRouter for the roads, and the new stretch shows dashed, with its length, climbing and
-// surface before and after. "Toepassen" makes it a step of the concept (plan_editor.js).
-// Uses planView and symbolIcon from plan_map.js, placeOnRoute from plan_geometry.js,
-// actionButton from plan_actions.js, kmText from plan_profile.js, textElement from common.js,
-// and editorView, editorPost and editorPreviewUrl from plan_editor.js.
+// surface before and after (plan_preview.js). "Toepassen" makes it a step of the concept
+// (plan_editor.js). Uses planView and symbolIcon from plan_map.js, placeOnRoute from
+// plan_geometry.js, actionButton from plan_actions.js, textElement from common.js, previewLine,
+// previewTable, previewSurface and showPreviewPopup from plan_preview.js, and editorView,
+// editorPost and editorPreviewUrl from plan_editor.js.
 "use strict";
 
 const REROUTE_END_STYLE = { radius: 7, color: "#ffffff", weight: 2, fillColor: "#1f2933", fillOpacity: 1 };
-const REROUTE_PREVIEW_STYLE = { color: "#1f2933", weight: 5, opacity: 0.9, dashArray: "8 6", interactive: false };
-const KM_SHOWN_FACTOR = 10; // kmText shows one decimal
 const REROUTE_FAILED = "De nieuwe route kon niet laden.";
 // The map pans a popup clear of the buttons on the left, the hint bar at the top and the
 // switches on the right.
@@ -46,43 +45,14 @@ function clearReroute() {
   rerouteView.via = null;
   rerouteView.preview = null;
   rerouteView.asked += 1; // an answer still on its way is no longer wanted
+  planView.map.closePopup(); // the preview's popup stands on its own
 }
 
-function signedKm(metres) {
-  // Rounded as kmText shows it first, so a tiny shortening reads "+0 km" and not "−0 km".
-  const km = Math.round((metres / METRES_PER_KM) * KM_SHOWN_FACTOR) / KM_SHOWN_FACTOR;
-  return `${km < 0 ? "−" : "+"}${kmText(Math.abs(km))}`;
-}
-
-function sharesText(shares) {
-  // [["Gravel", 60], ["Onverhard", 40]] as "Gravel 60 % · Onverhard 40 %"; a line only
-  // breaks between surfaces (non-breaking spaces within one).
-  return shares.map(([label, percent]) => `${label}\u00a0${percent}\u00a0%`).join(" · ");
-}
-
-function surfaceLines(data) {
-  // The roads of the new stretch come from BRouter; the old stretch has them if looked up.
-  const lines = [];
-  if (data.old_surface.length > 0) {
-    lines.push(`Ondergrond nu: ${sharesText(data.old_surface)}`);
-  }
-  if (data.new_surface.length > 0) {
-    lines.push(`Ondergrond straks: ${sharesText(data.new_surface)}`);
-  }
-  return lines;
-}
-
-function comparison(data) {
-  const lines = [`Dit stuk: ${kmText(data.old_m / METRES_PER_KM)} → ${kmText(data.new_m / METRES_PER_KM)} (${signedKm(data.new_m - data.old_m)})`];
-  if (data.old_ascent_m !== null && data.new_ascent_m !== null) {
-    lines.push(`Klimmen: ${Math.round(data.old_ascent_m)} m → ${Math.round(data.new_ascent_m)} m`);
-  }
-  return [...lines, ...surfaceLines(data)];
-}
-
-function choicePopup(title, lines, onSave, onCancel) {
-  // A new route to take or not; also for making the route longer (plan_extend.js).
-  const box = popupContent([["strong", title], ...lines.map((line) => ["div", line])]);
+function choicePopup(title, parts, onSave, onCancel) {
+  // A new route to take or not; also for making the route longer (plan_extend.js). The parts
+  // are lines of text or elements (plan_preview.js).
+  const box = popupContent([["strong", title]]);
+  parts.forEach((part) => box.append(typeof part === "string" ? textElement(part) : part));
   const actions = document.createElement("div");
   actions.className = "popup-actions";
   actions.append(actionButton("Toepassen", onSave), actionButton("Annuleren", onCancel, "secondary"));
@@ -104,25 +74,41 @@ async function fetchPreview(url) {
   return data;
 }
 
-function showPopupAt(marker, content) {
+function popupMaxWidth() {
   // On a narrow map the popup fits between the buttons on the left and the switches.
   const room = planView.map.getSize().x - 2 * POPUP_SIDE_MARGIN_PX - POPUP_PADDING_PX;
-  const maxWidth = Math.min(REROUTE_POPUP_MAX_WIDTH_PX, room);
-  marker.unbindPopup().bindPopup(content, { ...REROUTE_POPUP_OPTIONS, maxWidth }).openPopup();
+  return Math.min(REROUTE_POPUP_MAX_WIDTH_PX, room);
+}
+
+function editorPopupOptions() {
+  // Every popup of the editor: no wider than the room between the buttons and the switches.
+  return { ...REROUTE_POPUP_OPTIONS, maxWidth: popupMaxWidth() };
+}
+
+function showPopupAt(marker, content, options = {}) {
+  const all = { ...editorPopupOptions(), ...options };
+  marker.unbindPopup().bindPopup(content, all).openPopup();
+}
+
+function showMessageAt(marker, text) {
+  // Only words, such as "Route zoeken…" or why a place does not do: a × closes it, since a
+  // tap beside it is a tap for the tool.
+  showPopupAt(marker, textElement(text), { closeButton: true });
 }
 
 function showPreview(data) {
   if (rerouteView.preview) {
     rerouteView.preview.remove();
   }
-  rerouteView.preview = L.polyline(data.coordinates, REROUTE_PREVIEW_STYLE).addTo(planView.map);
+  rerouteView.preview = previewLine(data.coordinates).addTo(planView.map);
   const title = rerouteView.via ? "Nieuw stuk route" : "Stuk eruit";
-  showPopupAt(rerouteAnchor(), choicePopup(title, comparison(data), saveReroute, clearReroute));
+  const content = choicePopup(title, [previewTable(data), previewSurface(data)], saveReroute, clearReroute);
+  showPreviewPopup([...data.coordinates, ...rerouteView.ends.map((end) => end.getLatLng())], content);
 }
 
 async function askPreview() {
   const asked = ++rerouteView.asked;
-  showPopupAt(rerouteAnchor(), textElement("Route zoeken…"));
+  showMessageAt(rerouteAnchor(), "Route zoeken…");
   try {
     const data = await fetchPreview(editorPreviewUrl("reroute", rerouteFields()));
     if (asked === rerouteView.asked) {
@@ -130,7 +116,7 @@ async function askPreview() {
     }
   } catch (error) {
     if (asked === rerouteView.asked) {
-      showPopupAt(rerouteAnchor(), textElement(error.message));
+      showMessageAt(rerouteAnchor(), error.message);
     }
   }
 }

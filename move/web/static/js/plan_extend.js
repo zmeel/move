@@ -2,10 +2,10 @@
 // place, to make the route longer there. Move's server asks BRouter for the roads from that
 // place to the start, or from the end to that place; the new part shows dashed, with how much
 // longer the route gets. "Toepassen" makes it a step of the concept, "Annuleren" puts the point
-// back. Uses planView and symbolIcon from plan_map.js, clearReroute, choicePopup, showPopupAt,
-// fetchPreview, placeText, sharesText and REROUTE_PREVIEW_STYLE from plan_reroute.js, kmText
-// and METRES_PER_KM from plan_profile.js, textElement from common.js, and editorPost and
-// editorPreviewUrl from plan_editor.js.
+// back. Uses planView and symbolIcon from plan_map.js, clearReroute, choicePopup,
+// showMessageAt, fetchPreview and placeText from plan_reroute.js, previewLine, decimalText,
+// surfaceBar, surfaceKey and showPreviewPopup from plan_preview.js, METRES_PER_KM from
+// plan_profile.js, and editorPost and editorPreviewUrl from plan_editor.js.
 "use strict";
 
 const EXTEND_EDGES = [
@@ -22,6 +22,7 @@ function routeEdge(index) {
 function cancelExtension(keep = null) {
   // No new part: the points go back to the start and end (except keep, being dragged now).
   extendView.asked += 1; // an answer still on its way is no longer wanted
+  planView.map.closePopup(); // the preview's popup stands on its own
   if (extendView.preview) {
     extendView.preview.remove();
     extendView.preview = null;
@@ -37,13 +38,14 @@ function extensionFields(handle) {
   return { side: handle.options.side, place: placeText(handle.getLatLng()) };
 }
 
-function extensionLines(data) {
-  const lines = [`De route wordt ${kmText(data.added_m / METRES_PER_KM)} langer`];
+function extensionParts(data) {
+  // How much longer, how much more climbing, and the surface of the new stretch as a bar.
+  const lines = [`De route wordt ${decimalText(data.added_m / METRES_PER_KM, 1)} km langer`];
   if (data.added_ascent_m !== null) {
     lines.push(`Klimmen erbij: ${Math.round(data.added_ascent_m)} m`);
   }
   if (data.surface.length > 0) {
-    lines.push(`Ondergrond: ${sharesText(data.surface)}`);
+    lines.push(surfaceBar("ondergrond", data.surface), surfaceKey([data.surface]));
   }
   return lines;
 }
@@ -56,14 +58,15 @@ function showExtension(handle, data) {
   if (extendView.preview) {
     extendView.preview.remove();
   }
-  extendView.preview = L.polyline(data.coordinates, REROUTE_PREVIEW_STYLE).addTo(planView.map);
+  extendView.preview = previewLine(data.coordinates).addTo(planView.map);
   const save = () => saveExtension(handle);
-  showPopupAt(handle, choicePopup("Route verlengen", extensionLines(data), save, () => cancelExtension()));
+  const content = choicePopup("Route verlengen", extensionParts(data), save, () => cancelExtension());
+  showPreviewPopup([...data.coordinates, handle.getLatLng()], content);
 }
 
 async function askExtension(handle) {
   const asked = ++extendView.asked;
-  showPopupAt(handle, textElement("Route zoeken…"));
+  showMessageAt(handle, "Route zoeken…");
   try {
     const data = await fetchPreview(editorPreviewUrl("extend", extensionFields(handle)));
     if (asked === extendView.asked) {
@@ -71,7 +74,7 @@ async function askExtension(handle) {
     }
   } catch (error) {
     if (asked === extendView.asked) {
-      showPopupAt(handle, textElement(error.message));
+      showMessageAt(handle, error.message);
     }
   }
 }

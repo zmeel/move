@@ -1,0 +1,6 @@
+{# The choice for new legs in the route editor and when drawing a day: a BRouter profile, or a
+   straight line (sent as profile "straight", plan_reroute_forms.py). #}
+{% for value, name in profiles.items() %}<option value="{{ value }}"{% if value == profile %} selected{% endif %}>{{ name }}</option>{% endfor %}
+<optgroup label="Zonder wegen">
+  <option value="straight" title="Voor een veerpont of een pad dat niet op de kaart staat">Rechte lijn</option>
+</optgroup>
