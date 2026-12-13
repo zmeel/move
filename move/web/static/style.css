@@ -1308,8 +1308,13 @@ dialog.notes-editor::backdrop {
   font-size: 0.85rem;
 }
 
-.map-switch:has(input:checked) {
-  background: #d2e3fc; /* as the 📍 button while it follows you */
+/* A switch that is on, and the 📍 button while it follows you: a dark green ring on a light
+   green fill. The ring has 6.3:1 against white, so it shows in bright light and without colour
+   vision; the light blue it replaced had 1.3:1. */
+.map-switch:has(input:checked),
+.location-control button.active {
+  background: #dff2e9;
+  box-shadow: inset 0 0 0 3px var(--accent);
 }
 
 .map-switch-status:empty {
@@ -1404,10 +1409,6 @@ dialog.notes-editor::backdrop {
   background: #fff;
   font-size: 1.1rem;
   cursor: pointer;
-}
-
-.location-control button.active {
-  background: #d2e3fc;
 }
 
 .location-panel {
@@ -1580,6 +1581,66 @@ dialog.notes-editor::backdrop {
 
   .map-mode-hints {
     right: 64px; /* clear of a status on the top switch */
+  }
+
+  /* The form for a new waypoint gets the top of the map (plan_waypoint_add.js). */
+  .waypoint-form-open .leaflet-top,
+  .waypoint-form-open .map-mode-hints {
+    display: none;
+  }
+}
+
+/* On a touch screen every button on the map, and in its popups, is at least 44 × 44 px
+   (WCAG 2.5.5, Apple Human Interface Guidelines). */
+@media (pointer: coarse) {
+  .leaflet-container.leaflet-touch .leaflet-bar a, /* leaflet.css comes later */
+  .location-control button {
+    width: 44px;
+    height: 44px;
+    line-height: 44px;
+  }
+
+  .location-control button {
+    font-size: 1.35rem;
+  }
+
+  .map-switch {
+    padding-block: 0;
+  }
+
+  .map-switch label {
+    min-height: 44px;
+  }
+
+  .leaflet-popup .popup-actions button {
+    min-height: 44px;
+  }
+
+  .leaflet-container .leaflet-popup a.leaflet-popup-close-button {
+    width: 44px;
+    height: 44px;
+    font-size: 1.75rem;
+    line-height: 44px;
+  }
+
+  .leaflet-popup-content {
+    margin-right: 44px; /* clear of the close button */
+  }
+
+  .map-mode-hints {
+    left: 66px; /* clear of the larger zoom buttons */
+  }
+}
+
+@media (pointer: coarse) and (max-width: 640px) {
+  .map-switch label {
+    width: 44px;
+    height: 44px;
+    font-size: 1.35rem;
+  }
+
+  .map-mode-hints {
+    right: 70px;
   }
 }
 
