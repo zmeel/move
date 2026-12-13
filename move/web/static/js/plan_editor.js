@@ -19,6 +19,9 @@ const EDITOR_HINTS = {
 };
 const EDITOR_NO_TOOL_HINT = "Kies hierboven wat je wilt doen.";
 const EDITOR_START_TOOLS = ["draw", "anchors"]; // ?tool= when the editor opens
+// In the event "plan-map-mode": a tool and Street View (plan_street_view.js) are never on
+// together, so a tap on the route is either a change or a look.
+const EDITOR_MODE = "editor";
 const editorView = { tool: null, url: null };
 
 function styleFields() {
@@ -59,7 +62,17 @@ function setTool(tool) {
     button.setAttribute("aria-pressed", String(button.dataset.tool === editorView.tool));
   }
   planView.map.getContainer().classList.toggle("reroute-mode", editorView.tool !== null);
+  if (editorView.tool !== null) {
+    document.dispatchEvent(new CustomEvent("plan-map-mode", { detail: EDITOR_MODE }));
+  }
   redrawTool();
+}
+
+function onMapMode(event) {
+  // Another mode switched on (Street View): the tool goes off.
+  if (event.detail !== EDITOR_MODE && editorView.tool !== null) {
+    setTool(editorView.tool);
+  }
 }
 
 function showHint() {
@@ -116,6 +129,7 @@ function initEditor() {
   }
   planView.map.on("click", (event) => onEditorTap(event.latlng));
   document.addEventListener("keydown", onEditorKey);
+  document.addEventListener("plan-map-mode", onMapMode);
   surfaceView.checkbox.checked = true; // the editor always shows the surface
   toggleSurfaces();
   startTool();

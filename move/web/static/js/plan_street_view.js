@@ -2,7 +2,8 @@
 // Maps in Street View at the nearest place on the line, looking the way the day runs. It opens
 // in a new tab (or the Google Maps app on a phone); Move itself sends nothing to Google. Off,
 // a tap on a route does what it did (plan_actions.js). One map mode at a time: the event
-// "plan-map-mode" names the mode switched on (plan_waypoint_add.js, plan_split.js).
+// "plan-map-mode" names the mode switched on (plan_waypoint_add.js, plan_split.js, and in the
+// route editor a tool, plan_editor.js).
 // Uses planView from plan_map.js, closestSegment from plan_geometry.js and mapSwitch from
 // map_switch.js.
 "use strict";
