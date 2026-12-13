@@ -23,6 +23,18 @@ CATEGORY_SYMBOLS = {
     "bike_shop": "🔧",
     "other": "📍",
 }
+# The <sym> a waypoint gets in a GPX file Move writes: Garmin's names where it has one, else a
+# name with a word below, so the category comes back when the file is read again.
+EXPORT_SYMBOLS = {
+    "camping": "Campground",
+    "lodging": "Lodging",
+    "bakery": "Bakery",
+    "supermarket": "Shopping Center",
+    "food": "Restaurant",
+    "water": "Drinking Water",
+    "bike_shop": "Bike Shop",
+    "other": "Flag, Blue",
+}
 # Words in a GPX <sym> (Garmin and others) that point to a category; checked in this order.
 SYMBOL_WORDS = (
     ("camp", "camping"),

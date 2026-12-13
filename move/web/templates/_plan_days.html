@@ -36,5 +36,8 @@
       <input type="file" name="gpx" accept=".gpx,application/gpx+xml" multiple></label>
     <button type="submit">Toevoegen</button>
   </form>
-  <p><a href="/plans/{{ plan.id }}/draw">✚ Nieuwe dag tekenen</a></p>
+  <p class="plan-day-links">
+    <a href="/plans/{{ plan.id }}/draw">✚ Nieuwe dag tekenen</a>
+    {% if days %}<a href="/plans/{{ plan.id }}/gpx" download title="Elke dag als track en alle waypoints, in één bestand">⬇ Hele tocht als GPX</a>{% endif %}
+  </p>
 </section>
