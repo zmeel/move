@@ -73,6 +73,8 @@ function onOtherDayClick(day, event) {
   // otherwise it opens that day's page.
   if (typeof waypointAddView !== "undefined" && waypointAddView.on) {
     placeWaypoint(event.latlng);
+  } else if (typeof streetView !== "undefined" && streetView.on) {
+    openStreetView(day, event.latlng); // plan_street_view.js
   } else if (typeof editorView !== "undefined") {
     onEditorTap(event.latlng);
   } else if (typeof drawView !== "undefined") {

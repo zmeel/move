@@ -1339,7 +1339,8 @@ dialog.notes-editor::backdrop {
 }
 
 .split-mode .split-control-hint,
-.waypoint-mode .waypoint-control-hint {
+.waypoint-mode .waypoint-control-hint,
+.street-view-mode .street-view-control-hint {
   display: block;
 }
 
@@ -1347,6 +1348,7 @@ dialog.notes-editor::backdrop {
 .split-mode .leaflet-interactive,
 .leaflet-container.waypoint-mode,
 .waypoint-mode .leaflet-interactive,
+.street-view-mode .leaflet-interactive,
 .leaflet-container.reroute-mode,
 .reroute-mode .leaflet-interactive {
   cursor: crosshair;

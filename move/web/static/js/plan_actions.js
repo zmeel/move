@@ -1,6 +1,7 @@
 // Planning pages, actions: with "Waypoint toevoegen" on, a click on a route chooses the place of
 // a new waypoint on it (plan_waypoint_add.js). Otherwise, on the plan page, it opens the page of
-// that day, or in split mode asks to split the day there (plan_split.js). The waypoint list on
+// that day, or in split mode asks to split the day there (plan_split.js). With "Street View" on
+// it opens Google Street View there (plan_street_view.js). The waypoint list on
 // the plan page can select several waypoints to delete them at once.
 // Hovering a route shows the place in the elevation profile (plan_profile.js).
 // Uses planView from plan_map.js, waypointAddView and placeWaypoint from plan_waypoint_add.js,
@@ -52,6 +53,8 @@ function onRouteClick(day, hitLine, event) {
   L.DomEvent.stopPropagation(event);
   if (typeof waypointAddView !== "undefined" && waypointAddView.on) {
     placeWaypoint(nearestOnLine(hitLine, event.latlng));
+  } else if (typeof streetView !== "undefined" && streetView.on) {
+    openStreetView(day, event.latlng);
   } else if (typeof editorView !== "undefined") {
     onEditorTap(nearestOnLine(hitLine, event.latlng));
   } else if (planView.dayId) {
