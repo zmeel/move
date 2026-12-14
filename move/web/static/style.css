@@ -1671,7 +1671,7 @@ dialog.notes-editor::backdrop {
 }
 
 .editor-bar button {
-  padding: 0.3rem 0.6rem;
+  padding: 0.3rem 0.5rem;
   border: 1px solid var(--accent); /* Opslaan as high as the buttons with a border */
   font-size: 0.875rem;
 }
@@ -1722,8 +1722,7 @@ button.editor-tool[aria-pressed="true"] {
 .editor-panels {
   display: flex;
   gap: 0.25rem;
-  margin-left: 0.25rem;
-  padding-left: 0.6rem;
+  padding-left: 0.5rem;
   border-left: 1px solid var(--line);
 }
 
@@ -1741,10 +1740,8 @@ button.editor-tool[aria-pressed="true"] {
 .editor-style {
   display: flex;
   flex: 1 1 0;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem 1rem;
-  min-width: 16rem;
+  min-width: 9rem;
   font-size: 0.85rem;
   white-space: nowrap;
 }
@@ -1753,10 +1750,12 @@ button.editor-tool[aria-pressed="true"] {
   display: flex;
   align-items: center;
   gap: 0.4rem;
+  min-width: 0;
+  max-width: 100%;
   font-weight: 400;
 }
 
-/* No wider than the screen: a select is as wide as its longest option ("Rechte lijn …"). */
+/* No wider than the screen: a select is as wide as its longest option. */
 .editor-style select {
   min-width: 0;
   max-width: min(18rem, 100%);
@@ -1764,9 +1763,21 @@ button.editor-tool[aria-pressed="true"] {
   font-size: 0.85rem;
 }
 
-.editor-style label {
-  min-width: 0;
-  max-width: 100%;
+/* Beside the tools the name of the choice is a small caption above it, so the bar keeps to
+   one row on a wide screen (a label beside it took some 130 px). */
+@media (min-width: 50.0625rem) {
+  .editor-style label {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.1rem;
+    color: var(--muted);
+    font-size: 0.75rem;
+    line-height: 1.2;
+  }
+
+  .editor-style select {
+    color: var(--text);
+  }
 }
 
 /* A support point that cannot move: grey, and dotted, so it differs not only in colour. */
