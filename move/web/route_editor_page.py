@@ -24,6 +24,7 @@ from move.web.plan_page import METRES_PER_KM, day_views, km_text
 from move.web.templating import local_time, templates
 
 KM_DECIMALS = 1
+UNCHANGED = "gelijk"  # a change that rounds to nothing
 LINE_TOLERANCE = 0.0001  # the lines are not shown here, only measured
 
 
@@ -76,16 +77,26 @@ def signed_m(delta_m: float) -> str:
     return f"{'−' if round(delta_m) < 0 else '+'}{whole_text(abs(delta_m), 'm')}"
 
 
+def km_difference(delta_m: float) -> str:
+    """The change of the distance as the sidebar shows it: 'gelijk' when it rounds to 0,0 km."""
+    unchanged = round(delta_m / METRES_PER_KM, KM_DECIMALS) == 0
+    return UNCHANGED if unchanged else signed_km(delta_m)
+
+
+def m_difference(delta_m: float) -> str:
+    """The change of the climbing or descent: 'gelijk' when it rounds to 0 m."""
+    return UNCHANGED if round(delta_m) == 0 else signed_m(delta_m)
+
+
 def stat_lines(now: RouteNumbers, saved: RouteNumbers, changed: bool) -> list[StatLine]:
     """Distance, ascent and descent; with changes not saved, how much they differ."""
-    lines = [StatLine("Afstand", km_text(now.distance_m),
-                      signed_km(now.distance_m - saved.distance_m) if changed else "")]  # fmt: skip
+    distance_change = km_difference(now.distance_m - saved.distance_m) if changed else ""
+    lines = [StatLine("Afstand", km_text(now.distance_m), distance_change)]
     for label, value, before in (("Klimmen", now.ascent_m, saved.ascent_m),
                                  ("Dalen", now.descent_m, saved.descent_m)):  # fmt: skip
         if value is not None and before is not None:
-            lines.append(
-                StatLine(label, whole_text(value, "m"), signed_m(value - before) if changed else "")
-            )
+            change = m_difference(value - before) if changed else ""
+            lines.append(StatLine(label, whole_text(value, "m"), change))
     return lines
 
 

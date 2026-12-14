@@ -1718,6 +1718,13 @@ button.editor-tool[aria-pressed="true"] {
   gap: 0.5rem 1.25rem;
 }
 
+/* Omdraaien does its work at once: after a line, apart from the tools you choose. */
+.editor-tools > .editor-live {
+  margin-left: 0.15rem;
+  padding-left: 0.5rem;
+  border-left: 1px solid var(--line);
+}
+
 /* Profiel and Zijbalk: icons at the end of the bar, apart from the actions. */
 .editor-panels {
   display: flex;
@@ -1811,30 +1818,20 @@ button.editor-tool[aria-pressed="true"] {
   color: #9a5b00;
 }
 
-.editor-stats {
+/* The head of the editor's sidebar, as on the day page: what you do, the day, its numbers. */
+.editor-head {
   display: grid;
-  grid-template-columns: repeat(3, auto);
-  justify-content: start;
-  gap: 0.25rem 1.5rem;
-  margin: 0;
+  gap: 0.2rem;
 }
 
-.editor-stats dt {
+.editor-total {
+  white-space: nowrap; /* a number never apart from its change */
+}
+
+.editor-eyebrow {
   color: var(--muted);
   font-size: 0.85rem;
-}
-
-.editor-stats dd {
-  margin: 0;
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.editor-change {
-  display: block;
-  font-weight: 400;
-  font-size: 0.85rem;
-  color: var(--muted);
 }
 
 .editor-steps,

@@ -8,8 +8,18 @@
 {% for message in pop_flashes(request) %}
 <p class="flash flash-{{ message.kind }}">{{ message.message }}</p>
 {% endfor %}
-<p><a href="{{ day_url }}">← {{ day.name }}</a></p>
-<h1><span class="day-swatch" style="background: {{ view.color }}"></span>Route bewerken</h1>
+{# The head of the day page: what you do small above the day, and its numbers in one row. #}
+{% set STAT_ARROWS = {"Klimmen": "↑", "Dalen": "↓"} %}
+<header class="editor-head">
+  <p><a href="{{ day_url }}">← Terug naar de dag</a></p>
+  <p class="editor-eyebrow">Route bewerken</p>
+  <h1><span class="day-swatch" style="background: {{ view.color }}"></span>{{ day.name }}</h1>
+  <p class="plan-totals">
+    {%- for line in stats -%}
+    <span class="editor-total">{% if line.label in STAT_ARROWS %}<span aria-hidden="true">{{ STAT_ARROWS[line.label] }} </span><span class="visually-hidden">{{ line.label }} </span>{% endif %}{{ line.value }}{% if line.change %} <span class="editor-change-inline">({{ line.change }})</span>{% endif %}</span>{% if not loop.last %} · {% endif %}
+    {%- endfor -%}
+  </p>
+</header>
 {% if concept.drafts %}
 <p class="editor-status">Concept · {{ concept.drafts | length }} {{ "wijziging" if concept.drafts | length == 1 else "wijzigingen" }} niet opgeslagen</p>
 {% elif concept.undone %}
@@ -17,11 +27,6 @@
 {% else %}
 <p class="muted editor-state-text">Geen wijzigingen: dit is de opgeslagen route van dag {{ view.number }}.</p>
 {% endif %}
-<dl class="editor-stats">
-  {% for line in stats %}
-  <div><dt>{{ line.label }}</dt><dd>{{ line.value }}{% if line.change %} <span class="editor-change">{{ line.change }}</span>{% endif %}</dd></div>
-  {% endfor %}
-</dl>
 {% if surface is none %}
 <p class="muted">🛣 De ondergrond is niet bekend; na opslaan wordt hij opgehaald.</p>
 {% elif surface %}
@@ -65,5 +70,8 @@
   </ul>
 </section>
 {% endif %}
+<details class="help">
+<summary>Hoe werkt de editor?</summary>
 <p class="muted">Elke wijziging is een stap in het concept: met ↶ en ↷ ga je terug en weer vooruit. Pas met <em>Opslaan</em> krijgt de dag de nieuwe route. Op de kaart is de brede grijze band de opgeslagen route, en heeft het concept een rand in de kleur van de dag. Nieuwe stukken route komen van BRouter, met het profiel dat je kiest; een recht stuk is een rechte lijn. Met <em>Steunpunten</em> zie je de stukken tussen de steunpunten: een doorgetrokken lijn komt van BRouter, een gestreepte is recht, een gestippelde is vast (zoals geïmporteerd; verleg hem om hem te veranderen).</p>
+</details>
 <noscript><p>De editor heeft JavaScript nodig.</p></noscript>
