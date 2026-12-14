@@ -29,11 +29,10 @@
   {% else %}
   <p class="muted">Nog geen routes.</p>
   {% endif %}
-  {% if days %}
   <p class="plan-day-links">
-    <a href="/plans/{{ plan.id }}/gpx" download title="Elke dag als track en alle waypoints, in één bestand">⬇ Hele tocht als GPX</a>
+    {% if days %}<a href="/plans/{{ plan.id }}/gpx" download title="Elke dag als track en alle waypoints, in één bestand">⬇ Hele tocht als GPX</a>{% endif %}
+    <a href="/plans/{{ plan.id }}/archive" title="Vervangen en verwijderde routes van deze tocht, om terug te halen">🗄 Archief ({{ archive_count }})</a>
   </p>
-  {% endif %}
   <details class="plan-add"{% if not days %} open{% endif %}>
     <summary>Dagen toevoegen</summary>
     <form method="post" action="/plans/{{ plan.id }}/days" enctype="multipart/form-data" class="plan-form">

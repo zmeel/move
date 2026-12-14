@@ -1906,7 +1906,12 @@ button.editor-tool[aria-pressed="true"] {
 
 .alternative-rename summary {
   color: var(--accent);
+  list-style: none;
   cursor: pointer;
+}
+
+.alternative-rename summary::-webkit-details-marker {
+  display: none;
 }
 
 .alternative-rename[open] {
@@ -2384,4 +2389,98 @@ path.plan-hit-line:focus {
   font-size: 0.8rem;
   font-weight: 400;
   opacity: 0.9;
+}
+
+/* The archive of a plan: filters by reason, then the routes; only the chosen one shows its
+   actions (all of them without JavaScript). */
+.archive-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.archive-filter {
+  background: white;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  min-height: 2.25rem;
+}
+
+.archive-filter[aria-pressed="true"] {
+  background: var(--accent-soft, #e3f1ea);
+  border-width: 2px;
+  font-weight: 600;
+}
+
+.archive-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.archive-item {
+  padding: 0.6rem 0.5rem;
+  border-top: 1px solid var(--line);
+  border-left: 4px solid transparent;
+}
+
+.archive-item.selected {
+  border-left-color: #1f2933;
+  background: white;
+}
+
+.archive-item p {
+  margin: 0;
+}
+
+.archive-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+
+.archive-name {
+  font-weight: 600;
+  text-align: left;
+}
+
+.archive-reason {
+  flex: none;
+  padding: 0 0.5rem;
+  border: 1px solid var(--muted);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.archive-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+  margin-top: 0.5rem;
+}
+
+.archive-ready .archive-item:not(.selected) .archive-actions {
+  display: none;
+}
+
+.archive-restore label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.9rem;
+}
+
+.archive-delete {
+  margin-left: auto;
+}
+
+@media (pointer: coarse) {
+  .archive-filter,
+  .archive-name {
+    min-height: 44px;
+  }
 }

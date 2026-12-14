@@ -123,3 +123,53 @@ def test_taking_a_copy_away_and_deleting_a_day_keep_them_in_the_archive(session:
     assert reasons == ["removed", "deleted", "deleted"]
     query = select(PlanArchivedRoute.notes).where(PlanArchivedRoute.name == "Dag 1")
     assert session.scalar(query) == "Camping de Kei"
+
+
+def archive_two(session: Session, shared: SharedDay) -> tuple[int, int]:
+    """'maatje' takes her copy away and 'maker' deletes the day: the two archived ids."""
+    alternative_id = friends_copy(session, shared)
+    post(shared.friend, shared.url(f"/alternatives/{alternative_id}/delete"), {})
+    post(shared.maker, shared.url("/delete"), {})
+    rows = session.scalars(select(PlanArchivedRoute.id).order_by(PlanArchivedRoute.id))
+    friends, makers = rows
+    return friends, makers
+
+
+def test_the_archive_page_lists_and_only_the_owner_deletes(session: Session) -> None:
+    shared = shared_day(session)
+    _, makers = archive_two(session, shared)
+    archive_url = f"/plans/{shared.plan_id}/archive"
+    page = shared.friend.get(archive_url).text
+    assert "Weggehaald" in page and "Verwijderde dag" in page
+    assert "dag bestaat niet meer" in page
+    assert post(shared.friend, f"{archive_url}/{makers}/delete", {}).status_code == 403
+    gpx = shared.friend.get(f"{archive_url}/{makers}/gpx")
+    assert gpx.status_code == 200 and "<trkpt" in gpx.text
+    assert post(shared.maker, f"{archive_url}/{makers}/delete", {}).status_code == 303
+    assert archived(session, shared.plan_id) == [("removed", "maatje: Dag 1")]
+
+
+def test_archived_routes_come_back_as_a_day_or_an_alternative(session: Session) -> None:
+    shared = shared_day(session)
+    friends, makers = archive_two(session, shared)
+    archive_url = f"/plans/{shared.plan_id}/archive"
+    post(shared.friend, f"{archive_url}/{makers}/day", {})
+    assert [day.name for day in day_rows(session, shared.plan_id)] == ["Dag 2", "Dag 1"]
+    second_day = day_rows(session, shared.plan_id)[0].id
+    post(shared.friend, f"{archive_url}/{friends}/alternative", {"day_id": str(second_day)})
+    assert archived(session, shared.plan_id) == []
+    query = select(PlanDayAlternative.day_id)
+    assert list(session.scalars(query)) == [second_day]
+    map_data = shared.friend.get(f"/api{archive_url}/map").json()
+    assert map_data["archived"] == [] and len(map_data["days"]) == 2
+
+
+def test_splitting_and_joining_archive_the_routes_and_alternatives(session: Session) -> None:
+    shared = shared_day(session)
+    friends_copy(session, shared)
+    response = post(shared.maker, shared.url("/split"), {"lat": "50.0", "lon": "4.01"})
+    assert response.status_code == 303
+    assert archived(session, shared.plan_id) == [("split", "Dag 1"), ("split", "maatje: Dag 1")]
+    post(shared.maker, shared.url("/join"), {})
+    reasons = [reason for reason, _ in archived(session, shared.plan_id)]
+    assert reasons == ["split", "split", "joined", "joined"]

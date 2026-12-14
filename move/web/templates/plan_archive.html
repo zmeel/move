@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Archief · {{ plan.name }} · Planning · Move{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{{ static_url('vendor/leaflet/leaflet.css') }}">
+  <script src="{{ static_url('vendor/leaflet/leaflet.js') }}" defer></script>
+  <script src="{{ static_url('js/common.js') }}" defer></script>
+  <script src="{{ static_url('js/plan_archive_map.js') }}" defer></script>
+  <script src="{{ static_url('js/plan_archive.js') }}" defer></script>
+{% endblock %}
+{% block body_class %}full-screen{% endblock %}
+{% block flashes %}{% endblock %}{# shown in the sidebar #}
+{% block content %}
+{% set plan_url = "/plans/%d" % plan.id %}
+<div class="map-layout plan-layout plan-detail plan-headed">
+  <header class="plan-head">
+    <p><a href="{{ plan_url }}">← {{ plan.name }}</a></p>
+    <h1>Archief</h1>
+    <p class="plan-totals">{{ lines | length }} {{ 'route' if lines | length == 1 else 'routes' }} · vervangen en verwijderde routes van deze tocht</p>
+  </header>
+  <div class="plan-main">
+    <div id="archive-map" class="overview-map" data-map-url="/api{{ plan_url }}/archive/map"></div>
+  </div>
+  <aside class="map-sidebar archive-sidebar">
+    {% for message in pop_flashes(request) %}
+    <p class="flash flash-{{ message.kind }}">{{ message.message }}</p>
+    {% endfor %}
+    {% if not lines %}
+    <p class="muted">Het archief is nog leeg. Hier komen routes die zijn vervangen door een alternatief of weggehaald, routes van verwijderde dagen, en routes van vóór splitsen of samenvoegen. Je kunt ze altijd terughalen.</p>
+    {% else %}
+    <div class="archive-filters" role="group" aria-label="Laat zien">
+      <button type="button" class="archive-filter" data-reason="" aria-pressed="true">Alle {{ lines | length }}</button>
+      {% for reason, label, count in filters %}
+      <button type="button" class="archive-filter" data-reason="{{ reason }}" aria-pressed="false">{{ label }} {{ count }}</button>
+      {% endfor %}
+    </div>
+    <ol class="archive-list">
+      {% for line in lines %}
+      {% set archived_url = plan_url ~ "/archive/" ~ line.row.id %}
+      <li class="archive-item" id="archived-{{ line.row.id }}" data-archived-id="{{ line.row.id }}" data-reason="{{ line.row.reason }}">
+        <p class="archive-title">
+          <button type="button" class="link archive-name" aria-expanded="false">{{ line.row.name }}</button>
+          <span class="archive-reason">{{ line.reason_label }}</span>
+        </p>
+        <p class="muted">{{ line.numbers }}</p>
+        <p class="muted">{{ line.archived_at }} · {{ line.row.archived_by }}{% if line.row.has_notes %} · met notities{% endif %}</p>
+        <div class="archive-actions">
+          {% if days %}
+          <form method="post" action="{{ archived_url }}/alternative" class="inline-form archive-restore">
+            {% include "_csrf.html" %}
+            <label>Terughalen als alternatief van
+              <select name="day_id">
+                {% for view in days %}
+                <option value="{{ view.day.id }}" {% if view.day.id == line.row.source_day_id %}selected{% endif %}>{{ view.number }}. {{ view.day.name }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <button type="submit" class="secondary">↶ Terughalen</button>
+          </form>
+          {% endif %}
+          <form method="post" action="{{ archived_url }}/day" class="inline-form">
+            {% include "_csrf.html" %}
+            <button type="submit" class="secondary" title="Achteraan de planning{% if line.row.has_notes %}, met de notities{% endif %}">＋ Nieuwe dag</button>
+          </form>
+          <a href="{{ archived_url }}/gpx" download>⬇ GPX</a>
+          {% if line.may_change %}
+          <details class="alternative-rename">
+            <summary aria-label="Naam van {{ line.row.name }} wijzigen">✏ Naam</summary>
+            <form method="post" action="{{ archived_url }}/name" class="inline-form">
+              {% include "_csrf.html" %}
+              <input name="name" maxlength="200" value="{{ line.row.name }}" aria-label="Naam van de route">
+              <button type="submit">Naam opslaan</button>
+            </form>
+          </details>
+          <form method="post" action="{{ archived_url }}/delete" class="inline-form archive-delete"
+                data-confirm="{{ line.row.name }} definitief verwijderen? Dit kan niet ongedaan worden." onsubmit="return confirm(this.dataset.confirm)">
+            {% include "_csrf.html" %}
+            <button type="submit" class="link danger-link">Definitief verwijderen</button>
+          </form>
+          {% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+    {% endif %}
+    <noscript><p>De kaart heeft JavaScript nodig.</p></noscript>
+  </aside>
+</div>
+{% endblock %}

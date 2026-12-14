@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from move.config import get_settings
 from move.db.models import Plan
+from move.db.queries.plan_archive import count_archived
 from move.db.queries.plan_days import DayRow, day_rows
 from move.db.queries.plan_waypoints import waypoint_rows
 from move.db.queries.plans import member_ids
@@ -114,6 +115,7 @@ def plan_context(session: Session, viewer: Viewer, plan: Plan) -> dict:
         "categories": category_choices(),
         "category_labels": CATEGORY_LABELS,
         "category_symbols": CATEGORY_SYMBOLS,
+        "archive_count": count_archived(session, plan.id),
     }
 
 
