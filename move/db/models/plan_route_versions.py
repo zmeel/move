@@ -6,6 +6,9 @@ it is done again or a new change replaces it. The surface goes along as JSON: a 
 [start_fraction, end_fraction, surface, osm_surface], or NULL when it is not known (it is
 looked up again once the route is saved). So do the legs (plan_legs.py): a list of
 [start_fraction, end_fraction, kind, profile], or NULL for one fixed leg.
+
+Versions with an `alternative_id` belong to that alternative of the day
+(plan_alternatives.py), the others to the day's own route.
 """
 
 from datetime import datetime
@@ -32,6 +35,9 @@ class PlanRouteVersion(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     day_id: Mapped[int] = mapped_column(ForeignKey("plan_days.id", ondelete="CASCADE"), index=True)
+    alternative_id: Mapped[int | None] = mapped_column(
+        ForeignKey("plan_day_alternatives.id", ondelete="CASCADE"), index=True
+    )
     kind: Mapped[str] = mapped_column(String(10))
     label: Mapped[str] = mapped_column(String(MAX_LABEL_LENGTH))
     route: Mapped[object] = mapped_column(Geometry("LINESTRINGZ", srid=4326, spatial_index=False))

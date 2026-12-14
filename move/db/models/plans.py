@@ -73,7 +73,9 @@ class PlanDay(SharedNotes, Base):
     are real elevations (False: the GPX had none, or the day predates migration 0010).
     `surface_status` says whether the surface of the route is known (plan_surfaces.py);
     `surface_attempts` counts failed look-ups since the last success. Earlier routes of the day
-    are kept as versions (plan_route_versions.py).
+    are kept as versions (plan_route_versions.py). Only `route_owner_id` (NULL: the admin from
+    .env) and the owner of the plan change the route; others make an alternative of it
+    (plan_alternatives.py).
     """
 
     __tablename__ = "plan_days"
@@ -94,6 +96,9 @@ class PlanDay(SharedNotes, Base):
     descent_m: Mapped[float | None]
     surface_status: Mapped[str] = mapped_column(String(10), server_default="pending")
     surface_attempts: Mapped[int] = mapped_column(server_default="0")
+    route_owner_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
