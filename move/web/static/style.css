@@ -2538,3 +2538,11 @@ path.plan-hit-line:focus {
     width: calc(100vw - 20px);
   }
 }
+
+/* The archive's way back: to the day it was opened from, and to the plan. */
+.archive-back {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0 0 0.25rem;
+}

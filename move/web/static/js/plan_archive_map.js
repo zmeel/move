@@ -16,11 +16,11 @@ function makeArchivePanes(map) {
   }
 }
 
-function archiveLine(route) {
+function archiveLine(route, lineOptions = {}) {
   // A dashed grey line on a white edge; the edge makes it readable over the map and other lines.
   const pane = { pane: ARCHIVE_PANE };
   const edge = L.polyline(route.coordinates, { ...ARCHIVE_EDGE_STYLE, ...pane, interactive: false });
-  const line = L.polyline(route.coordinates, { ...ARCHIVE_LINE_STYLE, ...pane });
+  const line = L.polyline(route.coordinates, { ...ARCHIVE_LINE_STYLE, ...pane, ...lineOptions });
   line.bindTooltip(textElement(`${route.name} · ${route.reason_label}`), { sticky: true });
   return { group: L.layerGroup([edge, line]), line };
 }

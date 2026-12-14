@@ -56,11 +56,12 @@ def reason_filters(lines: list[ArchiveLine]) -> list[tuple[str, str, int]]:
             for reason in ARCHIVE_REASONS if counts[reason]]  # fmt: skip
 
 
-def render_archive(on: PlanRequest) -> HTMLResponse:
-    """The archive page of the plan."""
+def render_archive(on: PlanRequest, from_day_id: int | None = None) -> HTMLResponse:
+    """The archive page of the plan; from_day_id: the day whose page linked here, to go back."""
     lines = [archive_line(on, row) for row in archive_rows(on.session, on.plan.id)]
+    days = day_views(day_rows(on.session, on.plan.id))
     context = {
-        "plan": on.plan, "lines": lines, "filters": reason_filters(lines),
-        "days": day_views(day_rows(on.session, on.plan.id)),
+        "plan": on.plan, "lines": lines, "filters": reason_filters(lines), "days": days,
+        "from_day": next((view for view in days if view.day.id == from_day_id), None),
     }  # fmt: skip
     return templates.TemplateResponse(on.request, "plan_archive.html", context)

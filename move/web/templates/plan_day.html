@@ -101,7 +101,7 @@
         <button type="submit" class="danger-outline">Verwijderen</button>
       </form>
       {% endif %}
-      <p class="muted">Uit {{ view.day.source_file }} · <a href="/plans/{{ plan.id }}/archive">🗄 Archief van de tocht</a></p>
+      <p class="muted">Uit {{ view.day.source_file }} · <a href="/plans/{{ plan.id }}/archive?day={{ view.day.id }}">🗄 Archief van de tocht</a></p>
     </section>
     <noscript><p>De kaart heeft JavaScript nodig.</p></noscript>
   </aside>

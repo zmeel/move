@@ -7,7 +7,7 @@ deleting for good are for whose route it was, or the plan's owner.
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from move.db.models import PlanArchivedRoute
@@ -30,6 +30,7 @@ form_router = APIRouter(
     prefix="/plans/{plan_id}/archive/{archived_id}",
     dependencies=[Depends(current_viewer), Depends(verify_csrf)],
 )
+FromDay = Annotated[int | None, Query(alias="day")]  # the day whose page linked here
 NOT_YOURS = "Alleen wie de route had, of de maker van de planning, mag dit."
 
 
@@ -60,9 +61,10 @@ def to_archive(plan_id: int) -> RedirectResponse:
 
 
 @router.get("", response_class=HTMLResponse)
-def archive_page(on: OnPlan) -> HTMLResponse:
-    """Every archived route of the plan on a map and in a list."""
-    return render_archive(on)
+def archive_page(on: OnPlan, day_id: FromDay = None) -> HTMLResponse:
+    """Every archived route of the plan on a map and in a list; from the page of a day (?day=),
+    with a way back to that day."""
+    return render_archive(on, day_id)
 
 
 @router.get("/{archived_id}/gpx")

@@ -186,3 +186,13 @@ def test_the_maps_show_the_day_route_and_the_other_alternatives(session: Session
     assert editor_map["day_route"][0] == [50.0, 4.0]  # the day's own route, not turned around
     own_map = shared.maker.get(f"/api{shared.url('/editor/map')}").json()
     assert own_map["day_route"] is None and len(own_map["alternatives"]) == 2
+
+
+def test_the_archive_leads_back_to_the_day_it_was_opened_from(session: Session) -> None:
+    shared = shared_day(session)
+    archive_url = f"/plans/{shared.plan_id}/archive"
+    assert f'href="{archive_url}?day={shared.day_id}"' in shared.friend.get(shared.url()).text
+    page = shared.friend.get(f"{archive_url}?day={shared.day_id}").text
+    assert f'<a href="{shared.url()}">← 1. Dag 1</a>' in page
+    assert "plan_street_view.js" in page
+    assert shared.url() not in shared.friend.get(archive_url).text

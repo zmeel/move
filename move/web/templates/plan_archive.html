@@ -4,6 +4,10 @@
   <link rel="stylesheet" href="{{ static_url('vendor/leaflet/leaflet.css') }}">
   <script src="{{ static_url('vendor/leaflet/leaflet.js') }}" defer></script>
   <script src="{{ static_url('js/common.js') }}" defer></script>
+  <script src="{{ static_url('js/plan_map.js') }}" defer></script>
+  <script src="{{ static_url('js/map_switch.js') }}" defer></script>
+  <script src="{{ static_url('js/plan_geometry.js') }}" defer></script>
+  <script src="{{ static_url('js/plan_street_view.js') }}" defer></script>
   <script src="{{ static_url('js/plan_archive_map.js') }}" defer></script>
   <script src="{{ static_url('js/plan_archive.js') }}" defer></script>
 {% endblock %}
@@ -13,12 +17,15 @@
 {% set plan_url = "/plans/%d" % plan.id %}
 <div class="map-layout plan-layout plan-detail plan-headed">
   <header class="plan-head">
-    <p><a href="{{ plan_url }}">← {{ plan.name }}</a></p>
+    <nav class="archive-back" aria-label="Terug">
+      {% if from_day %}<a href="{{ plan_url }}/days/{{ from_day.day.id }}">← {{ from_day.number }}. {{ from_day.day.name }}</a>{% endif %}
+      <a href="{{ plan_url }}">{% if from_day %}{{ plan.name }}{% else %}← {{ plan.name }}{% endif %}</a>
+    </nav>
     <h1>Archief</h1>
     <p class="plan-totals">{{ lines | length }} {{ 'route' if lines | length == 1 else 'routes' }} · vervangen en verwijderde routes van deze tocht</p>
   </header>
   <div class="plan-main">
-    <div id="archive-map" class="overview-map" data-map-url="/api{{ plan_url }}/archive/map"></div>
+    <div id="archive-map" class="overview-map" data-map-url="/api{{ plan_url }}/archive/map" data-plan-id="{{ plan.id }}"></div>
   </div>
   <aside class="map-sidebar archive-sidebar">
     {% for message in pop_flashes(request) %}

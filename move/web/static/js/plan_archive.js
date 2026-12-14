@@ -1,24 +1,44 @@
 // The archive page of a plan (plan_archive.html): the plan's days thin, every archived route
 // dashed grey. Choosing a route in the list or on the map shows it hollow and opens its actions;
-// the buttons above the list show only the routes archived for one reason.
-const ARCHIVE_DAY_STYLE = { weight: 3, opacity: 0.55, interactive: false };
+// the buttons above the list show only the routes archived for one reason. A tap on a day opens
+// its page. With Street View on (plan_street_view.js, which uses planView of plan_map.js and
+// mapSwitch of map_switch.js), a tap opens Google Maps there; on a route it snaps to the line.
+const ARCHIVE_DAY_STYLE = { weight: 3, opacity: 0.55, bubblingMouseEvents: false };
 const ARCHIVE_FIT_PADDING_PX = [30, 30];
 const ARCHIVE_DEFAULT_CENTER = [52.2, 5.3];
 const ARCHIVE_DEFAULT_ZOOM = 7;
 
 const archiveView = { map: null, routes: new Map(), selected: null, hollow: null };
 
+function onArchiveDayClick(day, event) {
+  if (streetView.on) {
+    openStreetView(day, event.latlng);
+  } else {
+    window.location.href = `/plans/${planView.planId}/days/${day.id}`;
+  }
+}
+
 function drawArchiveDays(days) {
   for (const day of days) {
-    L.polyline(day.coordinates, { ...ARCHIVE_DAY_STYLE, color: day.color }).addTo(archiveView.map);
+    const line = L.polyline(day.coordinates, { ...ARCHIVE_DAY_STYLE, color: day.color }).addTo(archiveView.map);
+    line.bindTooltip(textElement(`${day.number}. ${day.name}`), { sticky: true });
+    line.on("click", (event) => onArchiveDayClick(day, event));
+  }
+}
+
+function onArchivedClick(route, event) {
+  if (streetView.on) {
+    openStreetView(route, event.latlng);
+  } else {
+    selectFromMap(String(route.id));
   }
 }
 
 function drawArchivedRoutes(archived) {
   makeArchivePanes(archiveView.map);
   for (const route of archived) {
-    const drawn = archiveLine(route);
-    drawn.line.on("click", () => selectArchived(String(route.id), true));
+    const drawn = archiveLine(route, { bubblingMouseEvents: false });
+    drawn.line.on("click", (event) => onArchivedClick(route, event));
     drawn.group.addTo(archiveView.map);
     archiveView.routes.set(String(route.id), { route, ...drawn });
   }
@@ -36,20 +56,27 @@ function markSelected(id) {
   }
 }
 
-function selectArchived(id, fromMap) {
+function selectArchived(id) {
   const drawn = archiveView.routes.get(id);
   archiveView.hollow?.remove();
   archiveView.selected = id;
   markSelected(id);
-  if (!drawn) {
-    return;
+  if (drawn) {
+    archiveView.hollow = hollowLine(drawn.route.coordinates).addTo(archiveView.map);
   }
-  archiveView.hollow = hollowLine(drawn.route.coordinates).addTo(archiveView.map);
-  if (fromMap) {
-    archiveItem(id)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  } else {
+  return drawn;
+}
+
+function selectFromList(id) {
+  const drawn = selectArchived(id);
+  if (drawn) {
     archiveView.map.fitBounds(drawn.line.getBounds(), { padding: ARCHIVE_FIT_PADDING_PX });
   }
+}
+
+function selectFromMap(id) {
+  selectArchived(id);
+  archiveItem(id)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 
 function showReason(reason) {
@@ -75,7 +102,7 @@ function fitArchive() {
 
 function connectArchiveList() {
   for (const item of document.querySelectorAll(".archive-item")) {
-    item.querySelector(".archive-name").addEventListener("click", () => selectArchived(item.dataset.archivedId, false));
+    item.querySelector(".archive-name").addEventListener("click", () => selectFromList(item.dataset.archivedId));
   }
   for (const button of document.querySelectorAll(".archive-filter")) {
     button.addEventListener("click", () => showReason(button.dataset.reason));
@@ -95,9 +122,11 @@ async function initArchive() {
   drawArchiveDays(data.days);
   drawArchivedRoutes(data.archived);
   fitArchive();
+  Object.assign(planView, { map: archiveView.map, planId: element.dataset.planId, days: [...data.days, ...data.archived] });
+  initStreetView();
   const first = document.querySelector(".archive-item");
   if (first) {
-    selectArchived(first.dataset.archivedId, true);
+    selectArchived(first.dataset.archivedId);
   }
 }
 
