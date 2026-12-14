@@ -15,7 +15,7 @@ const PLAN_ROUTE_OPACITY = 0.85;
 // A white edge under every day: the line stands out against the tiles in any colour, and where
 // two days meet the edge shows where one ends.
 const PLAN_ROUTE_EDGE = {
-  color: "#ffffff", weight: PLAN_ROUTE_WEIGHT + 3, opacity: 0.9, interactive: false,
+  color: "#ffffff", weight: PLAN_ROUTE_WEIGHT + 3, opacity: 0.9, interactive: false, className: "plan-day-edge",
 };
 const PLAN_COORDINATE_DECIMALS = 6; // about 10 cm
 const WAYPOINT_ZOOM = 15;
@@ -32,7 +32,9 @@ const OTHER_DAY_HOVER = { color: "#5f6b7a", opacity: 1 };
 // a wide, soft band, solid because dashes and dots are the workouts that rode the plan. Where
 // it runs with the day it is a shadow around it; where it went elsewhere it stands apart from
 // the day's line in any colour, also from asphalt in the surface colours.
-const PREVIOUS_ROUTE_STYLE = { color: "#52606d", weight: 14, opacity: 0.25, lineCap: "butt" };
+const SAVED_ROUTE_PANE = "savedRoute"; // switched on and off apart (plan_route_layers.js)
+const SAVED_ROUTE_PANE_Z_INDEX = 360;
+const PREVIOUS_ROUTE_STYLE = { color: "#52606d", weight: 14, opacity: 0.25, lineCap: "butt", pane: SAVED_ROUTE_PANE };
 // Workouts added by hand: dotted instead of dashed, so they stand apart from those found.
 const ADDED_STYLE = { dashArray: "1 7", lineCap: "round" };
 // routeLayers and previousLine: what the route editor draws anew after a step (plan_editor_live.js).
@@ -124,6 +126,9 @@ function drawOtherDays(days) {
 
 function drawPreviousRoute(coordinates, dataset) {
   // Only the page of a day that was changed has one; a tap on it counts as a tap on the map.
+  if (!planView.map.getPane(SAVED_ROUTE_PANE)) {
+    planView.map.createPane(SAVED_ROUTE_PANE).style.zIndex = SAVED_ROUTE_PANE_Z_INDEX;
+  }
   if (coordinates) {
     planView.previousLine = L.polyline(coordinates, PREVIOUS_ROUTE_STYLE).addTo(planView.map);
     const name = dataset.editorUrl ? "Opgeslagen route" : "Vorige versie van de route";
@@ -190,6 +195,7 @@ function planMapUrl(planId, dataset) {
 
 async function loadPlan(planId, dataset) {
   const data = await fetchJson(planMapUrl(planId, dataset));
+  planView.data = data; // also for the switches of the routes (plan_route_layers.js)
   planView.days = data.days;
   planView.waypoints = data.waypoints;
   planView.legs = data.legs || []; // the route editor's legs and support points (plan_legs.js)

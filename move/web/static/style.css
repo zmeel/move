@@ -2484,3 +2484,57 @@ path.plan-hit-line:focus {
     min-height: 44px;
   }
 }
+
+/* "Routes op de kaart" (plan_route_layers.js): a switch per kind of route at the bottom left
+   of the map of a day and of the route editor; on a phone a button that opens it. */
+.route-layers summary {
+  min-height: 2rem;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.route-layers summary::-webkit-details-marker {
+  display: none;
+}
+
+.route-layers fieldset {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  border: none;
+}
+
+.route-layers label {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  min-height: 1.75rem;
+  cursor: pointer;
+}
+
+.routes-hide-own .plan-day-line,
+.routes-hide-own .plan-day-edge,
+.routes-hide-own .plan-concept-edge,
+.routes-hide-own .plan-concept-outline,
+.routes-hide-own .plan-hit-line,
+.routes-hide-own .leaflet-legs-pane,
+.routes-hide-own .leaflet-surfaces-pane {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .route-layers summary,
+  .route-layers label {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 640px) {
+  .route-layers[open] {
+    width: calc(100vw - 20px);
+  }
+}

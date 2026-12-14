@@ -173,3 +173,16 @@ def test_splitting_and_joining_archive_the_routes_and_alternatives(session: Sess
     post(shared.maker, shared.url("/join"), {})
     reasons = [reason for reason, _ in archived(session, shared.plan_id)]
     assert reasons == ["split", "split", "joined", "joined"]
+
+
+def test_the_maps_show_the_day_route_and_the_other_alternatives(session: Session) -> None:
+    shared = shared_day(session)
+    first, second = friends_copy(session, shared), friends_copy(session, shared)
+    day_map = shared.maker.get(f"/api/plans/{shared.plan_id}/map?day={shared.day_id}").json()
+    assert [line["id"] for line in day_map["alternatives"]] == [first, second]
+    assert day_map["alternatives"][0]["owner"] == "maatje"
+    editor_map = shared.friend.get(f"/api{shared.url(f'/alternatives/{first}/editor/map')}").json()
+    assert [line["id"] for line in editor_map["alternatives"]] == [second]
+    assert editor_map["day_route"][0] == [50.0, 4.0]  # the day's own route, not turned around
+    own_map = shared.maker.get(f"/api{shared.url('/editor/map')}").json()
+    assert own_map["day_route"] is None and len(own_map["alternatives"]) == 2

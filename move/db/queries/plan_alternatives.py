@@ -68,3 +68,19 @@ def copy_of_day(day: PlanDay, name: str, owner_id: int | None) -> PlanDayAlterna
         day_id=day.id, name=name, owner_user_id=owner_id, route=day.route,
         has_elevation=day.has_elevation, ascent_m=day.ascent_m, descent_m=day.descent_m,
     )  # fmt: skip
+
+
+def alternative_lines(
+    session: Session, day_id: int, tolerance_deg: float
+) -> list[tuple[int, str, str | None, str]]:
+    """(id, name, owner's username or None for the admin, GeoJSON of the simplified route) per
+    alternative of the day, oldest first."""
+    alternative = PlanDayAlternative
+    simplified = func.ST_SimplifyPreserveTopology(alternative.route, tolerance_deg)
+    query = (
+        select(alternative.id, alternative.name, User.username, func.ST_AsGeoJSON(simplified))
+        .outerjoin(User, User.id == alternative.owner_user_id)
+        .where(alternative.day_id == day_id)
+        .order_by(alternative.id)
+    )
+    return [tuple(row) for row in session.execute(query)]

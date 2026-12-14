@@ -26,6 +26,7 @@ from move.web.api.plans import (
     route_coordinates,
     waypoint_features,
 )
+from move.web.api.route_layers import alternative_features
 from move.web.dependencies import DatabaseSession
 from move.web.plan_access import VisiblePlan
 from move.web.plan_page import DayView, day_views, km_text
@@ -85,6 +86,7 @@ def editor_map(session: DatabaseSession, plan: VisiblePlan, subject: RouteOfDay)
         "other_days": other_day_features(session, plan.id, day.id),
         "previous_route": saved,
         "day_route": day_route_line(session, subject),
+        "alternatives": alternative_features(session, day.id, subject.alternative_id),
         "waypoints": waypoint_features(session, plan.id),
         "ridden": [],
         **leg_features(session, working),

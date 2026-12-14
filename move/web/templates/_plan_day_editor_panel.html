@@ -29,7 +29,7 @@
 {% elif concept.undone %}
 <p class="muted editor-state-text">Alle wijzigingen zijn ongedaan gemaakt; met ↷ doe je ze opnieuw.</p>
 {% else %}
-<p class="muted editor-state-text">Geen wijzigingen: dit is de opgeslagen route van dag {{ view.number }}.</p>
+<p class="muted editor-state-text">Geen wijzigingen: dit is de opgeslagen route {% if alternative %}van dit alternatief{% else %}van dag {{ view.number }}{% endif %}.</p>
 {% endif %}
 {% if surface is none %}
 <p class="muted">🛣 De ondergrond is niet bekend; na opslaan wordt hij opgehaald.</p>

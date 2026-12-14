@@ -1,6 +1,5 @@
 """JSON for one plan: the route of every day and the waypoints, and the elevation profile."""
 
-import json
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
@@ -13,6 +12,8 @@ from move.db.queries.route_geometry import route_geojson
 from move.planning.categories import CATEGORY_LABELS, CATEGORY_SYMBOLS
 from move.planning.profile import profile_days
 from move.planning.route_saving import previous_route
+from move.web.api.geojson_lines import lat_lon_pairs
+from move.web.api.route_layers import alternative_features
 from move.web.dependencies import DatabaseSession
 from move.web.plan_access import VisiblePlan
 from move.web.plan_page import DayView, day_views
@@ -30,11 +31,6 @@ RiddenIds = Annotated[str, Query(max_length=4000)]
 OneDay = Annotated[int | None, Query(alias="day")]  # only this day of the plan
 
 router = APIRouter(prefix="/api/plans", tags=["plans"], dependencies=[Depends(current_viewer)])
-
-
-def lat_lon_pairs(geojson: str) -> list[list[float]]:
-    """The coordinates of a GeoJSON line as [lat, lon] pairs (without elevation), for Leaflet."""
-    return [[lat, lon] for lon, lat, *_elevation in json.loads(geojson)["coordinates"]]
 
 
 def day_feature(view: DayView, line: str) -> dict:
@@ -130,6 +126,7 @@ def plan_map(
         "days": day_features(session, plan.id, day_id),
         "other_days": other_day_features(session, plan.id, day_id),
         "previous_route": previous_coordinates(session, plan.id, day_id),
+        "alternatives": [] if day_id is None else alternative_features(session, day_id),
         "waypoints": waypoint_features(session, plan.id),
         "ridden": ridden_features(session, ridden, viewer),
     }
