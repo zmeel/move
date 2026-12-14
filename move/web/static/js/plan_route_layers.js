@@ -3,9 +3,12 @@
 // being edited (or the day's own), the saved route or previous version, the route of the day
 // when you edit an alternative, the other alternatives, the other days, and the archive (off at
 // first, fetched when switched on). The browser remembers the choices; the route itself always
-// starts on. On a phone the panel is a button that opens it. Uses planView and SAVED_ROUTE_PANE
-// from plan_map.js, OTHER_DAYS_PANE too, the archive lines of plan_archive_map.js, and
-// textElement from common.js.
+// starts on. Each row has a sample of its line (plan_route_samples.js) and, for the alternatives
+// and the archive, how many there are. The panel starts closed on a phone and in the editor, where
+// the legend of the surface takes the corner too. Uses planView and SAVED_ROUTE_PANE from
+// plan_map.js, OTHER_DAYS_PANE too, the archive lines of plan_archive_map.js, and textElement
+// from common.js. The lines of the alternatives are kept by id for the list on the day page
+// (plan_alternative_links.js).
 "use strict";
 
 const ROUTE_LAYERS_KEY = "move.route-layers";
@@ -16,7 +19,7 @@ const ALTERNATIVES_PANE = "alternatives";
 const ALTERNATIVES_PANE_Z_INDEX = 350;
 const ALTERNATIVE_EDGE_STYLE = { color: "#ffffff", weight: 7, opacity: 0.8, interactive: false };
 const ALTERNATIVE_STYLE = { color: "#334e68", weight: 4, opacity: 0.95, dashArray: "1 8", lineCap: "round" };
-const routeLayers = { archive: null, boxes: new Map() };
+const routeLayers = { archive: null, boxes: new Map(), alternatives: new Map() };
 
 function ensurePane(name, zIndex) {
   if (!planView.map.getPane(name)) {
@@ -39,6 +42,7 @@ function drawAlternatives(alternatives) {
     L.polyline(alternative.coordinates, { ...ALTERNATIVE_EDGE_STYLE, pane }).addTo(planView.map);
     const line = L.polyline(alternative.coordinates, { ...ALTERNATIVE_STYLE, pane }).addTo(planView.map);
     line.bindTooltip(textElement(`${alternative.name} · van ${alternative.owner}`), { sticky: true });
+    routeLayers.alternatives.set(String(alternative.id), line);
   }
 }
 
@@ -46,7 +50,8 @@ async function drawArchive() {
   // Once, when the archive is switched on for the first time.
   const data = await fetchJson(`/api/plans/${planView.planId}/archive/map`);
   makeArchivePanes(planView.map);
-  routeLayers.archive = data.archived.map((route) => archiveLine(route).group.addTo(planView.map));
+  const band = { edgeOptions: ARCHIVE_BAND_EDGE_STYLE }; // sticks out below the day's own line
+  routeLayers.archive = data.archived.map((route) => archiveLine(route, band).group.addTo(planView.map));
 }
 
 function layerChoices() {
@@ -61,12 +66,13 @@ function layerChoices() {
     choices.push(["dayRoute", "Route van de dag", true]);
   }
   if (data.alternatives?.length) {
-    choices.push(["alternatives", editing ? "Andere alternatieven" : "Alternatieven", true]);
+    const name = editing ? "Andere alternatieven" : "Alternatieven";
+    choices.push(["alternatives", `${name} (${data.alternatives.length})`, true]);
   }
   if (data.other_days?.length) {
     choices.push(["otherDays", "Andere dagen", true]);
   }
-  return [...choices, ["archive", "Archief", false]];
+  return [...choices, ["archive", `Archief (${data.archive_count ?? 0})`, false]];
 }
 
 const LAYER_PANES = {
@@ -115,13 +121,14 @@ function layerRow([key, name, startsOn], remembered) {
     rememberLayers();
   });
   routeLayers.boxes.set(key, box);
-  label.append(box, textElement(name));
+  label.append(box, routeLayerSample(key), textElement(name));
   return label;
 }
 
 function routeLayersPanel() {
   const panel = L.DomUtil.create("details", "leaflet-bar map-panel route-layers");
-  panel.open = !window.matchMedia(ROUTE_LAYERS_PHONE).matches;
+  const editing = typeof editorView !== "undefined";
+  panel.open = !editing && !window.matchMedia(ROUTE_LAYERS_PHONE).matches;
   const summary = document.createElement("summary");
   summary.append(textElement("☰ Routes op de kaart"));
   const fields = document.createElement("fieldset");

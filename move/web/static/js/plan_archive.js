@@ -19,9 +19,11 @@ function onArchiveDayClick(day, event) {
 }
 
 function drawArchiveDays(days) {
+  archiveView.map.createPane(ARCHIVE_DAYS_PANE).style.zIndex = ARCHIVE_DAYS_PANE_Z_INDEX;
   for (const day of days) {
-    const line = L.polyline(day.coordinates, { ...ARCHIVE_DAY_STYLE, color: day.color }).addTo(archiveView.map);
-    line.bindTooltip(textElement(`${day.number}. ${day.name}`), { sticky: true });
+    const style = { ...ARCHIVE_DAY_STYLE, color: day.color, pane: ARCHIVE_DAYS_PANE };
+    const line = L.polyline(day.coordinates, style).addTo(archiveView.map);
+    line.bindTooltip(textElement(dayLabel(day)), { sticky: true });
     line.on("click", (event) => onArchiveDayClick(day, event));
   }
 }
@@ -37,7 +39,7 @@ function onArchivedClick(route, event) {
 function drawArchivedRoutes(archived) {
   makeArchivePanes(archiveView.map);
   for (const route of archived) {
-    const drawn = archiveLine(route, { bubblingMouseEvents: false });
+    const drawn = archiveLine(route, { lineOptions: { bubblingMouseEvents: false } });
     drawn.line.on("click", (event) => onArchivedClick(route, event));
     drawn.group.addTo(archiveView.map);
     archiveView.routes.set(String(route.id), { route, ...drawn });
@@ -124,6 +126,18 @@ async function initArchive() {
   fitArchive();
   Object.assign(planView, { map: archiveView.map, planId: element.dataset.planId, days: [...data.days, ...data.archived] });
   initStreetView();
+  selectFirst();
+}
+
+function selectFirst() {
+  // The route a link pointed at (#archived-12, after taking it away), shown on the map; else the
+  // first, without scrolling the way back out of sight.
+  const hash = window.location.hash;
+  const linked = hash.startsWith("#archived-") ? document.getElementById(hash.slice(1)) : null;
+  if (linked) {
+    selectFromList(linked.dataset.archivedId);
+    return;
+  }
   const first = document.querySelector(".archive-item");
   if (first) {
     selectArchived(first.dataset.archivedId);

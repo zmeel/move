@@ -10,6 +10,7 @@
   <script src="{{ static_url('js/plan_map.js') }}" defer></script>
   <script src="{{ static_url('js/plan_map_view.js') }}" defer></script>
   <script src="{{ static_url('js/plan_archive_map.js') }}" defer></script>
+  <script src="{{ static_url('js/plan_route_samples.js') }}" defer></script>
   <script src="{{ static_url('js/plan_route_layers.js') }}" defer></script>
   <script src="{{ static_url('js/map_switch.js') }}" defer></script>
   <script src="{{ static_url('js/plan_geometry.js') }}" defer></script>
@@ -80,6 +81,10 @@
     </div>
     {# Moved onto the map, into the bar with the hint of a mode (plan_editor.js). #}
     <p id="editor-hint" class="editor-hint"></p>
+    {% if alternative %}
+    {# Always on the map: you edit a copy, the day keeps its route (plan_editor.js moves it there). #}
+    <p id="editor-subject" class="editor-subject"><svg class="route-layer-sample" viewBox="0 0 28 10" aria-hidden="true"><line x1="2" y1="5" x2="26" y2="5" stroke="#334e68" stroke-width="3" stroke-dasharray="1 5" stroke-linecap="round"/></svg>{{ alternative_label }}<span class="editor-subject-more"> · de route van de dag blijft zoals hij is</span></p>
+    {% endif %}
     <p id="editor-announce" class="visually-hidden" role="status"></p>
     <div id="plan-map" class="overview-map" data-plan-id="{{ plan.id }}" data-day-id="{{ day.id }}"
          data-map-url="/api{{ editor_url }}/map" data-profile-url="/api{{ editor_url }}/profile"

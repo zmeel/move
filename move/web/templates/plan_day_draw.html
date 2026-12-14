@@ -19,7 +19,7 @@
   </div>
   <aside class="map-sidebar">
     {% for message in pop_flashes(request) %}
-    <p class="flash flash-{{ message.kind }}">{{ message.message }}</p>
+    {% include "_flash.html" %}
     {% endfor %}
     <p><a href="/plans/{{ plan.id }}">← {{ plan.name }}</a></p>
     <h1>Nieuwe dag tekenen</h1>
@@ -38,7 +38,7 @@
         <button type="button" class="secondary" id="draw-reset">Opnieuw</button>
       </div>
     </form>
-    <p class="muted">De dag komt achteraan in de planning en heet „Getekende dag”; de naam pas je aan op de pagina van de dag.</p>
+    <p class="muted">De dag komt achteraan in de tocht en heet „Getekende dag”; de naam pas je aan op de pagina van de dag.</p>
     <noscript><p>Tekenen heeft JavaScript nodig.</p></noscript>
   </aside>
 </div>

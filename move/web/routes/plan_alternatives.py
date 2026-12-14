@@ -30,6 +30,11 @@ router = APIRouter(prefix=DAY_PREFIX, dependencies=[Depends(current_viewer), Dep
 ALTERNATIVE = "/alternatives/{alternative_id}"
 
 
+def archive_link(on: OnPlan, day_id: int, archived_id: int, text: str) -> tuple[str, str]:
+    """A link (url, text) to a route in the archive, opened from the page of the day."""
+    return (f"/plans/{on.plan.id}/archive?day={day_id}#archived-{archived_id}", text)
+
+
 def to_alternatives(on: OnPlan, day_id: int) -> Response:
     """Back to the list of alternatives on the page of the day."""
     return to_day(on.plan.id, day_id, "#alternatives")
@@ -61,7 +66,7 @@ def rename_alternative(on: OnPlan, subject: EditableRoute, form: FormFields) -> 
     """Give your alternative another name."""
     result = parse_name(form, MAX_DAY_NAME_LENGTH)
     if result.errors:
-        flash(on.request, result.errors["name"], "error")
+        flash(on.request, result.errors["name"], "error", place="alternatives")
     else:
         subject.alternative.name = result.values["name"]
         on.session.commit()
@@ -76,20 +81,21 @@ def choose(on: OnPlan, subject: RouteOfDay) -> Response:
         flash(on.request, NOT_YOURS_DAY, "error")
         return to_alternatives(on, day.id)
     name = subject.alternative.name
-    choose_alternative(on.session, day, subject.alternative, on.viewer.username)
+    archived = choose_alternative(on.session, day, subject.alternative, on.viewer.username)
     on.session.commit()
-    flash(
-        on.request,
-        f"{name} is nu de route van de dag. De oude route staat in het archief.",
-        "success",
-    )
+    message = f"{name} is nu de route van de dag. De vorige route staat in het archief."
+    link = archive_link(on, day.id, archived.id, "Bekijken in het 🗄 Archief →")
+    flash(on.request, message, "success", link)
     return to_day(on.plan.id, day.id)
 
 
 @router.post(ALTERNATIVE + "/delete")
 def remove(on: OnPlan, subject: EditableRoute) -> Response:
     """Take your alternative away; it stays in the archive of the plan."""
-    remove_alternative(on.session, subject.day, subject.alternative, on.viewer.username)
+    day = subject.day
+    archived = remove_alternative(on.session, day, subject.alternative, on.viewer.username)
     on.session.commit()
-    flash(on.request, f"{subject.alternative.name} staat nu in het archief.", "success")
-    return to_alternatives(on, subject.day.id)
+    link = archive_link(on, day.id, archived.id, "Terughalen of bekijken in het 🗄 Archief →")
+    message = f"{archived.name} staat nu in het archief."
+    flash(on.request, message, "success", link, "alternatives")
+    return to_alternatives(on, day.id)

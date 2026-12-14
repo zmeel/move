@@ -28,14 +28,14 @@
 {% block content %}
 <div class="map-layout plan-layout plan-detail plan-headed">
   <header class="plan-head">
-    <p><a href="/plans">← Alle planningen</a></p>
+    <p><a href="/plans">← Alle tochten</a></p>
     <div class="title-row">
       <h1>{{ plan.name }}</h1>
       <details class="rename">
         <summary title="Naam wijzigen" aria-label="Naam wijzigen">✏</summary>
         <form method="post" action="/plans/{{ plan.id }}/name" class="inline-form">
           {% include "_csrf.html" %}
-          <input name="name" maxlength="100" value="{{ plan.name }}" aria-label="Naam van de planning">
+          <input name="name" maxlength="100" value="{{ plan.name }}" aria-label="Naam van de tocht">
           <button type="submit">Naam opslaan</button>
         </form>
       </details>
@@ -57,7 +57,7 @@
   </div>
   <aside class="map-sidebar">
     {% for message in pop_flashes(request) %}
-    <p class="flash flash-{{ message.kind }}">{{ message.message }}</p>
+    {% include "_flash.html" %}
     {% endfor %}
     {% if days %}
     <div class="plan-offline" data-plan-id="{{ plan.id }}" data-plan-name="{{ plan.name }}" hidden>

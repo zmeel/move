@@ -77,8 +77,12 @@ def save(on: OnPlan, subject: EditableRoute) -> Response:
         flash(on.request, "Er zijn geen wijzigingen om op te slaan.", "error")
         return to_editor(subject)
     on.session.commit()
-    flash(on.request, "De route is opgeslagen.", "success")
-    return to_day(on.plan.id, subject.day.id)
+    if subject.alternative is None:
+        flash(on.request, "De route is opgeslagen.", "success")
+        return to_day(on.plan.id, subject.day.id)
+    saved = "Het alternatief is opgeslagen; de route van de dag blijft zoals hij is."
+    flash(on.request, saved, "success", place="alternatives")
+    return to_day(on.plan.id, subject.day.id, "#alternatives")
 
 
 @router.post("/editor/discard")

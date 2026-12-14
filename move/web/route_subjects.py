@@ -27,9 +27,7 @@ DAY_PREFIX = "/plans/{plan_id}/days/{day_id}"
 ALTERNATIVE_PREFIX = DAY_PREFIX + "/alternatives/{alternative_id}"
 ROUTE_PREFIXES = (DAY_PREFIX, ALTERNATIVE_PREFIX)  # the editor is mounted under both
 NOT_YOURS = "Dit is niet jouw route. Maak een kopie om hem te bewerken."
-NOT_YOURS_DAY = (
-    "Alleen wie de route van deze dag heeft gemaakt, of de maker van de planning, mag dit."
-)
+NOT_YOURS_DAY = "Alleen wie de route van deze dag heeft gemaakt, of de maker van de tocht, mag dit."
 
 
 def route_subject(request: Request, session: DatabaseSession, day: DayOfPlan) -> RouteSubject:
@@ -44,6 +42,19 @@ def route_subject(request: Request, session: DatabaseSession, day: DayOfPlan) ->
 
 
 RouteOfDay = Annotated[RouteSubject, Depends(route_subject)]
+
+
+def maybe_route_subject(
+    request: Request, session: DatabaseSession, day: DayOfPlan
+) -> RouteSubject | None:
+    """Dependency: as route_subject, but None for an alternative that is gone (a page, not 404)."""
+    try:
+        return route_subject(request, session, day)
+    except HTTPException:
+        return None
+
+
+MaybeRouteOfDay = Annotated[RouteSubject | None, Depends(maybe_route_subject)]
 
 
 def may_change(plan: Plan, viewer: Viewer, owner_id: int | None) -> bool:

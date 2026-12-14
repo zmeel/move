@@ -92,9 +92,18 @@ def safe_next_path(next_path: str | None) -> str:
     return "/"
 
 
-def flash(request: Request, message: str, kind: str = "info") -> None:
-    """Remember a message for the next page (kind: info, success or error)."""
-    request.session.setdefault("flashes", []).append({"message": message, "kind": kind})
+def flash(
+    request: Request,
+    message: str,
+    kind: str = "info",
+    link: tuple[str, str] | None = None,
+    place: str = "",
+) -> None:
+    """Remember a message for the next page (kind: info, success or error); link: (url, text)
+    after the message; place: where on the page it belongs, when not at the top (_flash.html)."""
+    url, text = link or ("", "")
+    message_fields = {"message": message, "kind": kind, "link_url": url, "link_text": text}
+    request.session.setdefault("flashes", []).append({**message_fields, "place": place})
 
 
 def pop_flashes(request: Request) -> list[dict[str, str]]:

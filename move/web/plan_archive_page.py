@@ -12,7 +12,7 @@ from move.db.models.plan_archive import ARCHIVE_REASONS, DELETED, JOINED, REMOVE
 from move.db.queries.plan_archive import ArchiveRow, archive_rows
 from move.db.queries.plan_days import day_rows
 from move.web.plan_access import PlanRequest
-from move.web.plan_day_routes import route_numbers_text
+from move.web.plan_day_routes import changers_text, owner_name, route_numbers_text
 from move.web.plan_page import day_views
 from move.web.route_subjects import may_change
 from move.web.templating import local_time, templates
@@ -33,6 +33,7 @@ class ArchiveLine:
     numbers: str  # distance and climbing, and the day it came from
     archived_at: str
     may_change: bool  # rename and delete for good
+    changers: str  # who may: the owner of the route and the plan's maker
 
 
 def source_text(row: ArchiveRow) -> str:
@@ -40,12 +41,13 @@ def source_text(row: ArchiveRow) -> str:
     return f"van {row.source_day_name}" if row.source_day_name else "dag bestaat niet meer"
 
 
-def archive_line(on: PlanRequest, row: ArchiveRow) -> ArchiveLine:
-    """One archived route with what the viewer may do with it."""
+def archive_line(on: PlanRequest, row: ArchiveRow, plan_maker: str) -> ArchiveLine:
+    """One archived route with what the viewer may do with it, and who may if not."""
     numbers = f"{route_numbers_text(row.distance_m, row.ascent_m)} · {source_text(row)}"
+    owner = row.owner_name or get_settings().admin_username
     return ArchiveLine(
-        row, REASON_LABELS[row.reason], row.owner_name or get_settings().admin_username,
-        numbers, local_time(row.archived_at), may_change(on.plan, on.viewer, row.owner_user_id),
+        row, REASON_LABELS[row.reason], owner, numbers, local_time(row.archived_at),
+        may_change(on.plan, on.viewer, row.owner_user_id), changers_text(owner, plan_maker),
     )  # fmt: skip
 
 
@@ -58,7 +60,8 @@ def reason_filters(lines: list[ArchiveLine]) -> list[tuple[str, str, int]]:
 
 def render_archive(on: PlanRequest, from_day_id: int | None = None) -> HTMLResponse:
     """The archive page of the plan; from_day_id: the day whose page linked here, to go back."""
-    lines = [archive_line(on, row) for row in archive_rows(on.session, on.plan.id)]
+    plan_maker = owner_name(on.session, on.plan.owner_user_id)
+    lines = [archive_line(on, row, plan_maker) for row in archive_rows(on.session, on.plan.id)]
     days = day_views(day_rows(on.session, on.plan.id))
     context = {
         "plan": on.plan, "lines": lines, "filters": reason_filters(lines), "days": days,

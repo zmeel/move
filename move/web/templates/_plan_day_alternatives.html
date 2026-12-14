@@ -1,42 +1,54 @@
 {# The alternatives of the day's route: copies people made to try another way (plan_alternatives.py).
-   Whoever owns the day's route (or the plan) chooses one; the old route goes to the archive. #}
-{% if alternatives %}
+   Whoever owns the day's route (or the plan) chooses one; the old route goes to the archive.
+   A message about them (taken away, say) shows here, under the heading; pointing at one shows its
+   line on the map (plan_alternative_links.js). Then the way to the archive of the plan. #}
+{% set alternative_flashes = flashes | selectattr("place", "equalto", "alternatives") | list %}
+{% if alternatives or alternative_flashes %}
 <section id="alternatives" class="plan-section">
   <h2>Alternatieven</h2>
+  {% for message in alternative_flashes %}
+  {% include "_flash.html" %}
+  {% endfor %}
+  {% if alternatives | rejectattr("may_change") | list %}
+  <p class="muted">Kopiëren kan iedereen; bewerken en weghalen kan wie het alternatief maakte, of de maker van de tocht.</p>
+  {% endif %}
+  {% if alternatives and not may_change_day %}
+  <p class="muted">Als route van de dag kiezen kan alleen {{ route_changers }}.</p>
+  {% endif %}
   <ul class="alternative-list">
     {% for line in alternatives %}
     {% set alternative_url = day_url ~ "/alternatives/" ~ line.row.id %}
-    <li>
-      <p class="alternative-name"><strong>{{ line.row.name }}</strong> <span class="muted">van {{ line.owner_name }}</span></p>
-      <p class="muted">{{ line.numbers }} · {{ line.made_at }}</p>
+    <li data-alternative-id="{{ line.row.id }}">
+      <p class="alternative-name"><strong>{{ line.row.name }}</strong></p>
+      <p class="muted">{{ line.owner_name }} · {{ line.numbers }} · {{ line.made_at }}</p>
       <div class="alternative-actions">
         {% if line.may_change %}
         <a class="button secondary" href="{{ alternative_url }}/editor">✏ Bewerken</a>
         {% endif %}
-        {% if may_change_day %}
-        <form method="post" action="{{ alternative_url }}/choose" class="inline-form"
-              data-confirm="{{ line.row.name }} gebruiken als route van de dag? De huidige route gaat naar het archief van de tocht; daar kun je hem altijd terughalen." onsubmit="return confirm(this.dataset.confirm)">
-          {% include "_csrf.html" %}
-          <button type="submit" class="secondary">Gebruiken als route van de dag</button>
-        </form>
-        {% endif %}
         <form method="post" action="{{ alternative_url }}/copy" class="inline-form">
           {% include "_csrf.html" %}
-          <button type="submit" class="link" title="Een eigen kopie van dit alternatief">⧉ Kopiëren</button>
+          <button type="submit" class="secondary" title="Een eigen kopie van dit alternatief">⧉ Kopiëren</button>
         </form>
         {% if line.may_change %}
         <details class="alternative-rename">
-          <summary aria-label="Naam van {{ line.row.name }} wijzigen">✏ Naam</summary>
+          <summary class="button secondary" aria-label="Naam van {{ line.row.name }} wijzigen">✏ Naam</summary>
           <form method="post" action="{{ alternative_url }}/name" class="inline-form">
             {% include "_csrf.html" %}
             <input name="name" maxlength="200" value="{{ line.row.name }}" aria-label="Naam van het alternatief">
             <button type="submit">Naam opslaan</button>
           </form>
         </details>
-        <form method="post" action="{{ alternative_url }}/delete" class="inline-form"
+        <form method="post" action="{{ alternative_url }}/delete" class="inline-form alternative-remove"
               data-confirm="{{ line.row.name }} weghalen? Het alternatief gaat naar het archief van de tocht." onsubmit="return confirm(this.dataset.confirm)">
           {% include "_csrf.html" %}
           <button type="submit" class="link danger-link">Weghalen</button>
+        </form>
+        {% endif %}
+        {% if may_change_day %}
+        <form method="post" action="{{ alternative_url }}/choose" class="alternative-choose"
+              data-confirm="{{ line.row.name }} gebruiken als route van de dag? De huidige route gaat naar het archief van de tocht; daar kun je hem altijd terughalen." onsubmit="return confirm(this.dataset.confirm)">
+          {% include "_csrf.html" %}
+          <button type="submit" class="secondary">✓ Gebruiken als route van de dag</button>
         </form>
         {% endif %}
       </div>
@@ -44,4 +56,7 @@
     {% endfor %}
   </ul>
 </section>
+{% endif %}
+{% if archive_count %}
+<p class="muted day-archive-link">Vervangen en weggehaalde routes staan in het <a href="/plans/{{ plan.id }}/archive?day={{ view.day.id }}">🗄 Archief ({{ archive_count }})</a>.</p>
 {% endif %}

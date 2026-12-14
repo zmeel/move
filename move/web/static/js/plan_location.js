@@ -108,7 +108,7 @@ function onPosition(position) {
   const latlng = L.latLng(position.coords.latitude, position.coords.longitude);
   drawPosition(latlng, position.coords.accuracy);
   const found = planView.days.length > 0 ? nearestDay(latlng) : null;
-  showLines(found ? whereText(found, position.coords.accuracy) : ["📍 Deze planning heeft nog geen routes."]);
+  showLines(found ? whereText(found, position.coords.accuracy) : ["📍 Deze tocht heeft nog geen routes."]);
 }
 
 function onPositionError(error) {

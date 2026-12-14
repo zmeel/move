@@ -31,7 +31,7 @@ form_router = APIRouter(
     dependencies=[Depends(current_viewer), Depends(verify_csrf)],
 )
 FromDay = Annotated[int | None, Query(alias="day")]  # the day whose page linked here
-NOT_YOURS = "Alleen wie de route had, of de maker van de planning, mag dit."
+NOT_YOURS = "Alleen wie de route had, of de maker van de tocht, mag dit."
 
 
 def archived_of(session: DatabaseSession, plan: VisiblePlan, archived_id: int) -> PlanArchivedRoute:
@@ -55,9 +55,11 @@ def owned_archived(on: OnPlan, archived: Archived) -> PlanArchivedRoute:
 OwnedArchived = Annotated[PlanArchivedRoute, Depends(owned_archived)]
 
 
-def to_archive(plan_id: int) -> RedirectResponse:
-    """Back to the archive page."""
-    return RedirectResponse(f"/plans/{plan_id}/archive", status_code=HTTP_SEE_OTHER)
+def to_archive(plan_id: int, form: dict[str, str]) -> RedirectResponse:
+    """Back to the archive page, still with the way back to the day it was opened from."""
+    from_day = form.get("from_day", "")
+    query = f"?day={from_day}" if from_day.isdecimal() else ""
+    return RedirectResponse(f"/plans/{plan_id}/archive{query}", status_code=HTTP_SEE_OTHER)
 
 
 @router.get("", response_class=HTMLResponse)
@@ -81,7 +83,7 @@ def as_alternative(on: OnPlan, archived: Archived, form: FormFields) -> Response
     day = return_day(on, form)
     if day is None:
         flash(on.request, "Kies de dag waar de route een alternatief van wordt.", "error")
-        return to_archive(on.plan.id)
+        return to_archive(on.plan.id, form)
     alternative = restore_as_alternative(on.session, archived, day, on.viewer.user_id)
     on.session.commit()
     flash(on.request, f"{alternative.name} is nu een alternatief van {day.name}.", "success")
@@ -93,7 +95,7 @@ def as_day(on: OnPlan, archived: Archived) -> Response:
     """Bring the route back as a new last day of the plan, with its notes."""
     day = restore_as_day(on.session, archived, on.viewer.user_id)
     on.session.commit()
-    flash(on.request, f"{day.name} is weer een dag van de planning, achteraan.", "success")
+    flash(on.request, f"{day.name} is weer een dag van de tocht, achteraan.", "success")
     return to_day(on.plan.id, day.id)
 
 
@@ -106,14 +108,14 @@ def rename(on: OnPlan, archived: OwnedArchived, form: FormFields) -> Response:
     else:
         archived.name = result.values["name"]
         on.session.commit()
-    return to_archive(on.plan.id)
+    return to_archive(on.plan.id, form)
 
 
 @form_router.post("/delete")
-def delete_for_good(on: OnPlan, archived: OwnedArchived) -> Response:
+def delete_for_good(on: OnPlan, archived: OwnedArchived, form: FormFields) -> Response:
     """Delete an archived route for good."""
     name = archived.name
     on.session.delete(archived)
     on.session.commit()
     flash(on.request, f"{name} is definitief verwijderd.", "success")
-    return to_archive(on.plan.id)
+    return to_archive(on.plan.id, form)

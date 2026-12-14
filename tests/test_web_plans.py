@@ -31,7 +31,7 @@ def start_plan(client: TestClient, session: Session, name: str = "Ardennen") -> 
 
 def test_new_plan_reads_the_gpx_into_days_and_waypoints(session: Session) -> None:
     client = admin_client(session)
-    assert "Nieuwe planning" in client.get("/plans").text
+    assert "Nieuwe tocht" in client.get("/plans").text
     plan_id = start_plan(client, session)
     assert [day.name for day in day_rows(session, plan_id)] == ["Dag 1", "Dag 2"]
     assert [point.name for point in waypoint_rows(session, plan_id)] == ["Kampeerplek"]

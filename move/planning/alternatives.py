@@ -10,6 +10,7 @@ from move.db.models.plan_alternatives import MAX_ROUTE_NAME_LENGTH
 from move.db.models.plan_archive import REMOVED, REPLACED
 from move.db.models.plan_route_versions import DRAFT, UNDONE
 from move.db.queries import route_versions as versions
+from move.db.queries.plan_alternatives import alternative_names
 from move.db.queries.plan_day_edits import lock_day
 from move.planning.legs import legs_json
 from move.planning.route_archive import (
@@ -23,9 +24,16 @@ from move.planning.route_saving import apply_route
 from move.planning.route_subject import RouteSubject
 
 
-def copy_name(name: str, username: str) -> str:
-    """The name of a copy: whose it is, then the route it came from."""
-    return f"{username}: {name}"[:MAX_ROUTE_NAME_LENGTH]
+def copy_name(name: str, username: str, taken: set[str]) -> str:
+    """The name of a copy: whose it is, then the route it came from (once, for a copy of your
+    own copy); ' (2)', ' (3)' and so on when the day already has an alternative of that name."""
+    owner_prefix = f"{username}: "
+    base = name if name.startswith(owner_prefix) else owner_prefix + name
+    candidate, number = base[:MAX_ROUTE_NAME_LENGTH], 2
+    while candidate in taken:
+        suffix = f" ({number})"
+        candidate, number = base[: MAX_ROUTE_NAME_LENGTH - len(suffix)] + suffix, number + 1
+    return candidate
 
 
 def copy_route(
@@ -34,8 +42,9 @@ def copy_route(
     """A new alternative of the day: the route as saved (not a concept), owned by the copier."""
     source = subject.alternative or subject.day
     working = own_route(session, subject)
+    name = copy_name(source.name, username, alternative_names(session, subject.day.id))
     alternative = PlanDayAlternative(
-        day_id=subject.day.id, name=copy_name(source.name, username), owner_user_id=owner_id,
+        day_id=subject.day.id, name=name, owner_user_id=owner_id,
         surfaces=surfaces_json(working.surfaces), legs=legs_json(working.legs),
         **climbing_fields(source),
     )  # fmt: skip
@@ -46,17 +55,18 @@ def copy_route(
 
 def choose_alternative(
     session: Session, day: PlanDay, alternative: PlanDayAlternative, chosen_by: str
-) -> None:
+) -> PlanArchivedRoute:
     """The alternative becomes the route of the day (and its owner the route's owner); the
-    day's route goes to the archive and an open concept on it is thrown away."""
+    day's route goes to the archive (returned) and an open concept on it is thrown away."""
     lock_day(session, day)
-    archive_day_route(session, day, Archiving(REPLACED, chosen_by))
+    archived = archive_day_route(session, day, Archiving(REPLACED, chosen_by))
     versions.delete_kinds(session, day.id, (DRAFT, UNDONE))
     day.has_elevation = alternative.has_elevation
     apply_route(session, day, alternative_route(alternative))
     day.route_owner_id = alternative.owner_user_id
     session.delete(alternative)
     session.flush()
+    return archived
 
 
 def remove_alternative(

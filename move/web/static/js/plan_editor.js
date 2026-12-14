@@ -128,6 +128,15 @@ function onEditorKey(event) {
   }
 }
 
+function placeEditorHints() {
+  // Into the bar on the map (map_switch.js): whose alternative you edit, always; the tool's hint.
+  const subject = document.getElementById("editor-subject");
+  if (subject) {
+    modeHintBar().appendChild(subject);
+  }
+  modeHintBar().appendChild(document.getElementById("editor-hint"));
+}
+
 function initEditor() {
   const element = document.getElementById("plan-map");
   if (!element.dataset.editorUrl) {
@@ -138,7 +147,7 @@ function initEditor() {
     button.addEventListener("click", () => setTool(button.dataset.tool));
   }
   planView.map.on("click", (event) => onEditorTap(event.latlng));
-  modeHintBar().appendChild(document.getElementById("editor-hint")); // map_switch.js
+  placeEditorHints();
   document.addEventListener("keydown", onEditorKey);
   document.addEventListener("plan-map-mode", onMapMode);
   surfaceView.checkbox.checked = true; // the editor always shows the surface

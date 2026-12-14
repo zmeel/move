@@ -1,0 +1,2 @@
+{# One message from flash() (auth.py), with its link when it has one. #}
+<p class="flash flash-{{ message.kind }}">{{ message.message }}{% if message.link_url %} <a href="{{ message.link_url }}">{{ message.link_text }}</a>{% endif %}</p>

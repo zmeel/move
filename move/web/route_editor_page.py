@@ -22,6 +22,7 @@ from move.planning.surfaces import surface_shares
 from move.routing.profiles import profile_choices
 from move.web.formatting import dutch_decimal, whole_text
 from move.web.plan_access import PlanRequest
+from move.web.plan_day_routes import owner_name
 from move.web.plan_page import METRES_PER_KM, day_views, km_text
 from move.web.route_subjects import editor_url
 from move.web.templating import local_time, templates
@@ -160,9 +161,19 @@ def editor_context(session: Session, plan: Plan, subject: RouteSubject) -> dict:
     }  # fmt: skip
 
 
+def alternative_label(on: PlanRequest, subject: RouteSubject) -> str | None:
+    """Editing an alternative: 'Jouw alternatief' or whose it is; None for the day's route."""
+    if subject.alternative is None:
+        return None
+    if subject.owner_id == on.viewer.user_id:
+        return "Jouw alternatief"
+    return f"Alternatief van {owner_name(on.session, subject.owner_id)}"
+
+
 def render_editor(
     on: PlanRequest, subject: RouteSubject, template: str = "plan_day_editor.html"
 ) -> HTMLResponse:
     """The route editor of a day or an alternative, or (template) its sidebar alone."""
     context = editor_context(on.session, on.plan, subject)
+    context["alternative_label"] = alternative_label(on, subject)
     return templates.TemplateResponse(on.request, template, context)

@@ -51,8 +51,8 @@
   </header>
   <main class="content">
     {% block flashes %}
-    {% for item in pop_flashes(request) %}
-    <p class="flash flash-{{ item.kind }}">{{ item.message }}</p>
+    {% for message in pop_flashes(request) %}
+    {% include "_flash.html" %}
     {% endfor %}
     {% endblock %}
     {% block content %}{% endblock %}

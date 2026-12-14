@@ -5,15 +5,15 @@
 {# The numbers for the bar at the bottom of a phone, copied there after a step (plan_editor_live.js). #}
 <template id="editor-summary-next">{% include "_plan_day_editor_summary.html" %}</template>
 {% for message in pop_flashes(request) %}
-<p class="flash flash-{{ message.kind }}">{{ message.message }}</p>
+{% include "_flash.html" %}
 {% endfor %}
 {# The head of the day page: what you do small above the day, and its numbers in one row. #}
 {% set STAT_ARROWS = {"Klimmen": "↑", "Dalen": "↓"} %}
 <header class="editor-head">
   <p><a href="{{ day_url }}">← Terug naar de dag</a></p>
   {% if alternative %}
-  <p class="editor-eyebrow">Alternatief van {{ day.name }}</p>
-  <h1><span class="day-swatch" style="background: {{ view.color }}"></span>{{ alternative.name }}</h1>
+  <p class="editor-eyebrow editor-eyebrow-alternative">{{ alternative_label }} · bij {{ day.name }}</p>
+  <h1><span class="day-swatch day-swatch-hollow" style="border-color: {{ view.color }}"></span>{{ alternative.name }}</h1>
   {% else %}
   <p class="editor-eyebrow">Route bewerken</p>
   <h1><span class="day-swatch" style="background: {{ view.color }}"></span>{{ day.name }}</h1>
@@ -29,7 +29,7 @@
 {% elif concept.undone %}
 <p class="muted editor-state-text">Alle wijzigingen zijn ongedaan gemaakt; met ↷ doe je ze opnieuw.</p>
 {% else %}
-<p class="muted editor-state-text">Geen wijzigingen: dit is de opgeslagen route {% if alternative %}van dit alternatief{% else %}van dag {{ view.number }}{% endif %}.</p>
+<p class="muted editor-state-text">Geen wijzigingen: dit is de opgeslagen route {% if alternative %}van dit alternatief. De route van de dag blijft zoals hij is{% else %}van dag {{ view.number }}{% endif %}.</p>
 {% endif %}
 {% if surface is none %}
 <p class="muted">🛣 De ondergrond is niet bekend; na opslaan wordt hij opgehaald.</p>

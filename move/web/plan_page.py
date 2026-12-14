@@ -1,5 +1,6 @@
 """What the page of one plan shows: days, waypoints, notes and sharing."""
 
+import re
 from dataclasses import dataclass
 
 from fastapi import Request
@@ -40,6 +41,15 @@ class DayView:
     color: str
     distance_text: str
     ascent_text: str
+
+    @property
+    def label(self) -> str:
+        """'Dag 2: door het bos' says which day it is; another name gets its number: '2. Bos'.
+        As dayLabel in plan_map.js."""
+        own_number = re.compile(rf"dag\s*{self.number}\b", re.IGNORECASE)
+        return (
+            self.day.name if own_number.match(self.day.name) else f"{self.number}. {self.day.name}"
+        )
 
 
 @dataclass(frozen=True)

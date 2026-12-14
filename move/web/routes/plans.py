@@ -91,7 +91,7 @@ def share_plan(
     members, with_admin = parse_sharing(form, user_ids)
     set_sharing(session, plan, members, with_admin)
     session.commit()
-    flash(request, "Opgeslagen wie deze planning ziet.", "success")
+    flash(request, "Opgeslagen wie deze tocht ziet.", "success")
     return to_plan(plan.id, "#sharing")
 
 
@@ -101,5 +101,5 @@ def delete_plan(request: Request, session: DatabaseSession, plan: OwnedPlan) -> 
     name = plan.name
     session.delete(plan)
     session.commit()
-    flash(request, f"Planning {name} verwijderd.", "success")
+    flash(request, f"Tocht {name} verwijderd.", "success")
     return RedirectResponse("/plans", status_code=HTTP_SEE_OTHER)

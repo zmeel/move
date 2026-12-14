@@ -1896,18 +1896,52 @@ button.editor-tool[aria-pressed="true"] {
   margin: 0;
 }
 
+/* One order for everyone: edit, copy, name, then take away on the right; choosing it as the
+   route of the day on a row of its own. */
 .alternative-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem 0.75rem;
+  gap: 0.4rem 0.5rem;
   align-items: center;
   margin-top: 0.4rem;
 }
 
+.alternative-actions a.button,
+.alternative-actions button.secondary,
 .alternative-rename summary {
+  padding: 0.3rem 0.75rem;
+}
+
+.alternative-rename summary {
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: white;
   color: var(--accent);
   list-style: none;
   cursor: pointer;
+}
+
+.alternative-remove {
+  margin-left: auto;
+}
+
+.alternative-choose {
+  flex-basis: 100%;
+}
+
+.alternative-choose button {
+  width: 100%;
+}
+
+/* The alternative whose line was tapped on the map (plan_alternative_links.js). */
+.alternative-list li.selected {
+  margin-left: -0.5rem;
+  padding-left: 0.25rem;
+  border-left: 4px solid #334e68;
+}
+
+.day-archive-link {
+  margin-top: 0.75rem;
 }
 
 .alternative-rename summary::-webkit-details-marker {
@@ -2467,13 +2501,6 @@ path.plan-hit-line:focus {
   display: none;
 }
 
-.archive-restore label {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  font-size: 0.9rem;
-}
-
 .archive-delete {
   margin-left: auto;
 }
@@ -2533,16 +2560,136 @@ path.plan-hit-line:focus {
   }
 }
 
+/* Whether the panel is open: an arrow after its name. */
+.route-layers summary::after {
+  content: "▸";
+  margin-left: 0.4rem;
+  color: var(--muted);
+}
+
+.route-layers[open] summary::after {
+  content: "▾";
+}
+
+/* A sample of each line before its name, as the map draws it. */
+.route-layer-sample {
+  flex: none;
+  width: 28px;
+  height: 10px;
+}
+
+/* On a phone the open panel stays at the bottom of the map with its button below the boxes, so
+   the button is never pushed under the bar above the map; the boxes in two columns, so you see
+   the lines change above it. */
 @media (max-width: 640px) {
   .route-layers[open] {
+    display: flex;
+    flex-direction: column-reverse;
+    box-sizing: border-box;
     width: calc(100vw - 20px);
+    max-height: 60vh;
+    overflow: auto;
+  }
+
+  .route-layers fieldset {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 0.5rem;
+    margin: 0 0 0.25rem;
   }
 }
 
-/* The archive's way back: to the day it was opened from, and to the plan. */
-.archive-back {
+/* The archive's way back: to the day it was opened from (or the plan), and below it small where
+   you are. */
+.archive-back,
+.archive-context {
+  margin: 0;
+}
+
+.archive-context {
+  font-size: 0.85rem;
+}
+
+/* Bringing a route back: the day above, the list and the button on one row, what it does below. */
+.archive-restore {
+  display: grid;
+  gap: 0.2rem;
+  flex-basis: 100%;
+  font-size: 0.9rem;
+}
+
+.archive-restore-row,
+.archive-new-day {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  margin: 0 0 0.25rem;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.archive-restore p,
+.archive-whose {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.archive-whose {
+  flex-basis: 100%;
+}
+
+/* Every action of the alternatives and the archive, and the way back, at least 44 px high for a
+   thumb. */
+@media (pointer: coarse) {
+  .alternative-actions a.button,
+  .alternative-actions button,
+  .alternative-rename summary,
+  .archive-actions a,
+  .archive-actions button,
+  .archive-actions select,
+  .archive-back a,
+  .day-archive-link a,
+  .day-route-edit a,
+  .day-route-edit button {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+/* Editing an alternative: whose it is, always at the top of the map above the tool's hint, and
+   a hollow swatch in the sidebar, so it never looks like the day itself. */
+.map-mode-hints {
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.map-mode-hints .editor-subject {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  margin: 0;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid #334e68;
+  border-radius: 4px;
+  background: white;
+  color: var(--text);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+/* On a phone only whose it is: the map is small there; the sidebar says the rest. */
+@media (max-width: 640px) {
+  .editor-subject-more {
+    display: none;
+  }
+}
+
+.editor-eyebrow.editor-eyebrow-alternative {
+  color: var(--text);
+  font-weight: 400;
+}
+
+.day-swatch.day-swatch-hollow {
+  box-sizing: border-box;
+  border: 3px solid;
+  background: white;
 }

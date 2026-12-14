@@ -62,6 +62,12 @@ def day_alternatives(session: Session, day_id: int) -> list[PlanDayAlternative]:
     return list(session.scalars(query.order_by(PlanDayAlternative.id)))
 
 
+def alternative_names(session: Session, day_id: int) -> set[str]:
+    """The names of the day's alternatives, to give a copy a name of its own."""
+    query = select(PlanDayAlternative.name).where(PlanDayAlternative.day_id == day_id)
+    return set(session.scalars(query))
+
+
 def copy_of_day(day: PlanDay, name: str, owner_id: int | None) -> PlanDayAlternative:
     """A new alternative with the day's route and climbing (surface and legs: see the caller)."""
     return PlanDayAlternative(

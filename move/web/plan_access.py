@@ -25,7 +25,7 @@ def plan_for_viewer(plan_id: int, session: DatabaseSession, viewer: CurrentViewe
     """The plan from the URL if the viewer may see it; otherwise 404 (as if not there)."""
     plan = visible_plan(session, plan_id, viewer.user_id)
     if plan is None:
-        raise HTTPException(HTTP_NOT_FOUND, "Deze planning bestaat niet.")
+        raise HTTPException(HTTP_NOT_FOUND, "Deze tocht bestaat niet.")
     return plan
 
 
@@ -35,7 +35,7 @@ VisiblePlan = Annotated[Plan, Depends(plan_for_viewer)]
 def plan_for_owner(plan: VisiblePlan, viewer: CurrentViewer) -> Plan:
     """The plan, if the viewer made it: only the owner shares or deletes a plan."""
     if not is_owner(plan, viewer):
-        raise HTTPException(HTTP_FORBIDDEN, "Alleen de maker van de planning mag dit.")
+        raise HTTPException(HTTP_FORBIDDEN, "Alleen de maker van de tocht mag dit.")
     return plan
 
 

@@ -11,7 +11,9 @@
   <script src="{{ static_url('js/plan_map.js') }}" defer></script>
   <script src="{{ static_url('js/plan_map_view.js') }}" defer></script>
   <script src="{{ static_url('js/plan_archive_map.js') }}" defer></script>
+  <script src="{{ static_url('js/plan_route_samples.js') }}" defer></script>
   <script src="{{ static_url('js/plan_route_layers.js') }}" defer></script>
+  <script src="{{ static_url('js/plan_alternative_links.js') }}" defer></script>
   <script src="{{ static_url('js/map_switch.js') }}" defer></script>
   <script src="{{ static_url('js/plan_geometry.js') }}" defer></script>
   <script src="{{ static_url('js/plan_location.js') }}" defer></script>
@@ -31,8 +33,8 @@
   <header class="plan-head">
     <p><a href="/plans/{{ plan.id }}#days">← {{ plan.name }}</a></p>
     <nav class="day-nav" aria-label="Andere dagen">
-      {% if previous %}<a href="/plans/{{ plan.id }}/days/{{ previous.day.id }}" rel="prev">‹ {{ previous.number }}. {{ previous.day.name }}</a>{% else %}<span></span>{% endif %}
-      {% if next %}<a href="/plans/{{ plan.id }}/days/{{ next.day.id }}" rel="next">{{ next.number }}. {{ next.day.name }} ›</a>{% endif %}
+      {% if previous %}<a href="/plans/{{ plan.id }}/days/{{ previous.day.id }}" rel="prev">‹ {{ previous.label }}</a>{% else %}<span></span>{% endif %}
+      {% if next %}<a href="/plans/{{ plan.id }}/days/{{ next.day.id }}" rel="next">{{ next.label }} ›</a>{% endif %}
     </nav>
     <div class="title-row">
       <h1><span class="day-swatch" style="background: {{ view.color }}"></span>{{ view.day.name }}</h1>
@@ -57,13 +59,15 @@
     </section>
   </div>
   <aside class="map-sidebar">
-    {% for message in pop_flashes(request) %}
-    <p class="flash flash-{{ message.kind }}">{{ message.message }}</p>
+    {# A message about the alternatives shows in their section (_plan_day_alternatives.html). #}
+    {% set flashes = pop_flashes(request) %}
+    {% for message in flashes if message.place != "alternatives" %}
+    {% include "_flash.html" %}
     {% endfor %}
     {% include "_plan_day_surface.html" %}
     {% include "_plan_day_reroute.html" %}
     {% include "_plan_day_alternatives.html" %}
-    <p class="muted">Tik op een lichtgrijze dag om die te openen. Splitsen doe je op de planning.</p>
+    <p class="muted">Tik op een lichtgrijze dag om die te openen. Splitsen doe je op de pagina van de tocht.</p>
     {% with notes_record = day, notes_url = "/plans/%d/days/%d/notes" % (plan.id, day.id),
             notes_title = "Notities bij deze dag",
             notes_placeholder = "Camping, reservering, aankomsttijd…" %}{% include "_notes.html" %}{% endwith %}
@@ -75,7 +79,7 @@
       <h2>Waypoints</h2>
       {% set return_day = view.day.id %}
       {% include "_plan_waypoint_new.html" %}
-      <p class="muted">Wijzigen en verwijderen doe je bij de <a href="/plans/{{ plan.id }}#waypoints">waypoints van de planning</a>.</p>
+      <p class="muted">Wijzigen en verwijderen doe je bij de <a href="/plans/{{ plan.id }}#waypoints">waypoints van de tocht</a>.</p>
     </section>
     <section id="edit" class="plan-section">
       <h2>Dag wijzigen</h2>
@@ -85,7 +89,7 @@
         <button type="submit" class="secondary" name="direction" value="down" {% if not next %}disabled{% endif %}>↓ Dag naar achteren</button>
       </form>
       {% if not may_change_day %}
-      <p class="muted">Samenvoegen en verwijderen kan alleen {{ route_owner }}, de eigenaar van de route, of de maker van de planning.</p>
+      <p class="muted">Samenvoegen en verwijderen kan alleen {{ route_changers }}.</p>
       {% endif %}
       {% if next and may_change_day %}
       <form method="post" action="{{ day_url }}/join" class="inline-form"
@@ -101,7 +105,7 @@
         <button type="submit" class="danger-outline">Verwijderen</button>
       </form>
       {% endif %}
-      <p class="muted">Uit {{ view.day.source_file }} · <a href="/plans/{{ plan.id }}/archive?day={{ view.day.id }}">🗄 Archief van de tocht</a></p>
+      <p class="muted">Uit {{ view.day.source_file }}</p>
     </section>
     <noscript><p>De kaart heeft JavaScript nodig.</p></noscript>
   </aside>

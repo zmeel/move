@@ -71,7 +71,9 @@ def archived(session: Session, plan_id: int) -> list[tuple[str, str]]:
 
 def test_only_the_owner_changes_the_route_of_the_day(session: Session) -> None:
     shared = shared_day(session)
-    assert shared.friend.get(shared.url("/editor")).status_code == 403
+    refused = shared.friend.get(shared.url("/editor"), follow_redirects=False)
+    assert refused.status_code == 303 and refused.headers["location"] == shared.url()
+    assert "Deze route is van maker. Maak een kopie" in shared.friend.get(shared.url()).text
     assert post(shared.friend, shared.url("/editor/reverse"), {}).status_code == 403
     assert post(shared.friend, shared.url("/delete"), {}).status_code == 403
     page = shared.friend.get(shared.url()).text
@@ -186,13 +188,3 @@ def test_the_maps_show_the_day_route_and_the_other_alternatives(session: Session
     assert editor_map["day_route"][0] == [50.0, 4.0]  # the day's own route, not turned around
     own_map = shared.maker.get(f"/api{shared.url('/editor/map')}").json()
     assert own_map["day_route"] is None and len(own_map["alternatives"]) == 2
-
-
-def test_the_archive_leads_back_to_the_day_it_was_opened_from(session: Session) -> None:
-    shared = shared_day(session)
-    archive_url = f"/plans/{shared.plan_id}/archive"
-    assert f'href="{archive_url}?day={shared.day_id}"' in shared.friend.get(shared.url()).text
-    page = shared.friend.get(f"{archive_url}?day={shared.day_id}").text
-    assert f'<a href="{shared.url()}">← 1. Dag 1</a>' in page
-    assert "plan_street_view.js" in page
-    assert shared.url() not in shared.friend.get(archive_url).text
