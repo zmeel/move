@@ -1,0 +1,47 @@
+{# The alternatives of the day's route: copies people made to try another way (plan_alternatives.py).
+   Whoever owns the day's route (or the plan) chooses one; the old route goes to the archive. #}
+{% if alternatives %}
+<section id="alternatives" class="plan-section">
+  <h2>Alternatieven</h2>
+  <ul class="alternative-list">
+    {% for line in alternatives %}
+    {% set alternative_url = day_url ~ "/alternatives/" ~ line.row.id %}
+    <li>
+      <p class="alternative-name"><strong>{{ line.row.name }}</strong> <span class="muted">van {{ line.owner_name }}</span></p>
+      <p class="muted">{{ line.numbers }} · {{ line.made_at }}</p>
+      <div class="alternative-actions">
+        {% if line.may_change %}
+        <a class="button secondary" href="{{ alternative_url }}/editor">✏ Bewerken</a>
+        {% endif %}
+        {% if may_change_day %}
+        <form method="post" action="{{ alternative_url }}/choose" class="inline-form"
+              data-confirm="{{ line.row.name }} gebruiken als route van de dag? De huidige route gaat naar het archief van de tocht; daar kun je hem altijd terughalen." onsubmit="return confirm(this.dataset.confirm)">
+          {% include "_csrf.html" %}
+          <button type="submit" class="secondary">Gebruiken als route van de dag</button>
+        </form>
+        {% endif %}
+        <form method="post" action="{{ alternative_url }}/copy" class="inline-form">
+          {% include "_csrf.html" %}
+          <button type="submit" class="link" title="Een eigen kopie van dit alternatief">⧉ Kopiëren</button>
+        </form>
+        {% if line.may_change %}
+        <details class="alternative-rename">
+          <summary aria-label="Naam van {{ line.row.name }} wijzigen">✏ Naam</summary>
+          <form method="post" action="{{ alternative_url }}/name" class="inline-form">
+            {% include "_csrf.html" %}
+            <input name="name" maxlength="200" value="{{ line.row.name }}" aria-label="Naam van het alternatief">
+            <button type="submit">Naam opslaan</button>
+          </form>
+        </details>
+        <form method="post" action="{{ alternative_url }}/delete" class="inline-form"
+              data-confirm="{{ line.row.name }} weghalen? Het alternatief gaat naar het archief van de tocht." onsubmit="return confirm(this.dataset.confirm)">
+          {% include "_csrf.html" %}
+          <button type="submit" class="link danger-link">Weghalen</button>
+        </form>
+        {% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}

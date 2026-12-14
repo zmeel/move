@@ -1,11 +1,19 @@
-{# The route of the day is changed in the route editor (plan_day_editor.html). Here: a link to
-   it, whether it has a concept open, and undoing the last save (it keeps the map's view). #}
+{# The route of the day: changed in the route editor (plan_day_editor.html) by its owner or the
+   plan's owner; everyone else makes a copy of their own (an alternative). Also the GPX, whether a
+   concept is open, and undoing the last save (it keeps the map's view). #}
 <div class="day-route-edit">
+  {% if may_change_day %}
   <a class="button" href="{{ day_url }}/editor">✏ Route bewerken</a>
+  {% endif %}
+  <form method="post" action="{{ day_url }}/alternatives" class="inline-form">
+    {% include "_csrf.html" %}
+    <button type="submit" class="secondary" title="Een eigen kopie van deze route, naast de route van de dag">⧉ Kopiëren en bewerken</button>
+  </form>
   <a href="{{ day_url }}/gpx" download title="De opgeslagen route met de waypoints tot 1 km ervan, voor je horloge of fietscomputer">⬇ GPX van deze dag</a>
-  {% if concept_open %}<span class="muted">Er staat een concept met wijzigingen open; de GPX heeft de opgeslagen route.</span>{% endif %}
 </div>
-{% if can_undo_save %}
+<p class="muted day-route-owner">Route van {{ route_owner }}.{% if not may_change_day %} Wil je iets veranderen? Maak een kopie: die is van jou en de route van de dag blijft zoals hij is.{% endif %}
+  {%- if concept_open %} Er staat een concept met wijzigingen open; de GPX heeft de opgeslagen route.{% endif %}</p>
+{% if can_undo_save and may_change_day %}
 <form method="post" action="{{ day_url }}/route/undo" class="inline-form day-reroute-undo keeps-map-view"
       data-confirm="De route van vóór de laatste keer opslaan terugzetten?" onsubmit="return confirm(this.dataset.confirm)">
   {% include "_csrf.html" %}

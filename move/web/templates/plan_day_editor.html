@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_editor_icons.html" import editor_icon %}
-{% block title %}Route bewerken · {{ day.name }} · {{ plan.name }} · Move{% endblock %}
+{% block title %}Route bewerken · {{ alternative.name if alternative else day.name }} · {{ plan.name }} · Move{% endblock %}
 {% block head %}
   <link rel="stylesheet" href="{{ static_url('vendor/leaflet/leaflet.css') }}">
   <script src="{{ static_url('vendor/leaflet/leaflet.js') }}" defer></script>
@@ -27,7 +27,6 @@
 {% block flashes %}{% endblock %}{# shown in the sidebar #}
 {% block content %}
 {% set day_url = "/plans/%d/days/%d" % (plan.id, day.id) %}
-{% set editor_url = day_url ~ "/editor" %}
 <div class="map-layout plan-layout plan-detail route-editor">
   <div class="plan-main">
     <div class="editor-bar">

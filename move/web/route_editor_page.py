@@ -1,6 +1,7 @@
-"""What the route editor of a plan day shows besides the map: the numbers of the route being
-edited and how the concept changes them, its surface, the steps of the concept and the saved
-versions to go back to. Also the labels of the steps, as the list shows them.
+"""What the route editor of a plan day (or of an alternative) shows besides the map: the
+numbers of the route being edited and how the concept changes them, its surface, the steps of
+the concept and the saved versions to go back to. Also the labels of the steps, as the list
+shows them.
 """
 
 from dataclasses import dataclass
@@ -16,11 +17,13 @@ from move.db.queries.plan_days import day_rows
 from move.db.queries.route_geometry import Route, elevations, length_m, same_route
 from move.db.queries.route_views import route_stretch_rows
 from move.planning.route_draft import Concept, WorkingRoute, concept_of, working_route
+from move.planning.route_subject import RouteSubject
 from move.planning.surfaces import surface_shares
 from move.routing.profiles import profile_choices
 from move.web.formatting import dutch_decimal, whole_text
 from move.web.plan_access import PlanRequest
 from move.web.plan_page import METRES_PER_KM, day_views, km_text
+from move.web.route_subjects import editor_url
 from move.web.templating import local_time, templates
 
 KM_DECIMALS = 1
@@ -111,9 +114,9 @@ def surface_lines(session: Session, day: PlanDay, working: WorkingRoute) -> list
     return surface_shares(totals)
 
 
-def version_lines(session: Session, day: PlanDay, saved: list[PlanRouteVersion]) -> list:
-    """The saved versions, newest first; the newest is current if it is the day's route."""
-    current_id = saved[-1].id if saved and same_route(session, saved[-1].route, day.route) else None
+def version_lines(session: Session, route: Route, saved: list[PlanRouteVersion]) -> list:
+    """The saved versions, newest first; the newest is current if it is the route as saved."""
+    current_id = saved[-1].id if saved and same_route(session, saved[-1].route, route) else None
     return [VersionLine(row.id, row.label, local_time(row.created_at), row.id == current_id)
             for row in reversed(saved)]  # fmt: skip
 
@@ -130,26 +133,36 @@ def last_profile(working: WorkingRoute) -> str:
     return routed[-1] if routed else get_settings().brouter_profile
 
 
-def editor_context(session: Session, plan: Plan, day: PlanDay) -> dict:
+def subject_numbers(
+    session: Session, subject: RouteSubject, working: WorkingRoute, concept: Concept
+) -> tuple[RouteNumbers, RouteNumbers]:
+    """The numbers of the route being edited and of the route as saved."""
+    now = route_numbers(session, working.route, subject.has_elevation)
+    if not concept.drafts:
+        return now, now
+    return now, route_numbers(session, subject.route, subject.has_elevation)
+
+
+def editor_context(session: Session, plan: Plan, subject: RouteSubject) -> dict:
     """Everything plan_day_editor.html needs."""
-    concept = concept_of(session, day)
-    working = working_route(session, day, concept)
-    now = route_numbers(session, working.route, day.has_elevation)
-    saved = route_numbers(session, day.route, day.has_elevation) if concept.drafts else now
+    day, concept = subject.day, concept_of(session, subject)
+    working = working_route(session, subject, concept)
+    now, saved = subject_numbers(session, subject, working, concept)
     view = next(view for view in day_views(day_rows(session, plan.id)) if view.day.id == day.id)
     return {
-        "plan": plan, "day": day, "view": view, "concept": concept,
+        "plan": plan, "day": day, "alternative": subject.alternative, "view": view,
+        "editor_url": editor_url(subject), "concept": concept,
         "stats": stat_lines(now, saved, bool(concept.drafts)),
         "surface": surface_lines(session, day, working), "steps": step_lines(concept),
-        "versions": version_lines(session, day, concept.saved),
+        "versions": version_lines(session, subject.route, concept.saved),
         "profiles": profile_choices(get_settings().brouter_profile),
         "profile": last_profile(working),
     }  # fmt: skip
 
 
 def render_editor(
-    on: PlanRequest, day: PlanDay, template: str = "plan_day_editor.html"
+    on: PlanRequest, subject: RouteSubject, template: str = "plan_day_editor.html"
 ) -> HTMLResponse:
-    """The route editor of a day, or (template) its sidebar alone."""
-    context = editor_context(on.session, on.plan, day)
+    """The route editor of a day or an alternative, or (template) its sidebar alone."""
+    context = editor_context(on.session, on.plan, subject)
     return templates.TemplateResponse(on.request, template, context)

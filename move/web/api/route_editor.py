@@ -1,6 +1,7 @@
-"""JSON for the route editor of a plan day: the route being edited (the concept's newest step,
-else the day's route) on the map, in the elevation profile and with its surface, in the same
-shapes as for the page of a day. The day's saved route shows grey while a concept is open.
+"""JSON for the route editor of a plan day or an alternative: the route being edited (the
+concept's newest step, else the route as saved) on the map, in the elevation profile and with
+its surface, in the same shapes as for the page of a day. The saved route shows grey while a
+concept is open. editor_router is mounted twice (app.py), as the editor's pages are.
 """
 
 from fastapi import APIRouter, Depends
@@ -13,6 +14,7 @@ from move.db.queries.route_views import leg_lines, route_profile_points, route_s
 from move.planning.legs import is_movable
 from move.planning.profile import profile_days
 from move.planning.route_draft import WorkingRoute, concept_of, working_route
+from move.planning.route_subject import RouteSubject
 from move.planning.surfaces import SURFACE_LABELS
 from move.routing.profiles import PROFILE_NAMES
 from move.web.api.plan_surfaces import stretch_feature
@@ -25,12 +27,13 @@ from move.web.api.plans import (
     waypoint_features,
 )
 from move.web.dependencies import DatabaseSession
-from move.web.plan_access import DayOfPlan, VisiblePlan
+from move.web.plan_access import VisiblePlan
 from move.web.plan_page import DayView, day_views, km_text
+from move.web.route_subjects import RouteOfDay
 from move.web.viewer import current_viewer
 
 router = APIRouter(prefix="/api/plans", tags=["plans"], dependencies=[Depends(current_viewer)])
-EDITOR = "/{plan_id}/days/{day_id}/editor"
+editor_router = APIRouter(tags=["plans"], dependencies=[Depends(current_viewer)])
 NO_DAY = 0  # no day of the plan has this id: all of them are the backdrop
 
 
@@ -66,28 +69,35 @@ def leg_features(session: DatabaseSession, working: WorkingRoute) -> dict:
     return {"legs": legs, "anchors": anchors}
 
 
-@router.get(f"{EDITOR}/map")
-def editor_map(session: DatabaseSession, plan: VisiblePlan, day: DayOfPlan) -> dict:
+def day_route_line(session: DatabaseSession, subject: RouteSubject) -> list | None:
+    """For an alternative: the route of the day itself, to compare with; else None."""
+    return None if subject.alternative is None else route_coordinates(session, subject.day.route)
+
+
+@editor_router.get("/editor/map")
+def editor_map(session: DatabaseSession, plan: VisiblePlan, subject: RouteOfDay) -> dict:
     """The route being edited, the plan's other days and waypoints, and the saved route."""
-    concept = concept_of(session, day)
-    working = working_route(session, day, concept)
-    saved = route_coordinates(session, day.route) if concept.drafts else None
+    day, concept = subject.day, concept_of(session, subject)
+    working = working_route(session, subject, concept)
+    saved = route_coordinates(session, subject.route) if concept.drafts else None
     return {
         "days": [working_feature(session, day_view(session, plan, day), working)],
         "other_days": other_day_features(session, plan.id, day.id),
         "previous_route": saved,
+        "day_route": day_route_line(session, subject),
         "waypoints": waypoint_features(session, plan.id),
         "ridden": [],
         **leg_features(session, working),
     }
 
 
-@router.get(f"{EDITOR}/profile")
-def editor_profile(session: DatabaseSession, plan: VisiblePlan, day: DayOfPlan) -> dict:
+@editor_router.get("/editor/profile")
+def editor_profile(session: DatabaseSession, plan: VisiblePlan, subject: RouteOfDay) -> dict:
     """The elevation profile of the route being edited (no points without real elevations)."""
-    working = working_route(session, day, concept_of(session, day))
+    day, working = subject.day, working_route(session, subject, concept_of(session, subject))
     view, distance_m = day_view(session, plan, day), length_m(session, working.route)
-    points = route_profile_points(session, day.id, working.route) if day.has_elevation else []
+    has_elevation = subject.has_elevation
+    points = route_profile_points(session, day.id, working.route) if has_elevation else []
     part = profile_days([(day.id, distance_m)], {day.id: points})[0]
     return {"days": [
         {"id": day.id, "number": view.number, "name": day.name, "color": view.color,
@@ -95,10 +105,10 @@ def editor_profile(session: DatabaseSession, plan: VisiblePlan, day: DayOfPlan) 
     ]}  # fmt: skip
 
 
-@router.get(f"{EDITOR}/surfaces")
-def editor_surfaces(session: DatabaseSession, plan: VisiblePlan, day: DayOfPlan) -> dict:
+@editor_router.get("/editor/surfaces")
+def editor_surfaces(session: DatabaseSession, plan: VisiblePlan, subject: RouteOfDay) -> dict:
     """The surface of the route being edited; 'pending' when it is looked up after saving."""
-    working = working_route(session, day, concept_of(session, day))
+    day, working = subject.day, working_route(session, subject, concept_of(session, subject))
     stretches = working.surfaces or []
     rows = route_stretch_rows(session, day.id, working.route, stretches, SIMPLIFY_TOLERANCE_DEG)
     status = "pending" if working.surfaces is None else "done"

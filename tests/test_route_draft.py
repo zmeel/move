@@ -8,6 +8,7 @@ from move.db.models import PlanDay, PlanRouteVersion
 from move.db.queries.route_versions import day_versions, keep_newest_saved
 from move.planning.day_edits import split_day
 from move.planning.route_saving import joined_labels
+from tests.archive_helpers import SPLITTING
 from tests.editor_helpers import editor, ends, first_day, surface_classes, working
 from tests.test_surface_lookup import surfaces_of
 from tests.test_web_plans import post
@@ -118,7 +119,7 @@ def test_no_last_save_is_undone_while_a_concept_is_open(session: Session) -> Non
 def test_a_split_forgets_the_versions(session: Session) -> None:
     _plan_id, day_id, _client = two_steps(session)
     day = session.get(PlanDay, day_id)
-    split_day(session, day, 50.0, 4.01)
+    split_day(session, day, (50.0, 4.01), SPLITTING)
     assert kinds(session, day_id) == []
 
 

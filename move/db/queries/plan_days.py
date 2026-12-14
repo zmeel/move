@@ -66,10 +66,11 @@ class NewDay:
     elevation: ElevationChange | None
 
 
-def add_day(session: Session, plan_id: int, new_day: NewDay) -> PlanDay:
-    """Add a route as the last day of the plan."""
+def add_day(session: Session, plan_id: int, new_day: NewDay, owner_id: int | None) -> PlanDay:
+    """Add a route as the last day of the plan, owned by owner_id (None: the admin)."""
     elevation = new_day.elevation
     day = PlanDay(plan_id=plan_id, position=next_position(session, plan_id), name=new_day.name)
+    day.route_owner_id = owner_id
     day.source_file = new_day.source_file
     day.route = WKTElement(line_wkt(new_day.points, new_day.elevations_m), srid=WGS84)
     day.has_elevation = new_day.elevations_m is not None

@@ -238,7 +238,8 @@ a.button {
   cursor: pointer;
 }
 
-button.secondary {
+button.secondary,
+a.button.secondary {
   background: white;
   color: var(--accent);
   border: 1px solid var(--accent);
@@ -1873,6 +1874,47 @@ button.editor-tool[aria-pressed="true"] {
 
 .map-sidebar .day-route-edit a.button {
   color: white;
+}
+
+.day-route-owner {
+  margin: 0.5rem 0 0;
+}
+
+/* The alternatives of the day's route: name and maker, numbers, then what you may do. */
+.alternative-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alternative-list li {
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.alternative-list p {
+  margin: 0;
+}
+
+.alternative-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.75rem;
+  align-items: center;
+  margin-top: 0.4rem;
+}
+
+.alternative-rename summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.alternative-rename[open] {
+  flex-basis: 100%;
+}
+
+button.link.danger-link {
+  color: #b3261e;
 }
 
 @media (max-width: 50rem) {

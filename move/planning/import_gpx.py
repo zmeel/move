@@ -57,9 +57,11 @@ def add_gpx_waypoint(session: Session, plan_id: int, waypoint: GpxWaypoint, auth
 
 
 def import_file(
-    session: Session, plan_id: int, upload: tuple[str, bytes], author: str
+    session: Session, plan_id: int, upload: tuple[str, bytes], author: str, owner_id: int | None
 ) -> ImportResult:
-    """Add the days and waypoints of one GPX file; raise GpxError when it has neither."""
+    """Add the days and waypoints of one GPX file; raise GpxError when it has neither.
+
+    The days' routes belong to owner_id (None: the admin); author names the waypoints."""
     file_name, content = upload
     if len(content) > MAX_GPX_BYTES:
         raise GpxError("Het bestand is groter dan 20 MB.")
@@ -67,20 +69,24 @@ def import_file(
     if not parsed.tracks and not parsed.waypoints:
         raise GpxError("Het bestand bevat geen route en geen waypoints.")
     for track in parsed.tracks:
-        add_day(session, plan_id, new_day(track, file_name))
+        add_day(session, plan_id, new_day(track, file_name), owner_id)
     added = [add_gpx_waypoint(session, plan_id, point, author) for point in parsed.waypoints]
     return ImportResult(len(parsed.tracks), sum(added))
 
 
 def import_files(
-    session: Session, plan_id: int, uploads: list[tuple[str, bytes]], author: str
+    session: Session,
+    plan_id: int,
+    uploads: list[tuple[str, bytes]],
+    author: str,
+    owner_id: int | None = None,
 ) -> ImportResult:
     """Add every readable file in natural name order; collect a message per refused file."""
     total = ImportResult()
     for file_name, content in sorted(uploads, key=lambda upload: natural_key(upload[0])):
         short_name = PurePath(file_name).name[:MAX_FILE_NAME_LENGTH]
         try:
-            result = import_file(session, plan_id, (short_name, content), author)
+            result = import_file(session, plan_id, (short_name, content), author, owner_id)
         except GpxError as error:
             total.errors.append(f"{short_name}: {error}")
             continue

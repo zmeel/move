@@ -23,6 +23,7 @@ from move.web.api import route_editor_previews
 from move.web.api import workouts as workouts_api
 from move.web.auth import SESSION_COOKIE, SESSION_MAX_AGE_S, LoginRequiredError, session_secret
 from move.web.body_limit import BodySizeLimitMiddleware
+from move.web.route_subjects import ROUTE_PREFIXES
 from move.web.routes import (
     account_actions,
     accounts,
@@ -35,6 +36,7 @@ from move.web.routes import (
     home,
     map,
     password,
+    plan_alternatives,
     plan_day_page,
     plan_day_workouts,
     plan_draw,
@@ -79,11 +81,10 @@ ROUTERS = (
     plans.form_router,
     plan_items.router,
     plan_edits.router,
-    route_editor.router,
-    route_editor_edits.router,
-    route_editor_legs.router,
+    route_editor.day_router,
     plan_notes.router,
     plan_day_page.router,
+    plan_alternatives.router,
     plan_draw.router,
     plan_gpx.router,
     plan_day_workouts.router,
@@ -91,7 +92,6 @@ ROUTERS = (
     plans_api.router,
     plan_surfaces_api.router,
     route_editor_api.router,
-    route_editor_previews.router,
     plan_candidates_api.router,
     analyses.router,
     analyses_api.router,
@@ -104,6 +104,23 @@ ROUTERS = (
     users.router,
     password.router,
 )
+# The route editor, under the day's own route and under each of its alternatives.
+EDITOR_ROUTERS = (
+    route_editor.router,
+    route_editor_edits.router,
+    route_editor_legs.router,
+    plan_day_page.editor_router,
+)
+EDITOR_API_ROUTERS = (route_editor_api.editor_router, route_editor_previews.router)
+
+
+def include_editor(app: FastAPI) -> None:
+    """Mount the route editor's pages and JSON once per kind of route (route_subjects.py)."""
+    for prefix in ROUTE_PREFIXES:
+        for router in EDITOR_ROUTERS:
+            app.include_router(router, prefix=prefix)
+        for router in EDITOR_API_ROUTERS:
+            app.include_router(router, prefix="/api" + prefix)
 
 
 def redirect_to_login(request: Request, _error: Exception) -> Response:
@@ -149,4 +166,5 @@ def create_app() -> FastAPI:
     app.mount("/static", RevalidatedStaticFiles(directory=STATIC_DIR), name="static")
     for router in ROUTERS:
         app.include_router(router)
+    include_editor(app)
     return app

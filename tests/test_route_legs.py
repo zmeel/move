@@ -11,6 +11,7 @@ from move.db.queries.plan_days import day_rows
 from move.db.queries.route_versions import day_legs
 from move.planning.day_edits import join_with_next, split_day
 from move.planning.legs import RouteLeg
+from tests.archive_helpers import JOINING, SPLITTING
 from tests.editor_helpers import brouter_direct, editor, first_day, profiles_sent, working
 from tests.test_reroute import BROUTER_URL
 from tests.test_web_plans import post
@@ -137,10 +138,12 @@ def test_legs_go_along_when_a_day_is_split_and_joined_again(session: Session) ->
     post(client, editor(plan_id, day_id, "reroute"), stretch)
     post(client, editor(plan_id, day_id, "save"), {})
     day = session.get(PlanDay, day_id)
-    second = split_day(session, day, 50.003, 4.01)  # at the support point on the detour
+    second = split_day(
+        session, day, (50.003, 4.01), SPLITTING
+    )  # at the support point on the detour
     assert [leg.kind for leg in day_legs(session, day_id)] == ["fixed", "routed"]
     assert [leg.kind for leg in day_legs(session, second.id)] == ["routed", "fixed"]
-    join_with_next(session, day)
+    join_with_next(session, day, JOINING)
     assert [leg.kind for leg in day_legs(session, day_id)] == ["fixed", "routed", "routed", "fixed"]
 
 

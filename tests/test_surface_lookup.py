@@ -19,6 +19,7 @@ from move.osm.road_fetch import BUSY_RETRY_WAIT_S
 from move.osm.surface_lookup import RunResult, look_up_pending_surfaces
 from move.planning.day_edits import join_with_next, split_day
 from move.planning.import_gpx import import_files
+from tests.archive_helpers import JOINING, SPLITTING
 from tests.gpx_helpers import TWO_DAYS
 from tests.test_overpass_slots import FREE, STATUS_URL
 from tests.test_overpass_slots import URL as OVERPASS_URL
@@ -134,13 +135,15 @@ def test_splitting_and_joining_carry_the_surface_along(session: Session) -> None
     plan = two_day_plan(session)
     first, second = with_known_surface(session, plan)
     # Day 1 is 0.02 degree long and day 2 0.01: day 1 has two thirds of the joined route.
-    join_with_next(session, session.get(PlanDay, first))
+    join_with_next(session, session.get(PlanDay, first), JOINING)
     joined = [
         (round(start, 4), round(end, 4), surface)
         for start, end, surface, _ in surfaces_of(session, first)
     ]
     assert joined == [(0.0, 0.3333, "gravel"), (0.3333, 0.6667, "paved"), (0.6667, 1.0, "unknown")]
-    new_day = split_day(session, session.get(PlanDay, first), 50.0, 4.005)  # a quarter of day 1
+    new_day = split_day(
+        session, session.get(PlanDay, first), (50.0, 4.005), SPLITTING
+    )  # a quarter of day 1
     assert [row[:3] for row in surfaces_of(session, first)] == [(0.0, 1.0, "gravel")]
     after = [
         (round(start, 4), round(end, 4), surface)
@@ -154,6 +157,6 @@ def test_joining_a_day_not_looked_up_looks_up_the_whole_day_again(session: Sessi
     plan = two_day_plan(session)
     first, second = with_known_surface(session, plan)
     session.get(PlanDay, second).surface_status = "pending"
-    join_with_next(session, session.get(PlanDay, first))
+    join_with_next(session, session.get(PlanDay, first), JOINING)
     assert surfaces_of(session, first) == []
     assert session.get(PlanDay, first).surface_status == "pending"

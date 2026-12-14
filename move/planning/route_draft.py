@@ -1,24 +1,26 @@
-"""The concept of the route editor: changes to a day's route as steps that can be undone and
-done again, kept apart until they are saved (or thrown away).
+"""The concept of the route editor: changes to a route as steps that can be undone and done
+again, kept apart until they are saved (or thrown away). The route is a day's own route or one
+of its alternatives (route_subject.py); each has its own concept and versions.
 
-The working route is the newest draft step, or the day's own route when there is none. The
-first change of a concept keeps the day's route as a saved version, so every route the day
-had can be put back. Saving makes the newest step the day's route, with its climbing, surface
-and legs; the steps become one saved version. A surface that is not known (None) is looked up
-again once the route is saved.
+The working route is the newest draft step, or the route itself when there is none. The first
+change of a concept keeps the route as a saved version, so every route it had can be put back.
+Saving makes the newest step the route, with its climbing, surface and legs; the steps become
+one saved version. A surface that is not known (None) is looked up again once a day's route
+is saved.
 """
 
 from dataclasses import dataclass, field
 
 from sqlalchemy.orm import Session
 
-from move.db.models import PlanDay, PlanRouteVersion
+from move.db.models import PlanDay, PlanDayAlternative, PlanRouteVersion
 from move.db.models.plan_route_versions import DRAFT, MAX_LABEL_LENGTH, SAVED, UNDONE
 from move.db.queries import route_versions as versions
 from move.db.queries.plan_day_edits import lock_day
 from move.db.queries.plan_surfaces import DONE
 from move.db.queries.route_geometry import Route, same_route
 from move.planning.legs import RouteLeg, imported_legs, legs_from_json, legs_json
+from move.planning.route_subject import RouteSubject
 from move.planning.surfaces import SurfaceStretch
 
 MAX_SAVED_VERSIONS = 20
@@ -39,7 +41,7 @@ class WorkingRoute:
 
 @dataclass(frozen=True)
 class Concept:
-    """The day's versions by kind, oldest first."""
+    """The versions of a route by kind, oldest first."""
 
     saved: list[PlanRouteVersion]
     drafts: list[PlanRouteVersion]
@@ -51,9 +53,9 @@ class Concept:
         return bool(self.drafts or self.undone)
 
 
-def concept_of(session: Session, day: PlanDay) -> Concept:
-    """The day's saved versions and the steps of its concept."""
-    rows = versions.day_versions(session, day.id)
+def concept_of(session: Session, subject: RouteSubject) -> Concept:
+    """The route's saved versions and the steps of its concept."""
+    rows = versions.day_versions(session, subject.day.id, subject.alternative_id)
     by_kind = {kind: [row for row in rows if row.kind == kind] for kind in (SAVED, DRAFT, UNDONE)}
     return Concept(by_kind[SAVED], by_kind[DRAFT], by_kind[UNDONE])
 
@@ -86,60 +88,76 @@ def day_route(session: Session, day: PlanDay) -> WorkingRoute:
     return WorkingRoute(day.route, day_surface(session, day), versions.day_legs(session, day.id))
 
 
-def working_route(session: Session, day: PlanDay, concept: Concept) -> WorkingRoute:
-    """The route being edited: the newest step of the concept, else the day's route."""
+def alternative_route(alternative: PlanDayAlternative) -> WorkingRoute:
+    """An alternative's route, surface and legs."""
+    surfaces = surfaces_from_json(alternative.surfaces)
+    return WorkingRoute(alternative.route, surfaces, legs_from_json(alternative.legs))
+
+
+def own_route(session: Session, subject: RouteSubject) -> WorkingRoute:
+    """The route as saved, with its surface and legs."""
+    if subject.alternative is None:
+        return day_route(session, subject.day)
+    return alternative_route(subject.alternative)
+
+
+def working_route(session: Session, subject: RouteSubject, concept: Concept) -> WorkingRoute:
+    """The route being edited: the newest step of the concept, else the route as saved."""
     if concept.drafts:
         return version_route(concept.drafts[-1])
-    return day_route(session, day)
+    return own_route(session, subject)
 
 
-def add_version(session: Session, day: PlanDay, kind: str, label: str, route: WorkingRoute):
-    """Store a version of the day's route."""
-    version = PlanRouteVersion(day_id=day.id, kind=kind, label=label[:MAX_LABEL_LENGTH])
+def add_version(
+    session: Session, subject: RouteSubject, kind: str, label: str, route: WorkingRoute
+) -> None:
+    """Store a version of the route."""
+    version = PlanRouteVersion(day_id=subject.day.id, kind=kind, label=label[:MAX_LABEL_LENGTH])
+    version.alternative_id = subject.alternative_id
     version.route, version.surfaces = route.route, surfaces_json(route.surfaces)
     version.legs = legs_json(route.legs)
     session.add(version)
     session.flush()
 
 
-def keep_day_route(session: Session, day: PlanDay, concept: Concept) -> None:
-    """Keep the day's route as a saved version, unless the newest saved one is that route."""
-    if concept.saved and same_route(session, concept.saved[-1].route, day.route):
+def keep_own_route(session: Session, subject: RouteSubject, concept: Concept) -> None:
+    """Keep the route as a saved version, unless the newest saved one is that route."""
+    if concept.saved and same_route(session, concept.saved[-1].route, subject.route):
         return
-    add_version(session, day, SAVED, BEFORE_EDITING, day_route(session, day))
+    add_version(session, subject, SAVED, BEFORE_EDITING, own_route(session, subject))
 
 
-def add_step(session: Session, day: PlanDay, change: WorkingRoute, label: str) -> None:
+def add_step(session: Session, subject: RouteSubject, change: WorkingRoute, label: str) -> None:
     """A new step in the concept; steps that were undone can no longer be done again."""
-    lock_day(session, day)
-    concept = concept_of(session, day)
-    versions.delete_kinds(session, day.id, UNDONE)
+    lock_day(session, subject.day)
+    concept = concept_of(session, subject)
+    versions.delete_kinds(session, subject.day.id, (UNDONE,), subject.alternative_id)
     if not concept.drafts:
-        keep_day_route(session, day, concept)
-    add_version(session, day, DRAFT, label, change)
+        keep_own_route(session, subject, concept)
+    add_version(session, subject, DRAFT, label, change)
 
 
-def undo_step(session: Session, day: PlanDay) -> bool:
+def undo_step(session: Session, subject: RouteSubject) -> bool:
     """The newest step is undone; False if there is none."""
-    lock_day(session, day)
-    drafts = concept_of(session, day).drafts
+    lock_day(session, subject.day)
+    drafts = concept_of(session, subject).drafts
     if drafts:
         drafts[-1].kind = UNDONE
     return bool(drafts)
 
 
-def redo_step(session: Session, day: PlanDay) -> bool:
+def redo_step(session: Session, subject: RouteSubject) -> bool:
     """The step undone last is done again; False if there is none."""
-    lock_day(session, day)
-    undone = concept_of(session, day).undone
+    lock_day(session, subject.day)
+    undone = concept_of(session, subject).undone
     if undone:
         undone[0].kind = DRAFT
     return bool(undone)
 
 
-def discard_concept(session: Session, day: PlanDay) -> bool:
-    """Throw the concept away: the day keeps its route. False if there was none."""
-    lock_day(session, day)
-    is_open = concept_of(session, day).is_open
-    versions.delete_kinds(session, day.id, DRAFT, UNDONE)
+def discard_concept(session: Session, subject: RouteSubject) -> bool:
+    """Throw the concept away: the route stays as it is. False if there was none."""
+    lock_day(session, subject.day)
+    is_open = concept_of(session, subject).is_open
+    versions.delete_kinds(session, subject.day.id, (DRAFT, UNDONE), subject.alternative_id)
     return is_open

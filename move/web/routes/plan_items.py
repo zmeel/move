@@ -1,5 +1,6 @@
 """The days and waypoints of a plan: add GPX files, rename, reorder and delete days, and
-add, change and delete waypoints. Everyone who may see the plan may do this.
+add, change and delete waypoints. Everyone who may see the plan may do this, except deleting a
+day: only the owner of its route or of the plan does that, and its routes go to the archive.
 """
 
 from collections.abc import Mapping
@@ -9,9 +10,12 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import RedirectResponse, Response
 
 from move.db.models import PlanDay, PlanWaypoint
+from move.db.models.plan_archive import DELETED
+from move.db.queries.plan_day_edits import lock_day
 from move.db.queries.plan_days import move_day, plan_day
 from move.db.queries.plan_waypoints import add_waypoint, plan_waypoint
 from move.planning.import_gpx import import_files
+from move.planning.route_archive import Archiving, archive_whole_day
 from move.web.auth import flash, verify_csrf
 from move.web.dependencies import DatabaseSession, FormFields
 from move.web.plan_access import DayOfPlan, OnPlan, PlanRequest, VisiblePlan
@@ -19,6 +23,7 @@ from move.web.plan_day_page import render_day
 from move.web.plan_forms import MAX_DAY_NAME_LENGTH, parse_name, parse_waypoint_form
 from move.web.plan_page import render_plan
 from move.web.plan_uploads import flash_import_result, uploaded_files
+from move.web.route_subjects import OwnedDay
 from move.web.viewer import current_viewer
 
 HTTP_SEE_OTHER = 303
@@ -75,7 +80,7 @@ async def add_days(on: OnPlan) -> Response:
     if not files:
         flash(on.request, "Kies eerst een of meer GPX-bestanden.", "error")
         return to_plan(on.plan.id, "#days")
-    result = import_files(on.session, on.plan.id, files, on.viewer.username)
+    result = import_files(on.session, on.plan.id, files, on.viewer.username, on.viewer.user_id)
     on.session.commit()
     flash_import_result(on.request, result)
     return to_plan(on.plan.id, "#days")
@@ -102,8 +107,10 @@ def reorder_day(on: OnPlan, day: DayOfPlan, form: FormFields) -> Response:
 
 
 @router.post("/days/{day_id}/delete")
-def delete_day(on: OnPlan, day: DayOfPlan) -> Response:
-    """Remove a day from the plan."""
+def delete_day(on: OnPlan, day: OwnedDay) -> Response:
+    """Remove a day from the plan; its route, alternatives and notes go to the archive."""
+    lock_day(on.session, day)
+    archive_whole_day(on.session, day, Archiving(DELETED, on.viewer.username))
     on.session.delete(day)
     on.session.commit()
     flash(on.request, f"{day.name} verwijderd.", "success")

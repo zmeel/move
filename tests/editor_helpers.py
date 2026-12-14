@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from move.db.models import PlanDay
 from move.planning.route_draft import WorkingRoute, concept_of, working_route
+from move.planning.route_subject import RouteSubject
 from tests.test_brouter import geojson, message
 from tests.test_surface_lookup import two_day_plan, with_known_surface
 
@@ -31,8 +32,8 @@ def editor(plan_id: int, day_id: int, action: str = "") -> str:
 def working(session: Session, day_id: int) -> WorkingRoute:
     """The route the editor shows for the day, read anew."""
     session.expire_all()
-    day = session.get(PlanDay, day_id)
-    return working_route(session, day, concept_of(session, day))
+    subject = RouteSubject(session.get(PlanDay, day_id))
+    return working_route(session, subject, concept_of(session, subject))
 
 
 def ends(session: Session, route: object) -> tuple[float, float]:

@@ -1,6 +1,7 @@
 """Split a day of a plan where someone clicked on its route, or join it with the next day.
 
-Each part gets its own distance and, when the route has real elevations, its own climbing.
+Each part gets its own distance and, when the route has real elevations, its own climbing. The
+routes from before, and the alternatives of the days, go to the plan's archive first.
 """
 
 from sqlalchemy.orm import Session
@@ -23,6 +24,7 @@ from move.db.queries.plan_surface_edits import flat_lengths, join_surfaces, spli
 from move.db.queries.route_versions import forget_versions
 from move.planning.leg_edits import join_legs, split_legs
 from move.planning.part_names import as_part, renumbered
+from move.planning.route_archive import Archiving, archive_whole_day
 
 MIN_PART_M = 100.0
 MAX_CLICK_DISTANCE_M = 500.0
@@ -66,18 +68,28 @@ def split_along(session: Session, day: PlanDay, second: PlanDay, fraction: float
     split_legs(session, day.id, second.id, fraction)
 
 
-def split_day(session: Session, day: PlanDay, lat: float, lon: float) -> PlanDay:
-    """Cut the day in two at the clicked point; the second part becomes the next day.
-
-    Notes stay; links, surface and legs follow the route; earlier versions are forgotten."""
-    lock_day(session, day)
-    fraction = split_fraction(session, day, lat, lon)
-    first_route = route_part(session, day.id, 0.0, fraction)
-    second_route = route_part(session, day.id, fraction, 1.0)
+def second_part(session: Session, day: PlanDay, route: object) -> PlanDay:
+    """The new day right after this one, with the second part of its route."""
     make_room_after(session, day)
     second = PlanDay(plan_id=day.plan_id, position=day.position + 1, name=as_part(day.name))
     second.source_file, second.has_elevation = day.source_file, day.has_elevation
-    second.route, day.route, day.name = second_route, first_route, as_part(day.name)
+    second.route_owner_id, second.route = day.route_owner_id, route
+    return second
+
+
+def split_day(
+    session: Session, day: PlanDay, place: tuple[float, float], archiving: Archiving
+) -> PlanDay:
+    """Cut the day in two at the clicked (lat, lon); the second part becomes the next day.
+
+    Notes stay; links, surface and legs follow the route; earlier versions are forgotten."""
+    lock_day(session, day)
+    fraction = split_fraction(session, day, *place)
+    archive_whole_day(session, day, archiving)
+    first_route = route_part(session, day.id, 0.0, fraction)
+    second_route = route_part(session, day.id, fraction, 1.0)
+    second = second_part(session, day, second_route)
+    day.route, day.name = first_route, as_part(day.name)
     forget_versions(session, day.id)
     session.add(second)
     for part in (day, second):
@@ -95,19 +107,26 @@ def join_notes(day: PlanDay, second: PlanDay) -> None:
     day.notes_version += 1
 
 
-def join_with_next(session: Session, day: PlanDay) -> None:
-    """Glue the next day to the end of this one and remove it; its notes come along."""
-    second = lock_next_day(session, day)
-    if second is None:
-        raise DayEditError("Dit is de laatste dag: er is niets om mee samen te voegen.")
-    join_notes(day, second)
-    climbs = (day.ascent_m, second.ascent_m, day.descent_m, second.descent_m)
+def join_routes(session: Session, day: PlanDay, second: PlanDay) -> None:
+    """The second day's route, surface and legs after the first day's; its versions go."""
     lengths = flat_lengths(session, day.id, second.id)
     day.route = joined_route(session, day.id, second.id)
     forget_versions(session, day.id)  # the second day's go with it
     join_surfaces(session, day, second, (lengths[day.id], lengths[second.id]))
     join_legs(session, day.id, second.id, (lengths[day.id], lengths[second.id]))
     day.has_elevation = day.has_elevation and second.has_elevation
+
+
+def join_with_next(session: Session, day: PlanDay, archiving: Archiving) -> None:
+    """Glue the next day to the end of this one and remove it; its notes come along."""
+    second = lock_next_day(session, day)
+    if second is None:
+        raise DayEditError("Dit is de laatste dag: er is niets om mee samen te voegen.")
+    for part in (day, second):
+        archive_whole_day(session, part, archiving)
+    join_notes(day, second)
+    climbs = (day.ascent_m, second.ascent_m, day.descent_m, second.descent_m)
+    join_routes(session, day, second)
     move_links(session, second.id, day.id)
     session.delete(second)
     update_climbing(session, day)

@@ -44,6 +44,7 @@ def draw(on: OnPlan, form: FormFields) -> Response:
     try:
         with brouter_fetch() as fetch:
             day = draw_day(on.session, on.plan.id, (start, end), style, fetch)
+        day.route_owner_id = on.viewer.user_id  # who draws a day owns its route
     except DayEditError as error:  # nothing was written yet
         flash(on.request, str(error), "error")
         return to_draw_page(on.plan.id)

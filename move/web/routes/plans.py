@@ -62,7 +62,9 @@ async def new_plan(request: Request, session: DatabaseSession, viewer: CurrentVi
         extra = {"errors": result.errors, "name": result.values["name"]}
         return render_overview(request, session, viewer, extra | {"status_code": HTTP_BAD_REQUEST})
     plan = create_plan(session, result.values["name"], viewer.user_id)
-    imported = import_files(session, plan.id, await uploaded_files(form), viewer.username)
+    imported = import_files(
+        session, plan.id, await uploaded_files(form), viewer.username, viewer.user_id
+    )
     session.commit()
     flash_import_result(request, imported, f"Planning {plan.name} gemaakt.")
     return to_plan(plan.id)

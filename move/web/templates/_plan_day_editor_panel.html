@@ -1,6 +1,5 @@
 {# The sidebar of the route editor; also sent alone after each step (editor/panel). #}
 {% set day_url = "/plans/%d/days/%d" % (plan.id, day.id) %}
-{% set editor_url = day_url ~ "/editor" %}
 <div id="editor-state" hidden data-can-undo="{{ concept.drafts | length > 0 }}"
      data-can-redo="{{ concept.undone | length > 0 }}" data-is-open="{{ concept.is_open }}"></div>
 {# The numbers for the bar at the bottom of a phone, copied there after a step (plan_editor_live.js). #}
@@ -12,8 +11,13 @@
 {% set STAT_ARROWS = {"Klimmen": "↑", "Dalen": "↓"} %}
 <header class="editor-head">
   <p><a href="{{ day_url }}">← Terug naar de dag</a></p>
+  {% if alternative %}
+  <p class="editor-eyebrow">Alternatief van {{ day.name }}</p>
+  <h1><span class="day-swatch" style="background: {{ view.color }}"></span>{{ alternative.name }}</h1>
+  {% else %}
   <p class="editor-eyebrow">Route bewerken</p>
   <h1><span class="day-swatch" style="background: {{ view.color }}"></span>{{ day.name }}</h1>
+  {% endif %}
   <p class="plan-totals">
     {%- for line in stats -%}
     <span class="editor-total">{% if line.label in STAT_ARROWS %}<span aria-hidden="true">{{ STAT_ARROWS[line.label] }} </span><span class="visually-hidden">{{ line.label }} </span>{% endif %}{{ line.value }}{% if line.change %} <span class="editor-change-inline">({{ line.change }})</span>{% endif %}</span>{% if not loop.last %} · {% endif %}

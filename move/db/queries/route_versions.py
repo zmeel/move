@@ -2,7 +2,7 @@
 as the route editor reads and changes them.
 """
 
-from sqlalchemy import delete, select
+from sqlalchemy import ColumnElement, delete, select
 from sqlalchemy.orm import Session
 
 from move.db.models import PlanDayLeg, PlanDaySurface, PlanRouteVersion
@@ -11,34 +11,46 @@ from move.planning.legs import RouteLeg, closed_legs, imported_legs
 from move.planning.surfaces import SurfaceStretch
 
 
-def day_versions(session: Session, day_id: int) -> list[PlanRouteVersion]:
-    """Every version of the day's route, oldest first."""
-    query = select(PlanRouteVersion).where(PlanRouteVersion.day_id == day_id)
+def of_route(day_id: int, alternative_id: int | None) -> ColumnElement[bool]:
+    """The versions of a day's own route (alternative_id None), or of one of its alternatives."""
+    version = PlanRouteVersion
+    if alternative_id is None:
+        return (version.day_id == day_id) & version.alternative_id.is_(None)
+    return (version.day_id == day_id) & (version.alternative_id == alternative_id)
+
+
+def day_versions(
+    session: Session, day_id: int, alternative_id: int | None = None
+) -> list[PlanRouteVersion]:
+    """Every version of the day's route (or of its alternative), oldest first."""
+    query = select(PlanRouteVersion).where(of_route(day_id, alternative_id))
     return list(session.scalars(query.order_by(PlanRouteVersion.id)))
 
 
-def delete_kinds(session: Session, day_id: int, *kinds: str) -> None:
-    """Remove the day's versions of these kinds."""
-    version = PlanRouteVersion
-    session.execute(delete(version).where(version.day_id == day_id, version.kind.in_(kinds)))
+def delete_kinds(
+    session: Session, day_id: int, kinds: tuple[str, ...], alternative_id: int | None = None
+) -> None:
+    """Remove the versions of these kinds of the day's route (or of its alternative)."""
+    wanted = of_route(day_id, alternative_id) & PlanRouteVersion.kind.in_(kinds)
+    session.execute(delete(PlanRouteVersion).where(wanted))
 
 
 def forget_versions(session: Session, *day_ids: int) -> None:
-    """Remove every version of these days: after a split or join they no longer fit."""
-    session.execute(delete(PlanRouteVersion).where(PlanRouteVersion.day_id.in_(day_ids)))
-
-
-def keep_newest_saved(session: Session, day_id: int, count: int) -> None:
-    """Remove the day's oldest saved versions, so that at most count are left."""
+    """Remove every version of these days' own routes: after a split or join they no longer
+    fit."""
     version = PlanRouteVersion
-    newest = (
-        select(version.id)
-        .where(version.day_id == day_id, version.kind == SAVED)
-        .order_by(version.id.desc())
-        .limit(count)
-    )
-    old = (version.day_id == day_id) & (version.kind == SAVED) & version.id.not_in(newest)
-    session.execute(delete(version).where(old))
+    own = version.day_id.in_(day_ids) & version.alternative_id.is_(None)
+    session.execute(delete(version).where(own))
+
+
+def keep_newest_saved(
+    session: Session, day_id: int, count: int, alternative_id: int | None = None
+) -> None:
+    """Remove the oldest saved versions of the route, so that at most count are left."""
+    version = PlanRouteVersion
+    saved = of_route(day_id, alternative_id) & (version.kind == SAVED)
+    newest = select(version.id).where(saved).order_by(version.id.desc()).limit(count)
+    session.execute(delete(version).where(saved & version.id.not_in(newest)))
 
 
 def day_stretches(session: Session, day_id: int) -> list[SurfaceStretch]:

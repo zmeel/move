@@ -60,6 +60,7 @@
     {% endfor %}
     {% include "_plan_day_surface.html" %}
     {% include "_plan_day_reroute.html" %}
+    {% include "_plan_day_alternatives.html" %}
     <p class="muted">Tik op een lichtgrijze dag om die te openen. Splitsen doe je op de planning.</p>
     {% with notes_record = day, notes_url = "/plans/%d/days/%d/notes" % (plan.id, day.id),
             notes_title = "Notities bij deze dag",
@@ -81,18 +82,23 @@
         <button type="submit" class="secondary" name="direction" value="up" {% if not previous %}disabled{% endif %}>↑ Dag naar voren</button>
         <button type="submit" class="secondary" name="direction" value="down" {% if not next %}disabled{% endif %}>↓ Dag naar achteren</button>
       </form>
-      {% if next %}
+      {% if not may_change_day %}
+      <p class="muted">Samenvoegen en verwijderen kan alleen {{ route_owner }}, de eigenaar van de route, of de maker van de planning.</p>
+      {% endif %}
+      {% if next and may_change_day %}
       <form method="post" action="{{ day_url }}/join" class="inline-form"
             data-confirm="{{ view.day.name }} en {{ next.day.name }} samenvoegen?" onsubmit="return confirm(this.dataset.confirm)">
         {% include "_csrf.html" %}
         <button type="submit" class="secondary">Samenvoegen met volgende</button>
       </form>
       {% endif %}
+      {% if may_change_day %}
       <form method="post" action="{{ day_url }}/delete" class="inline-form"
-            data-confirm="{{ view.day.name }} verwijderen?" onsubmit="return confirm(this.dataset.confirm)">
+            data-confirm="{{ view.day.name }} verwijderen? De route en de notities komen in het archief van deze tocht; daar kun je er weer een dag van maken. De opgeslagen versies en de gekoppelde workouts verdwijnen." onsubmit="return confirm(this.dataset.confirm)">
         {% include "_csrf.html" %}
         <button type="submit" class="danger-outline">Verwijderen</button>
       </form>
+      {% endif %}
       <p class="muted">Uit {{ view.day.source_file }}</p>
     </section>
     <noscript><p>De kaart heeft JavaScript nodig.</p></noscript>

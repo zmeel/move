@@ -12,15 +12,15 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
-from move.db.models import PlanDay
 from move.planning.day_edits import DayEditError
 from move.planning.reroute import plan_reroute, rerouted, summarize, turned_around
 from move.planning.route_draft import WorkingRoute, add_step, concept_of, working_route
 from move.planning.route_extend import START, extended, plan_extension, summarize_extension
+from move.planning.route_subject import RouteSubject
 from move.planning.route_trim import removed_m, trim_place, trimmed
 from move.web.auth import verify_csrf
 from move.web.dependencies import FormFields
-from move.web.plan_access import DayOfPlan, OnPlan
+from move.web.plan_access import OnPlan
 from move.web.plan_page import km_text
 from move.web.plan_reroute_forms import (
     brouter_fetch,
@@ -29,59 +29,63 @@ from move.web.plan_reroute_forms import (
     parse_side_place,
 )
 from move.web.route_editor_page import signed_km
+from move.web.route_subjects import EditableRoute
 from move.web.routes.route_editor import editor_answer
 from move.web.viewer import current_viewer
 
-router = APIRouter(
-    prefix="/plans/{plan_id}/days/{day_id}/editor",
-    dependencies=[Depends(current_viewer), Depends(verify_csrf)],
-)
+router = APIRouter(prefix="/editor", dependencies=[Depends(current_viewer), Depends(verify_csrf)])
 SIDE_NAMES = {START: "het begin", "end": "het eind"}
 DRAW_TOOL = "draw"  # Tekenen: a new leg at the end, place by place
 Change = tuple[WorkingRoute, str]  # the new route and the label of the step
-Edit = Callable[[Session, PlanDay, WorkingRoute, FormFields], Change]
+Edit = Callable[[Session, RouteSubject, WorkingRoute, FormFields], Change]
 
 
-def edit_route(on: OnPlan, day: PlanDay, form: FormFields, edit: Edit) -> Response:
+def edit_route(on: OnPlan, subject: RouteSubject, form: FormFields, edit: Edit) -> Response:
     """Make the change on the route being edited and keep it as a step; back to the editor."""
     try:
-        working = working_route(on.session, day, concept_of(on.session, day))
-        change, label = edit(on.session, day, working, form)
+        working = working_route(on.session, subject, concept_of(on.session, subject))
+        change, label = edit(on.session, subject, working, form)
     except DayEditError as error:  # nothing was written yet
-        return editor_answer(on, day.id, str(error))
-    add_step(on.session, day, change, label)
+        return editor_answer(on, subject, str(error))
+    add_step(on.session, subject, change, label)
     on.session.commit()
-    return editor_answer(on, day.id)
+    return editor_answer(on, subject)
 
 
-def reroute_edit(session: Session, day: PlanDay, working: WorkingRoute, form: FormFields) -> Change:
+def reroute_edit(
+    session: Session, subject: RouteSubject, working: WorkingRoute, form: FormFields
+) -> Change:
     """Verleggen through the places, or without places Stuk eruit."""
     wanted = parse_reroute(form)
     if wanted is None:
         raise DayEditError("Kies het begin en het eind van het stuk op de route.")
     with brouter_fetch() as fetch:
         reroute = plan_reroute(session, working.route, wanted, fetch)
-    summary = summarize(session, working, day.has_elevation, reroute)
+    summary = summarize(session, working, subject.has_elevation, reroute)
     lengths = f"{km_text(summary.old_m)} → {km_text(summary.new_m)}"
     label = f"Verlegd: {lengths}" if wanted.via else f"Stuk eruit: {lengths}"
-    return rerouted(session, working, day.has_elevation, reroute), label
+    return rerouted(session, working, subject.has_elevation, reroute), label
 
 
-def extend_edit(session: Session, day: PlanDay, working: WorkingRoute, form: FormFields) -> Change:
+def extend_edit(
+    session: Session, subject: RouteSubject, working: WorkingRoute, form: FormFields
+) -> Change:
     """Verlengen at the start or the end, to the place it was dragged to; or Tekenen."""
     wanted = parse_extension(form)
     if wanted is None:
         raise DayEditError("Sleep het begin of het eind van de route naar een nieuwe plek.")
     with brouter_fetch() as fetch:
         extension = plan_extension(session, working.route, wanted, fetch)
-    added_m = summarize_extension(session, extension, day.has_elevation).added_m
+    added_m = summarize_extension(session, extension, subject.has_elevation).added_m
     label = f"Verlengd bij {SIDE_NAMES[extension.side]}: {signed_km(added_m)}"
     if form.get("tool") == DRAW_TOOL:
         label = f"Getekend: {signed_km(added_m)}"
-    return extended(session, working, day.has_elevation, extension), label
+    return extended(session, working, subject.has_elevation, extension), label
 
 
-def trim_edit(session: Session, day: PlanDay, working: WorkingRoute, form: FormFields) -> Change:
+def trim_edit(
+    session: Session, subject: RouteSubject, working: WorkingRoute, form: FormFields
+) -> Change:
     """Inkorten: the start (or the end) up to the place goes."""
     wanted = parse_side_place(form)
     if wanted is None:
@@ -92,30 +96,32 @@ def trim_edit(session: Session, day: PlanDay, working: WorkingRoute, form: FormF
     return trimmed(session, working, cut, side), label
 
 
-def reverse_edit(session: Session, _day: PlanDay, working: WorkingRoute, _form: FormFields):
+def reverse_edit(
+    session: Session, _subject: RouteSubject, working: WorkingRoute, _form: FormFields
+):
     """Omdraaien: the end becomes the start."""
     return turned_around(session, working), "Omgedraaid"
 
 
 @router.post("/reroute")
-def reroute(on: OnPlan, day: DayOfPlan, form: FormFields) -> Response:
+def reroute(on: OnPlan, subject: EditableRoute, form: FormFields) -> Response:
     """Replace a stretch by BRouter's route through places, or take it out."""
-    return edit_route(on, day, form, reroute_edit)
+    return edit_route(on, subject, form, reroute_edit)
 
 
 @router.post("/extend")
-def extend(on: OnPlan, day: DayOfPlan, form: FormFields) -> Response:
+def extend(on: OnPlan, subject: EditableRoute, form: FormFields) -> Response:
     """Make the route longer at its start or end."""
-    return edit_route(on, day, form, extend_edit)
+    return edit_route(on, subject, form, extend_edit)
 
 
 @router.post("/trim")
-def trim(on: OnPlan, day: DayOfPlan, form: FormFields) -> Response:
+def trim(on: OnPlan, subject: EditableRoute, form: FormFields) -> Response:
     """Cut off the start or the end of the route."""
-    return edit_route(on, day, form, trim_edit)
+    return edit_route(on, subject, form, trim_edit)
 
 
 @router.post("/reverse")
-def reverse(on: OnPlan, day: DayOfPlan, form: FormFields) -> Response:
+def reverse(on: OnPlan, subject: EditableRoute, form: FormFields) -> Response:
     """Turn the route around."""
-    return edit_route(on, day, form, reverse_edit)
+    return edit_route(on, subject, form, reverse_edit)
