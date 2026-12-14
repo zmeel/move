@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_editor_icons.html" import editor_icon %}
 {% block title %}Route bewerken · {{ day.name }} · {{ plan.name }} · Move{% endblock %}
 {% block head %}
   <link rel="stylesheet" href="{{ static_url('vendor/leaflet/leaflet.css') }}">
@@ -54,11 +55,11 @@
         <p class="editor-summary" id="editor-summary">{% include "_plan_day_editor_summary.html" %}</p>
         <form method="post" action="{{ editor_url }}/undo" class="editor-live">
           {% include "_csrf.html" %}
-          <button type="submit" class="editor-tool" title="Ongedaan maken" aria-label="Ongedaan maken" {% if not concept.drafts %}disabled{% endif %}>↶</button>
+          <button type="submit" class="editor-tool" title="Ongedaan maken" aria-label="Ongedaan maken" {% if not concept.drafts %}disabled{% endif %}>{{ editor_icon("undo") }}</button>
         </form>
         <form method="post" action="{{ editor_url }}/redo" class="editor-live">
           {% include "_csrf.html" %}
-          <button type="submit" class="editor-tool" title="Opnieuw" aria-label="Opnieuw" {% if not concept.undone %}disabled{% endif %}>↷</button>
+          <button type="submit" class="editor-tool" title="Opnieuw" aria-label="Opnieuw" {% if not concept.undone %}disabled{% endif %}>{{ editor_icon("redo") }}</button>
         </form>
         <form method="post" action="{{ editor_url }}/discard" class="editor-discard"
               data-confirm="Alle wijzigingen weggooien? De route blijft zoals hij was opgeslagen." onsubmit="return confirm(this.dataset.confirm)">
@@ -71,8 +72,8 @@
         </form>
         {# What the editor shows, apart from the tools and the actions: icons, as the switches on the map. #}
         <div class="editor-panels" role="group" aria-label="Weergave">
-          <button type="button" class="editor-tool" data-panel="profile" aria-pressed="true" aria-label="Profiel" title="Hoogteprofiel tonen of verbergen">▁▃</button>
-          <button type="button" class="editor-tool" data-panel="sidebar" aria-pressed="true" aria-label="Zijbalk" title="Zijbalk tonen of verbergen">▤</button>
+          <button type="button" class="editor-tool" data-panel="profile" aria-pressed="true" aria-label="Profiel" title="Hoogteprofiel tonen of verbergen">{{ editor_icon("profile") }}</button>
+          <button type="button" class="editor-tool" data-panel="sidebar" aria-pressed="true" aria-label="Zijbalk" title="Zijbalk tonen of verbergen">{{ editor_icon("sidebar") }}</button>
         </div>
       </div>
     </div>

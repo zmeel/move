@@ -1,0 +1,10 @@
+{# Icons of the route editor's bar, drawn as SVG: the arrows and blocks of a font differ per
+   system (on a Mac ↶ and ▤ are small and thin). The button around one carries its name. #}
+{% macro editor_icon(name) -%}
+<svg class="editor-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+{%- if name == "undo" %}<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>
+{%- elif name == "redo" %}<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>
+{%- elif name == "profile" %}<path d="M3 20h18"/><path d="m3 16 5-7 4 5 3-4 6 6"/>
+{%- elif name == "sidebar" %}<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/>
+{%- endif %}</svg>
+{%- endmacro %}
