@@ -13,7 +13,13 @@ from move.analysis.dfa import (
     prefix_sums,
     scaling_exponent,
 )
-from move.analysis.dfa_summary import dfa_summary, hrvt1_bpm, line_crossing, zone_times_s
+from move.analysis.dfa_summary import (
+    Alpha1Levels,
+    dfa_summary,
+    hrvt1_bpm,
+    line_crossing,
+    zone_times_s,
+)
 from move.analysis.dfa_windows import DfaWindow, dfa_windows, window_starts_s
 from move.analysis.rr_artefacts import artefact_flags
 
@@ -135,3 +141,15 @@ def test_the_summary_counts_windows_lost_only_to_an_unstable_heart_rate() -> Non
     both = DfaWindow(30.0, 130.0, None, 0.2, hr_change_bpm=15.0)  # artefacts as well
     summary = dfa_summary([unstable, both, DfaWindow(60.0, 130.0, 0.9, 0.0, 2.0)])
     assert (summary.window_count, summary.skipped_count, summary.unstable_count) == (1, 2, 1)
+
+
+def test_personal_levels_move_hrvt1_the_fit_range_and_the_zones() -> None:
+    # Levels 0.9 and 0.6: the fit uses 0.6 <= alpha1 <= 1.2, i.e. HR 120..160 (9 windows),
+    # 3 at or above 0.9 (120, 125, 130); alpha1 = 1.0 - 0.01 (HR - 120) is 0.9 at HR 130.
+    levels = Alpha1Levels(aerobic=0.9, anaerobic=0.6)
+    assert levels.fit_max == pytest.approx(1.2)
+    windows = falling_windows(range(120, 171, 5))
+    assert hrvt1_bpm(windows, levels) == pytest.approx(130.0)
+    # above 0.9: 1.0 and 0.95; below 0.6: 0.55 and 0.5; the other 7 in between.
+    assert zone_times_s(windows, levels) == (60, 210, 60)
+    assert dfa_summary(windows, levels).hrvt1_bpm == pytest.approx(130.0)

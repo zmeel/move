@@ -2,19 +2,22 @@
 
 import random
 from contextlib import nullcontext
+from datetime import date
 
 import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from move.db.models import WorkoutDfa, WorkoutHrv
+from move.db.models import Workout, WorkoutDfa, WorkoutHrv
 from move.db.queries.accounts import create_account
+from move.db.queries.profiles import save_profile
 from move.db.queries.workouts import delete_workout_details
 from move.metrics import dfa_job
 from tests.geo_helpers import add_route_workout, east_line
 
 pytestmark = pytest.mark.integration
 BEATS = 660  # 660 beats around 750 ms: 8.25 minutes, 13 windows of two minutes
+PROFILE = {"valid_from": date(2020, 1, 1), "sex": "male", "birth_year": 1980}
 
 
 def synthetic_rr() -> list[float]:
@@ -46,6 +49,7 @@ def test_only_workouts_with_rr_get_a_row_once(session: Session, workout_ids) -> 
     assert row.alpha1_median == pytest.approx(0.5, abs=0.2)
     assert row.hrvt1_bpm is None  # a steady workout never crosses the threshold
     assert sum(row.alpha1_zones_s) == 13 * 30
+    assert (row.alpha1_aerobic, row.alpha1_anaerobic) == (0.75, 0.5)  # no profile: the default
     assert session.get(WorkoutDfa, workout_ids[1]) is None
     assert run(session) == 0
 
@@ -63,3 +67,32 @@ def test_a_reimport_removes_the_row(session: Session, workout_ids) -> None:
     delete_workout_details(session, workout_ids[0])
     session.expire_all()
     assert session.scalars(select(WorkoutDfa)).all() == []
+
+
+def account_of(session: Session, workout_id: int) -> int:
+    """The account of a test workout."""
+    return session.get(Workout, workout_id).account_id
+
+
+def test_personal_levels_of_the_profile_are_used_and_stored(session: Session, workout_ids) -> None:
+    levels = {"alpha1_aerobic": 0.9, "alpha1_anaerobic": 0.6}
+    save_profile(session, account_of(session, workout_ids[0]), {**PROFILE, **levels})
+    run(session)
+    row = session.get(WorkoutDfa, workout_ids[0])
+    assert row.alpha1_aerobic == pytest.approx(0.9) and row.alpha1_anaerobic == pytest.approx(0.6)
+
+
+def test_a_profile_change_recalculates_only_when_alpha1_levels_are_involved(
+    session: Session, workout_ids
+) -> None:
+    account_id = account_of(session, workout_ids[0])
+    run(session)
+    save_profile(session, account_id, {**PROFILE, "weight_kg": 70.0})  # no levels: rows stay
+    assert session.get(WorkoutDfa, workout_ids[0]) is not None
+    save_profile(session, account_id, {**PROFILE, "alpha1_aerobic": 0.9})
+    session.expire_all()
+    assert session.get(WorkoutDfa, workout_ids[0]) is None
+    run(session)
+    save_profile(session, account_id, {**PROFILE, "alpha1_aerobic": None})  # levels removed
+    session.expire_all()
+    assert session.get(WorkoutDfa, workout_ids[0]) is None

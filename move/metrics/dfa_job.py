@@ -2,17 +2,23 @@
 
 The worker runs this every minute next to the metrics job. A new import has no row yet, a
 re-import removes it together with the RR intervals, and raising DFA_ALGORITHM_VERSION makes
-the worker calculate every workout again. No athlete profile is needed.
+the worker calculate every workout again. A profile is optional: it may set personal alpha1
+levels, and changing a profile deletes the rows of its account (save_profile).
 """
 
 import logging
 from collections.abc import Callable
+from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
 
-from move.analysis.dfa_summary import DfaSummary, dfa_summary
+from move.analysis.dfa_summary import DEFAULT_LEVELS, Alpha1Levels, DfaSummary, dfa_summary
 from move.analysis.dfa_windows import dfa_windows
+from move.config import get_settings
+from move.db.advisory_locks import lock_metrics_for_reading
+from move.db.models import AthleteProfile, Workout
 from move.db.queries import dfa as queries
+from move.db.queries.metrics import profile_for_metrics
 from move.db.session import get_session_factory
 
 # 2: windows whose heart rate changes more than 10 bpm get no alpha1.
@@ -23,11 +29,31 @@ logger = logging.getLogger(__name__)
 failed_workout_ids: set[int] = set()
 
 
-def dfa_values(workout_id: int, summary: DfaSummary) -> dict:
-    """The workout_dfa row for a summary."""
+def levels_of(profile: AthleteProfile | None) -> Alpha1Levels:
+    """The profile's alpha1 levels; an empty level (or no profile) keeps the default."""
+    if profile is None:
+        return DEFAULT_LEVELS
+    aerobic, anaerobic = profile.alpha1_aerobic, profile.alpha1_anaerobic
+    return Alpha1Levels(
+        aerobic=DEFAULT_LEVELS.aerobic if aerobic is None else aerobic,
+        anaerobic=DEFAULT_LEVELS.anaerobic if anaerobic is None else anaerobic,
+    )
+
+
+def levels_for_workout(session: Session, workout_id: int, zone: ZoneInfo) -> Alpha1Levels:
+    """The levels of the profile valid on the local date of the workout."""
+    workout = session.get(Workout, workout_id)
+    local_date = workout.start_time.astimezone(zone).date()
+    return levels_of(profile_for_metrics(session, workout.account_id, local_date))
+
+
+def dfa_values(workout_id: int, summary: DfaSummary, levels: Alpha1Levels) -> dict:
+    """The workout_dfa row for a summary calculated at the given levels."""
     return {
         "workout_id": workout_id,
         "algorithm_version": DFA_ALGORITHM_VERSION,
+        "alpha1_aerobic": levels.aerobic,
+        "alpha1_anaerobic": levels.anaerobic,
         "window_count": summary.window_count,
         "skipped_count": summary.skipped_count,
         "unstable_count": summary.unstable_count,
@@ -38,16 +64,24 @@ def dfa_values(workout_id: int, summary: DfaSummary) -> dict:
     }
 
 
+def compute_dfa_workout(session: Session, workout_id: int, zone: ZoneInfo) -> None:
+    """Calculate and store the DFA row of one workout."""
+    levels = levels_for_workout(session, workout_id, zone)
+    windows = dfa_windows(queries.rr_intervals_for_dfa(session, workout_id))
+    queries.save_dfa(session, dfa_values(workout_id, dfa_summary(windows, levels), levels))
+
+
 def compute_dfa_batch(session: Session, workout_ids: list[int]) -> int:
-    """Calculate a batch; a failing workout is logged and skipped. Returns the number stored."""
-    stored = 0
+    """Calculate a batch; a failing workout is logged and skipped. Returns the number stored.
+
+    The shared metrics lock keeps a profile change waiting until the batch is stored.
+    """
+    lock_metrics_for_reading(session)
+    zone, stored = ZoneInfo(get_settings().display_timezone), 0
     for workout_id in workout_ids:
         try:
             with session.begin_nested():
-                summary = dfa_summary(
-                    dfa_windows(queries.rr_intervals_for_dfa(session, workout_id))
-                )
-                queries.save_dfa(session, dfa_values(workout_id, summary))
+                compute_dfa_workout(session, workout_id, zone)
                 stored += 1
         except Exception:
             logger.exception("DFA alpha1 of workout %s could not be calculated", workout_id)

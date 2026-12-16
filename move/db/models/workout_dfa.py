@@ -1,7 +1,8 @@
 """DFA alpha1 per workout: what the RR intervals say about the aerobic threshold.
 
-A separate table, not workout_metrics: alpha1 needs no athlete profile, so it survives every
-profile change, and its row hangs on the RR intervals, so it disappears with them on re-import.
+A separate table, not workout_metrics: alpha1 needs no athlete profile, only its optional alpha1
+levels, so a workout without a profile still gets a row, and the row hangs on the RR intervals,
+so it disappears with them on re-import. A profile change deletes the rows of that account.
 """
 
 from datetime import datetime
@@ -30,8 +31,11 @@ class WorkoutDfa(Base):
     # Mean share (0-1) of artefact beats per window.
     artefact_share: Mapped[float] = mapped_column(REAL)
     alpha1_median: Mapped[float | None] = mapped_column(REAL)
-    # Heart rate where alpha1 crosses 0.75; None when the workout does not span the threshold.
+    # The alpha1 levels used: the profile's, else 0.75 and 0.5.
+    alpha1_aerobic: Mapped[float] = mapped_column(REAL)
+    alpha1_anaerobic: Mapped[float] = mapped_column(REAL)
+    # Heart rate where alpha1 crosses the aerobic level; None when the workout does not span it.
     hrvt1_bpm: Mapped[float | None] = mapped_column(REAL)
-    # Seconds with alpha1 above 0.75, from 0.75 to 0.5 and below 0.5.
+    # Seconds with alpha1 above the aerobic level, between the levels and below the anaerobic.
     alpha1_zones_s: Mapped[list[int]] = mapped_column(ARRAY(Integer))
     calculated_at: Mapped[datetime] = mapped_column(server_default=func.now())

@@ -3,11 +3,12 @@
 from collections.abc import Collection
 from typing import Any
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from move.db.models import WorkoutDfa, WorkoutHrv
+from move.db.advisory_locks import lock_metrics_for_clearing
+from move.db.models import Workout, WorkoutDfa, WorkoutHrv
 
 
 def workouts_needing_dfa(
@@ -48,3 +49,13 @@ def rr_intervals(session: Session, workout_id: int) -> list[float]:
     """The RR intervals of a workout, empty when it has none."""
     query = select(WorkoutHrv.rr_intervals_ms).where(WorkoutHrv.workout_id == workout_id)
     return list(session.scalar(query) or [])
+
+
+def clear_dfa(session: Session, account_id: int) -> None:
+    """Delete the DFA rows of an account, after its alpha1 levels may have changed.
+
+    Waits for running calculations, like clear_metrics, so none stores the old levels.
+    """
+    lock_metrics_for_clearing(session)
+    workout_ids = select(Workout.id).where(Workout.account_id == account_id)
+    session.execute(delete(WorkoutDfa).where(WorkoutDfa.workout_id.in_(workout_ids)))

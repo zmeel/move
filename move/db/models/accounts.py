@@ -62,3 +62,6 @@ class AthleteProfile(Base):
     hr_rest: Mapped[int | None] = mapped_column(SmallInteger)
     vo2max: Mapped[float | None]
     ftp_w: Mapped[int | None] = mapped_column(SmallInteger)
+    # DFA alpha1 at the aerobic and anaerobic threshold from a test; empty means 0.75 and 0.5.
+    alpha1_aerobic: Mapped[float | None]
+    alpha1_anaerobic: Mapped[float | None]
