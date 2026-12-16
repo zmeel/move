@@ -15,7 +15,12 @@ from move.db.models import (
     WorkoutSuuntoThresholds,
 )
 from move.sportstracker.client import BASE_URL
-from tests.geo_helpers import add_route_workout, east_line
+from tests.geo_helpers import (
+    CYCLING_ACTIVITY_ID,
+    WALKING_ACTIVITY_ID,
+    add_route_workout,
+    east_line,
+)
 from tests.web_helpers import client_for, csrf_from, log_in
 
 pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("configured")]
@@ -148,14 +153,19 @@ def dfa_row(workout_id: int, hr_bpm: list[float], alpha1: list[float]) -> Workou
     )
 
 
-def add_dfa_with_thresholds(session: Session, account_id: int, count: int) -> None:
-    """Workouts whose windows lie on alpha1 = 1.1 - 0.02 x (HR - 150); Suunto: 150 and 170 bpm."""
-    hr_bpm = [140.0 + step for step in range(41)]  # 140..180 bpm
-    for day in range(count):
-        workout_id = add_route_workout(session, account_id, east_line(1000.0), day=day)
+def add_dfa_with_thresholds(
+    session: Session, account_id: int, days: range, activity_id: int, alpha1_at_150: float
+) -> None:
+    """Workouts whose windows lie on alpha1 = alpha1_at_150 - 0.02 x (HR - 150), at 140..180 bpm;
+    Suunto's thresholds are 150 and 170 bpm."""
+    hr_bpm = [140.0 + step for step in range(41)]
+    for day in days:
+        line = east_line(1000.0)
+        workout_id = add_route_workout(session, account_id, line, day, activity_id)
         session.add(WorkoutHrv(workout_id=workout_id, rr_intervals_ms=[800.0]))
         session.flush()
-        session.add(dfa_row(workout_id, hr_bpm, [1.1 - 0.02 * (hr - 150.0) for hr in hr_bpm]))
+        alpha1 = [alpha1_at_150 - 0.02 * (hr - 150.0) for hr in hr_bpm]
+        session.add(dfa_row(workout_id, hr_bpm, alpha1))
         session.add(
             WorkoutSuuntoThresholds(
                 workout_id=workout_id, aerobic_threshold_bpm=150.0, anaerobic_threshold_bpm=170.0
@@ -166,7 +176,9 @@ def add_dfa_with_thresholds(session: Session, account_id: int, count: int) -> No
 
 def test_alpha1_levels_are_estimated_into_the_form_without_saving(client, session) -> None:
     account_id = add_account(client)
-    add_dfa_with_thresholds(session, account_id, 12)  # June 2024: within a year of the start
+    # June 2024, within a year of the start: 12 rides count, 5 walks with alpha1 2.0 do not.
+    add_dfa_with_thresholds(session, account_id, range(12), CYCLING_ACTIVITY_ID, 1.1)
+    add_dfa_with_thresholds(session, account_id, range(20, 25), WALKING_ACTIVITY_ID, 2.0)
     page = f"/accounts/{account_id}"
     form = {
         "valid_from": "2024-07-01",

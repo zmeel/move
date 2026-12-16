@@ -1,6 +1,10 @@
 """Suggest personal alpha1 levels for a profile: estimated from the account's DFA windows around
 the thresholds Suunto ZoneSense gave in the same workouts (move/analysis/alpha1_estimate.py).
 
+Only spinning and cycling count: DFA alpha1 is studied in continuous endurance exercise. In
+strength training the heart rate comes in bursts (and with breath holding), so alpha1 there says
+nothing about the thresholds; on real data it pushed the estimate from about 0.9 to 1.02.
+
 Nothing is saved: the form is shown again with the levels filled in and how they came about.
 """
 
@@ -21,6 +25,7 @@ from move.db.queries.dfa import windows_with_thresholds
 from move.web.formatting import dutch_decimal
 from move.web.forms import DEFAULT_ALPHA1_LEVELS, PROFILE_NUMBERS, FormResult
 
+ESTIMATE_SPORTS = ("indoor_cycling", "cycling")
 HALF_PERIOD = timedelta(days=365)  # workouts in the year before and after the start date
 LEVEL_DECIMALS = 2
 LEVELS = (("alpha1_aerobic", "Aerobe drempel"), ("alpha1_anaerobic", "Anaerobe drempel"))
@@ -102,9 +107,11 @@ def estimate_line(label: str, estimate: LevelEstimate, value: float | None) -> s
 def suggest_alpha1_levels(
     session: Session, account_id: int, valid_from: date, zone: ZoneInfo
 ) -> Alpha1Suggestion:
-    """Estimate both levels from the workouts within a year of the profile's start date."""
+    """Estimate both levels from the spinning and cycling workouts within a year of the
+    profile's start date."""
     middle = datetime.combine(valid_from, time.min, tzinfo=zone)
-    rows = windows_with_thresholds(session, account_id, middle - HALF_PERIOD, middle + HALF_PERIOD)
+    period = (middle - HALF_PERIOD, middle + HALF_PERIOD)
+    rows = windows_with_thresholds(session, account_id, *period, ESTIMATE_SPORTS)
     estimates = estimates_for(rows)
     values = usable_values(estimates)
     lines = [estimate_line(label, estimates[name], values.get(name)) for name, label in LEVELS]

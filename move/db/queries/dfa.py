@@ -4,12 +4,19 @@ from collections.abc import Collection
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import Select, delete, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from move.db.advisory_locks import lock_metrics_for_clearing
-from move.db.models import Workout, WorkoutDfa, WorkoutHrv, WorkoutSuuntoThresholds
+from move.db.models import (
+    ActivityType,
+    SportType,
+    Workout,
+    WorkoutDfa,
+    WorkoutHrv,
+    WorkoutSuuntoThresholds,
+)
 
 
 def workouts_needing_dfa(
@@ -62,12 +69,9 @@ def clear_dfa(session: Session, account_id: int) -> None:
     session.execute(delete(WorkoutDfa).where(WorkoutDfa.workout_id.in_(workout_ids)))
 
 
-def windows_with_thresholds(
-    session: Session, account_id: int, start: datetime, end: datetime
-) -> list[Any]:
-    """Per workout of the account started in [start, end) with Suunto thresholds: the heart rate
-    and alpha1 of its windows and its aerobic and anaerobic threshold."""
-    query = (
+def window_threshold_query() -> Select:
+    """Windows and Suunto thresholds per workout, with the workout's sport for filtering."""
+    return (
         select(
             WorkoutDfa.window_hr_bpm,
             WorkoutDfa.window_alpha1,
@@ -76,7 +80,20 @@ def windows_with_thresholds(
         )
         .join(Workout, Workout.id == WorkoutDfa.workout_id)
         .join(WorkoutSuuntoThresholds, WorkoutSuuntoThresholds.workout_id == Workout.id)
-        .where(Workout.account_id == account_id, Workout.start_time >= start)
-        .where(Workout.start_time < end)
+        .join(ActivityType, ActivityType.activity_id == Workout.activity_id)
+        .join(SportType, SportType.id == ActivityType.sport_type_id)
+    )
+
+
+def windows_with_thresholds(
+    session: Session, account_id: int, start: datetime, end: datetime, sport_codes: Collection[str]
+) -> list[Any]:
+    """Per workout of these sports of the account started in [start, end) with Suunto
+    thresholds: the heart rate and alpha1 of its windows and its two thresholds."""
+    query = window_threshold_query().where(
+        Workout.account_id == account_id,
+        Workout.start_time >= start,
+        Workout.start_time < end,
+        SportType.code.in_(list(sport_codes)),
     )
     return list(session.execute(query))
