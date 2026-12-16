@@ -17,6 +17,7 @@ from move.db.models.workout_details import (
     WorkoutMetrics,
     WorkoutSample,
 )
+from move.db.models.workout_dfa import WorkoutDfa
 from move.db.models.workouts import Workout
 
 __all__ = [
@@ -40,6 +41,7 @@ __all__ = [
     "SyncRun",
     "User",
     "Workout",
+    "WorkoutDfa",
     "WorkoutHrv",
     "WorkoutLap",
     "WorkoutMetrics",

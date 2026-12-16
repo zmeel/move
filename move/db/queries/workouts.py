@@ -53,7 +53,7 @@ def upsert_workout(session: Session, account_id: int, columns: dict[str, Any]) -
 
 
 def delete_workout_details(session: Session, workout_id: int) -> None:
-    """Remove samples, laps and RR intervals, before a workout is imported again."""
+    """Remove samples, laps and RR intervals (and so its DFA row), before a re-import."""
     for model in (WorkoutSample, WorkoutLap, WorkoutHrv):
         session.execute(delete(model).where(model.workout_id == workout_id))
 

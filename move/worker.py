@@ -3,9 +3,10 @@
 Every minute the worker checks which accounts are due: those the web app queued
 ("Nu synchroniseren") and those not synchronised for the interval set on the settings
 screen (default MOVE_SYNC_INTERVAL_MINUTES). A second job calculates the derived values
-(TRIMP, zones, guideline minutes) of workouts that miss them. A third job makes the nightly
+(TRIMP, zones, guideline minutes) of workouts that miss them, and DFA alpha1 of workouts with
+RR intervals. A third job makes the nightly
 database back-up at 03:30 local time and restores a back-up chosen on the settings screen;
-sync and metrics pause while a back-up is restored. A fourth job looks up the surface of plan
+sync, metrics and DFA pause while a back-up is restored. A fourth job looks up the surface of plan
 routes in OpenStreetMap every two minutes, when MOVE_SURFACE_LOOKUP is on (it is off by default).
 
 Usage:
@@ -13,7 +14,7 @@ Usage:
     python -m move.worker --sync-now         synchronise all active accounts, calculate, stop
                                              (next to a running worker: whichever process gets
                                              the sync lock first does the synchronising)
-    python -m move.worker --compute-metrics  calculate missing metrics once and stop
+    python -m move.worker --compute-metrics  calculate missing metrics and DFA once, stop
 """
 
 import argparse
@@ -28,11 +29,13 @@ from move.backup.jobs import BackupJob, recover_interrupted_restore
 from move.config import get_settings
 from move.importer.runner import sync_all_now, sync_due_accounts
 from move.metrics.compute import compute_metrics_job
+from move.metrics.dfa_job import compute_dfa_job
 from move.osm.surface_lookup import surface_job
 
 LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
 SYNC_JOB_ID = "sync"
 METRICS_JOB_ID = "metrics"
+DFA_JOB_ID = "dfa"
 BACKUP_JOB_ID = "backup"
 SURFACE_JOB_ID = "surface"
 CHECK_INTERVAL_S = 60
@@ -75,7 +78,12 @@ def build_scheduler(check_interval_s: int = CHECK_INTERVAL_S) -> BlockingSchedul
     """Create a scheduler with the sync check, the metrics, back-up and surface jobs."""
     scheduler = BlockingScheduler(timezone="UTC")
     gate = MaintenanceGate()
-    for job, job_id in ((sync_due_accounts, SYNC_JOB_ID), (compute_metrics_job, METRICS_JOB_ID)):
+    minute_jobs = (
+        (sync_due_accounts, SYNC_JOB_ID),
+        (compute_metrics_job, METRICS_JOB_ID),
+        (compute_dfa_job, DFA_JOB_ID),
+    )
+    for job, job_id in minute_jobs:
         add_interval_job(scheduler, gate.guarded(job), job_id, check_interval_s)
     add_interval_job(scheduler, BackupJob(gate), BACKUP_JOB_ID, BACKUP_CHECK_INTERVAL_S)
     surface = gate.guarded(surface_job_for(gate))
@@ -88,7 +96,9 @@ def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Move background worker")
     parser.add_argument("--sync-now", action="store_true", help="synchronise once and stop")
     parser.add_argument(
-        "--compute-metrics", action="store_true", help="calculate missing metrics once and stop"
+        "--compute-metrics",
+        action="store_true",
+        help="calculate missing metrics and DFA once and stop",
     )
     return parser.parse_args(argv)
 
@@ -112,6 +122,7 @@ def main(argv: list[str] | None = None) -> None:
         if arguments.sync_now:
             sync_all_now()
         compute_metrics_job()
+        compute_dfa_job()
         return
     recover_interrupted_restore(get_settings())
     logger.info(
