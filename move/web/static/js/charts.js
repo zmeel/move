@@ -1,6 +1,7 @@
 // Draws every <canvas data-chart="..."> on the page with Chart.js.
 // The server sends a small spec: kind (bar, line, scatter), title, labels, datasets
-// (label, data, color, optional type, dashed, stack, point_colors, point_sizes, hollow) and options
+// (label, data, color, optional type, dashed, stack, point_colors, point_sizes, hollow, gaps: a
+// missing value breaks the line instead of being bridged) and options
 // y_title, x_title, stacked, x_dates with time_zone (x in ms since 1970, shown as a date) and
 // links (one URL per data index: a click on a point or bar opens it), per chart or per series.
 "use strict";
@@ -36,6 +37,7 @@ function chartDataset(spec, series) {
   if (series.type) dataset.type = series.type;
   if (series.dashed) Object.assign(dataset, { borderDash: [6, 4], borderWidth: 1 });
   if (series.stack) dataset.stack = series.stack;
+  if (series.gaps) dataset.spanGaps = false;
   pointStyle(dataset, series);
   return dataset;
 }

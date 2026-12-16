@@ -30,6 +30,35 @@
 {% with spec = relative_chart, tall = True %}{% include "_chart.html" %}{% endwith %}
 {% if correlation %}<p><strong>Samenhang van de hartslagen:</strong> {{ correlation }}</p>{% endif %}
 
+<div class="measure-switch" data-measure-switch>
+<div class="measure-heading">
+  <h2>DFA-α1</h2>
+  <label class="measure-select">Toon
+    <select data-measure-select>
+      <option value="alpha1">α1 (Move)</option>
+      <option value="ddfa">ddfa (Suunto)</option>
+    </select>
+  </label>
+</div>
+<div data-measure-panel="alpha1">
+  <p class="muted">α1 per venster van twee minuten, uit de slag-tot-slagtijden van de borstband,
+    zoals op de workoutpagina. Boven de aerobe drempellijn rij je rustig, onder de anaerobe
+    drempellijn zwaar. Een gat in de lijn is een venster zonder α1: de hartslag veranderde er meer
+    dan 10 bpm of er zaten te veel foute slagen in. Bij intervallen valt daardoor veel weg.</p>
+  {% if has_alpha1 %}
+  {% with spec = alpha1_chart, tall = True %}{% include "_chart.html" %}{% endwith %}
+  {% else %}<p>Geen van beiden heeft bruikbare slag-tot-slagtijden in deze sessie.</p>{% endif %}
+</div>
+<div data-measure-panel="ddfa" hidden>
+  <p class="muted">ddfa is de α1 die het Suunto-horloge zelf berekent, hier gemiddeld per 30
+    seconden. Suunto rekent anders (eigen vensters en filtering) en komt vaak lager uit dan Move,
+    dus vergelijk de twee personen in deze grafiek met elkaar, niet met de α1 van Move.</p>
+  {% if has_ddfa %}
+  {% with spec = ddfa_chart, tall = True %}{% include "_chart.html" %}{% endwith %}
+  {% else %}<p>Het horloge gaf in deze sessie geen ddfa.</p>{% endif %}
+</div>
+</div>
+
 <h2>Vergelijking</h2>
 <div class="table-scroll">
 <table class="plain comparison">

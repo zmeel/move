@@ -9,6 +9,7 @@ from move.db.queries.spinning import pte_by_workout, spinning_workouts, trimp_by
 from move.web.competition_charts import colors_by_person
 from move.web.dependencies import DatabaseSession
 from move.web.routes.workouts import display_zone
+from move.web.spinning_dfa import spinning_dfa_context
 from move.web.spinning_measures import (
     PTE,
     TRIMP,
@@ -73,6 +74,8 @@ def spinning(request: Request, session: DatabaseSession) -> HTMLResponse:
     }
     if pair:
         grid = time_grid(*pair)
-        context.update(spinning_context(load_riders(session, pair, names, grid), grid, zone))
+        riders = load_riders(session, pair, names, grid)
+        context.update(spinning_context(riders, grid, zone))
+        context.update(spinning_dfa_context(session, riders, grid, zone))
         context.update(session_measure_charts(session, pairs, names, pair_key(pair)))
     return templates.TemplateResponse(request, "spinning.html", context)

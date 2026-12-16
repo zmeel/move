@@ -1,10 +1,12 @@
 """The spinning workouts of everyone, to find the sessions people did together."""
 
+from typing import Any
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from move.analysis.joint_sessions import TimedWorkout
-from move.db.models import Account, SportType, Workout, WorkoutMetrics
+from move.db.models import Account, SportType, Workout, WorkoutMetrics, WorkoutSample
 from move.db.queries.workout_list import base_query
 
 SPINNING_SPORT = "indoor_cycling"
@@ -31,3 +33,11 @@ def pte_by_workout(session: Session, workout_ids: list[int]) -> dict[int, float]
         Workout.id.in_(workout_ids), Workout.suunto_pte.is_not(None)
     )
     return {row.id: row.suunto_pte for row in session.execute(query)}
+
+
+def ddfa_samples(session: Session, workout_id: int) -> list[Any]:
+    """(ts, ddfa) of the samples where the watch gave Suunto's DFA alpha1, in time order."""
+    query = select(WorkoutSample.ts, WorkoutSample.ddfa).where(
+        WorkoutSample.workout_id == workout_id, WorkoutSample.ddfa.is_not(None)
+    )
+    return list(session.execute(query.order_by(WorkoutSample.ts)))

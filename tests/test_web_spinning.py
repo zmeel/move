@@ -1,11 +1,12 @@
 """The spinning page: a joint session of the admin and piet, with synthetic heart rate."""
 
+import random
 from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy.orm import Session
 
-from move.db.models import Workout, WorkoutMetrics, WorkoutSample
+from move.db.models import Workout, WorkoutHrv, WorkoutMetrics, WorkoutSample
 from move.db.queries.accounts import create_account
 from tests.user_helpers import admin_client, client_as, new_user
 
@@ -93,3 +94,18 @@ def test_the_trimp_and_pte_charts_show_every_joint_session(session: Session, pie
     assert "/spinning?session=" in page and "#1f2933" in page
     assert "PTE per gezamenlijke sessie" in page and "3.4" in page
     assert "data-measure-select" in page and 'data-measure-panel="pte" hidden' in page
+
+
+def test_dfa_alpha1_and_suuntos_ddfa_of_both_riders(session: Session, piet_id) -> None:
+    mine, his = sorted(workout.id for workout in session.query(Workout).all())[:2]
+    generator = random.Random(4)
+    rr_ms = [750.0 + generator.gauss(0.0, 20.0) for _ in range(660)]  # 13 windows at 80 bpm
+    session.add(WorkoutHrv(workout_id=mine, rr_intervals_ms=rr_ms))
+    for sample in session.query(WorkoutSample).filter_by(workout_id=his):
+        sample.ddfa = 0.42
+    session.flush()
+    page = admin_client(session).get("/spinning").text
+    assert "DFA-α1 per venster van 2 minuten (Move)" in page
+    assert "Aerobe drempel (0,75)" in page and "Geen van beiden" not in page
+    assert "ddfa van het horloge (Suunto), per 30 s" in page and "0.42" in page
+    assert 'data-measure-panel="ddfa" hidden' in page
