@@ -6,6 +6,7 @@
   <script src="{{ static_url('vendor/chart.umd.min.js') }}" defer></script>
   <script src="{{ static_url('js/common.js') }}" defer></script>
   <script src="{{ static_url('js/workout_detail.js') }}" defer></script>
+  <script src="{{ static_url('js/workout_dfa.js') }}" defer></script>
 {% endblock %}
 {% block content %}
 <p><a href="/workouts">← Workouts</a></p>
@@ -49,6 +50,8 @@
   <p class="muted">Grafieken laden…</p>
 </div>
 {% endif %}
+
+{% if dfa %}{% include "_workout_dfa.html" %}{% endif %}
 
 <h2>Tijd per zone{% if zones.is_estimate %} <span class="estimate">schatting</span>{% endif %}</h2>
 {% include "_workout_zones.html" %}

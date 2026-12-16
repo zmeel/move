@@ -14,6 +14,7 @@ from move.web.analyses import (
     records_tab,
     volume_tab,
 )
+from move.web.analyses.condition_hrvt1 import hrvt1_chart
 from move.web.analyses.counts import source_counts
 from move.web.analyses.request import parse_analysis_request
 from tests.analysis_helpers import ZONE, tab_inputs, workout
@@ -147,3 +148,15 @@ def test_condition_averages_a_month_by_duration() -> None:
     speed_chart = condition_tab.cycling_charts(rides)[0]
     # (5 x 3 + 8 x 1) / 4 h = 5.75 m/s = 20.7 km/h; unweighted it would be 23.4 km/h
     assert speed_chart["datasets"][0]["data"] == [20.7]
+
+
+def test_hrvt1_is_a_series_per_sport_with_links() -> None:
+    walk = workout(date(2026, 3, 2), id=7, hrvt1_bpm=141.6)
+    ride = workout(
+        date(2026, 3, 3), id=8, sport_code="cycling", sport_name="Fietsen", hrvt1_bpm=132.0
+    )
+    spec = hrvt1_chart([walk, ride, workout(date(2026, 3, 4))])
+    by_label = {series["label"]: series for series in spec["datasets"]}
+    assert [point["y"] for point in by_label["Fietsen"]["data"]] == [132]
+    assert by_label[walk.sport_name]["links"] == ["/workouts/7"]
+    assert hrvt1_chart([workout(date(2026, 3, 4))]) is None

@@ -1,4 +1,4 @@
-"""Tab Condition (SPEC 8.5): VO2max trend, walking and cycling per month, spinning, resting HR."""
+"""Tab Condition (SPEC 8.5): VO2max, HRVT1, walking and cycling per month, spinning, resting HR."""
 
 from collections import defaultdict
 from collections.abc import Callable
@@ -7,6 +7,7 @@ from datetime import date
 from move.analysis.statistics import linear_trend_per_day
 from move.db.queries.analysis_data import AnalysisWorkout
 from move.web.analyses.charts import chart, dataset, day_label, month_label
+from move.web.analyses.condition_hrvt1 import hrvt1_chart
 from move.web.analyses.inputs import TabInputs
 
 MS_TO_KMH = 3.6
@@ -138,6 +139,7 @@ def build(inputs: TabInputs) -> dict:
     return {
         "vo2max_chart": vo2max,
         "vo2max_trend": trend,
+        "hrvt1_chart": hrvt1_chart(workouts),
         "charts": [*walking_charts(workouts), *cycling_charts(workouts), indoor_chart(workouts)],
         "spinning": spinning_rows(workouts),
         "resting_chart": resting_chart(inputs.resting_heart_rates),

@@ -66,6 +66,8 @@ VARIABLES = (
     Variable("steps", "Stappen", "", SUM),
     Variable("suunto_recovery_time_s", "Hersteltijd (Suunto)", "u", MEAN, 1 / S_PER_HOUR, 1),
     Variable("vo2max", "VO2max (Suunto)", "ml/kg/min", MEAN, 1.0, 1),
+    Variable("hrvt1_bpm", "HRVT1 (DFA-α1)", "bpm", MEAN),
+    Variable("alpha1_median", "Mediaan DFA-α1", "", MEAN, 1.0, 2),
 )
 VARIABLES_BY_KEY = {variable.key: variable for variable in VARIABLES}
 

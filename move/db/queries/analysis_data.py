@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from move.db.models import AthleteProfile, SportType, Workout, WorkoutMetrics
+from move.db.models import AthleteProfile, SportType, Workout, WorkoutDfa, WorkoutMetrics
 from move.db.queries.workout_list import WorkoutFilter, apply_filter, base_query
 
 
@@ -41,6 +41,7 @@ class AnalysisWorkout:
     best_power_w: dict[int, float]
     seiler_zones_s: list[int] | None = None
     zone_method: str | None = None
+    hrvt1_bpm: float | None = None
 
 
 WORKOUT_COLUMNS = (
@@ -73,6 +74,7 @@ METRIC_COLUMNS = (
     WorkoutMetrics.best_power_5min_w,
     WorkoutMetrics.best_power_20min_w,
     WorkoutMetrics.best_power_60min_w,
+    WorkoutDfa.hrvt1_bpm,
 )
 BEST_POWER_WINDOWS_S = (300, 1200, 3600)
 
@@ -95,6 +97,7 @@ def analysis_workouts(
     """All workouts matching the filter, oldest first, with their metrics where calculated."""
     query = base_query(*WORKOUT_COLUMNS, *METRIC_COLUMNS)
     query = query.outerjoin(WorkoutMetrics, WorkoutMetrics.workout_id == Workout.id)
+    query = query.outerjoin(WorkoutDfa, WorkoutDfa.workout_id == Workout.id)
     query = apply_filter(query, workout_filter).order_by(Workout.start_time)
     return [workout_from(row, zone) for row in session.execute(query)]
 

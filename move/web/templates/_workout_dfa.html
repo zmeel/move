@@ -1,0 +1,38 @@
+<h2>DFA-α1 <span class="estimate">schatting</span></h2>
+<details class="help explanation">
+  <summary>Wat zie je hier?</summary>
+  <p>DFA-α1 meet hoe regelmatig je hartslag van slag tot slag varieert. In rust en bij rustig
+     duurwerk ligt α1 rond 1; boven je aerobe drempel zakt α1 onder 0,75 en boven je anaerobe
+     drempel onder 0,5 (Rogers et al. 2021; Gronwald et al. 2020). Move rekent α1 elke 30 seconden
+     uit over de laatste twee minuten.</p>
+  <p><strong>HRVT1</strong> is de hartslag waarbij α1 door 0,75 gaat: een schatting van je aerobe
+     drempel. Die is alleen te bepalen als de workout zelf rustig én boven de drempel ging; een
+     oplopende inspanningstest geeft het betrouwbaarste getal. Bij een gelijkmatige workout blijft
+     HRVT1 leeg.</p>
+  <p>Het werkt alleen met slag-tot-slagtijden van een borstband. Een polssensor meet die niet goed
+     genoeg. Vensters met meer dan 5 % foute slagen telt Move niet mee.</p>
+</details>
+<dl class="figures">
+  {% for label, value in dfa.figures %}
+  <div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+  {% endfor %}
+</dl>
+{% if dfa.noisy %}
+<p class="flash">Meer dan 3 % van de slagen is een artefact. Dan kan α1 afwijken; kijk of de
+  borstband goed zat.</p>
+{% endif %}
+{% if dfa.has_windows %}
+<table class="plain">
+  <thead><tr><th>α1-zone</th><th>Tijd</th><th>Aandeel</th></tr></thead>
+  <tbody>
+  {% for zone in dfa.zones %}
+    <tr><td>{{ zone.label }}</td><td class="number">{{ zone.time }}</td>
+        <td class="number">{{ (zone.share * 100) | round | int }} %</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<div class="chart dfa-chart"><canvas id="dfa-chart" data-dfa-url="/api/workouts/{{ workout.id }}/dfa"
+     role="img" aria-label="DFA-α1 en hartslag in de tijd"></canvas></div>
+{% else %}
+<p class="muted">Te weinig bruikbare slagen voor een venster van twee minuten.</p>
+{% endif %}

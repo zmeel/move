@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
 
-from move.db.models import Account, SportType, Workout, WorkoutMetrics
+from move.db.models import Account, SportType, Workout, WorkoutDfa, WorkoutMetrics
 from move.db.queries.workout_list import base_query
 
 WORKOUT_VALUE_COLUMNS = (
@@ -41,7 +41,9 @@ METRIC_VALUE_COLUMNS = (
     WorkoutMetrics.best_power_20min_w,
     WorkoutMetrics.best_power_60min_w,
 )
-VALUE_KEYS = tuple(column.key for column in (*WORKOUT_VALUE_COLUMNS, *METRIC_VALUE_COLUMNS))
+DFA_VALUE_COLUMNS = (WorkoutDfa.hrvt1_bpm, WorkoutDfa.alpha1_median)
+VALUE_COLUMNS = (*WORKOUT_VALUE_COLUMNS, *METRIC_VALUE_COLUMNS, *DFA_VALUE_COLUMNS)
+VALUE_KEYS = tuple(column.key for column in VALUE_COLUMNS)
 
 
 @dataclass(frozen=True)
@@ -73,10 +75,10 @@ def explore_workouts(
         Workout.start_time,
         Account.user_id,
         SportType.code,
-        *WORKOUT_VALUE_COLUMNS,
-        *METRIC_VALUE_COLUMNS,
+        *VALUE_COLUMNS,
     )
     query = query.outerjoin(WorkoutMetrics, WorkoutMetrics.workout_id == Workout.id)
+    query = query.outerjoin(WorkoutDfa, WorkoutDfa.workout_id == Workout.id)
     query = query.where(Workout.account_id.in_(account_ids))
     query = query.where(Workout.start_time >= start, Workout.start_time < end)
     rows = session.execute(query.order_by(Workout.start_time, Workout.id)).mappings()

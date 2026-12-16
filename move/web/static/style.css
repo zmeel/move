@@ -347,6 +347,10 @@ dl.figures dd {
   border-radius: 4px;
 }
 
+.dfa-chart {
+  height: 18rem;
+}
+
 .share {
   display: flex;
   align-items: center;

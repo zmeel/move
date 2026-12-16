@@ -1,0 +1,48 @@
+"""DFA alpha1 on the workout page: HRVT1, median alpha1, time per alpha1 zone, data quality."""
+
+from move.db.models import WorkoutDfa
+from move.web.formatting import duration_text, whole_text
+from move.web.workout_metrics_view import decimal_text
+
+PERCENT = 100.0
+ZONE_LABELS = (
+    "Onder de aerobe drempel (α1 > 0,75)",
+    "Tussen de drempels",
+    "Boven de anaerobe drempel (α1 < 0,5)",
+)
+UNRELIABLE_ARTEFACT_SHARE = 0.03  # above this share alpha1 drifts (Rogers et al. 2021, Sensors)
+
+
+def dfa_figures(row: WorkoutDfa) -> list[tuple[str, str]]:
+    """HRVT1 (or why it is missing), median alpha1, windows and the share of artefact beats."""
+    hrvt1 = whole_text(row.hrvt1_bpm, "bpm") if row.hrvt1_bpm else "niet te bepalen"
+    median = decimal_text(row.alpha1_median, 2) if row.alpha1_median is not None else "–"
+    windows = f"{row.window_count} van {row.window_count + row.skipped_count}"
+    artefacts = decimal_text(row.artefact_share * PERCENT, 1, "%")
+    return [
+        ("HRVT1 (α1 = 0,75)", hrvt1),
+        ("Mediaan α1", median),
+        ("Bruikbare vensters", windows),
+        ("Artefacten", artefacts),
+    ]
+
+
+def zone_rows(row: WorkoutDfa) -> list[dict]:
+    """Per alpha1 zone: label, time and share of the windows with alpha1."""
+    total_s = sum(row.alpha1_zones_s) or 1
+    return [
+        {"label": label, "time": duration_text(seconds), "share": seconds / total_s}
+        for label, seconds in zip(ZONE_LABELS, row.alpha1_zones_s, strict=True)
+    ]
+
+
+def dfa_view(row: WorkoutDfa | None) -> dict | None:
+    """What the page shows about DFA alpha1, or None when the workout has no DFA row yet."""
+    if row is None:
+        return None
+    return {
+        "figures": dfa_figures(row),
+        "zones": zone_rows(row) if row.window_count else [],
+        "noisy": row.artefact_share > UNRELIABLE_ARTEFACT_SHARE,
+        "has_windows": row.window_count > 0,
+    }

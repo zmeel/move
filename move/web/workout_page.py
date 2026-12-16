@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from move.config import get_settings
 from move.db.models import Workout
+from move.db.queries.dfa import dfa_of
 from move.db.queries.workout_detail import WorkoutDetail, laps_of, metrics_of
 from move.metrics.settings import zone_model_for_account
 from move.web.formatting import (
@@ -18,6 +19,7 @@ from move.web.formatting import (
     whole_text,
 )
 from move.web.templating import templates
+from move.web.workout_dfa_view import dfa_view
 from move.web.workout_metrics_view import metrics_view
 from move.web.workout_zones import zone_summary
 
@@ -106,6 +108,7 @@ def render_workout_page(request: Request, session: Session, detail: WorkoutDetai
         "laps": laps_of(session, workout.id),
         "zones": zone_summary(session, workout, zone, zone_model, metrics),
         "metrics": metrics_view(metrics),
+        "dfa": dfa_view(dfa_of(session, workout.id)),
         "has_route": workout.route is not None,
     }
     return templates.TemplateResponse(request, "workout_detail.html", context)

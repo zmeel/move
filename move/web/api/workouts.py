@@ -1,9 +1,11 @@
-"""JSON endpoints for workouts: the list, the chart series and the route."""
+"""JSON endpoints for workouts: the list, the chart series, DFA alpha1 and the route."""
 
 from dataclasses import asdict
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
+from move.analysis.dfa_windows import dfa_windows
+from move.db.queries.dfa import rr_intervals
 from move.db.queries.workout_detail import chart_samples, route_geojson
 from move.db.queries.workout_list import list_workouts
 from move.web.api.schemas import RouteFeature, WorkoutListItem, WorkoutListResponse
@@ -14,6 +16,7 @@ from move.web.viewer import VisibleAccounts, current_viewer
 from move.web.workout_filters import parse_workout_filter
 
 HTTP_NOT_FOUND = 404
+ALPHA1_DECIMALS = 3
 
 router = APIRouter(
     prefix="/api/workouts", tags=["workouts"], dependencies=[Depends(current_viewer)]
@@ -47,6 +50,25 @@ def workout_series(
         "power_w": [sample.power_w for sample in samples],
     }
     return chart_series([sample.ts for sample in samples], series)
+
+
+@router.get("/{workout_id}/dfa")
+def workout_dfa(
+    session: DatabaseSession, workout_id: VisibleWorkoutId
+) -> dict[str, list[float | None]]:
+    """Alpha1 and heart rate per two-minute window, at the middle of the window (seconds after
+    the first beat); calculated from the RR intervals on request, empty without them."""
+    windows = dfa_windows(rr_intervals(session, workout_id))
+    return {
+        "middle_s": [window.middle_s for window in windows],
+        "alpha1": [rounded(window.alpha1, ALPHA1_DECIMALS) for window in windows],
+        "hr_bpm": [rounded(window.hr_bpm, 1) for window in windows],
+    }
+
+
+def rounded(value: float | None, decimals: int) -> float | None:
+    """The value rounded for JSON, or None."""
+    return None if value is None else round(value, decimals)
 
 
 @router.get("/{workout_id}/route")

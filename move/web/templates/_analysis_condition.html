@@ -14,6 +14,13 @@
 {% else %}
 <p class="muted">Geen VO2max van Suunto in deze periode.</p>
 {% endif %}
+{% if data.hrvt1_chart %}
+{% with spec = data.hrvt1_chart %}{% include "_chart.html" %}{% endwith %}
+<p class="muted">HRVT1 is de hartslag waarbij DFA-α1 door 0,75 gaat: een schatting van je aerobe
+  drempel uit de slag-tot-slagtijden van een borstband. Alleen workouts die zelf rustig én boven de
+  drempel gingen geven een punt. Een stijgende HRVT1 bij dezelfde sport wijst op een betere
+  duurconditie. Klik op een punt voor de workout.</p>
+{% endif %}
 {% for spec in data.charts %}{% if spec.labels %}{% include "_chart.html" %}{% endif %}{% endfor %}
 {% if data.resting_chart %}{% with spec = data.resting_chart %}{% include "_chart.html" %}{% endwith %}{% endif %}
 {% if data.spinning %}
