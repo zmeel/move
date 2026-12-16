@@ -49,6 +49,7 @@ def test_only_workouts_with_rr_get_a_row_once(session: Session, workout_ids) -> 
     assert row.alpha1_median == pytest.approx(0.5, abs=0.2)
     assert row.hrvt1_bpm is None  # a steady workout never crosses the threshold
     assert sum(row.alpha1_zones_s) == 13 * 30
+    assert len(row.window_hr_bpm) == len(row.window_alpha1) == 13
     assert (row.alpha1_aerobic, row.alpha1_anaerobic) == (0.75, 0.5)  # no profile: the default
     assert session.get(WorkoutDfa, workout_ids[1]) is None
     assert run(session) == 0

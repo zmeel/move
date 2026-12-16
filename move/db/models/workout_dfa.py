@@ -38,4 +38,7 @@ class WorkoutDfa(Base):
     hrvt1_bpm: Mapped[float | None] = mapped_column(REAL)
     # Seconds with alpha1 above the aerobic level, between the levels and below the anaerobic.
     alpha1_zones_s: Mapped[list[int]] = mapped_column(ARRAY(Integer))
+    # Heart rate and alpha1 of every window with alpha1, in time order (for the level estimate).
+    window_hr_bpm: Mapped[list[float]] = mapped_column(ARRAY(REAL))
+    window_alpha1: Mapped[list[float]] = mapped_column(ARRAY(REAL))
     calculated_at: Mapped[datetime] = mapped_column(server_default=func.now())

@@ -1,6 +1,7 @@
 """Reading RR intervals for DFA alpha1 and storing the result per workout (workout_dfa)."""
 
 from collections.abc import Collection
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy import delete, func, or_, select
@@ -8,7 +9,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from move.db.advisory_locks import lock_metrics_for_clearing
-from move.db.models import Workout, WorkoutDfa, WorkoutHrv
+from move.db.models import Workout, WorkoutDfa, WorkoutHrv, WorkoutSuuntoThresholds
 
 
 def workouts_needing_dfa(
@@ -59,3 +60,23 @@ def clear_dfa(session: Session, account_id: int) -> None:
     lock_metrics_for_clearing(session)
     workout_ids = select(Workout.id).where(Workout.account_id == account_id)
     session.execute(delete(WorkoutDfa).where(WorkoutDfa.workout_id.in_(workout_ids)))
+
+
+def windows_with_thresholds(
+    session: Session, account_id: int, start: datetime, end: datetime
+) -> list[Any]:
+    """Per workout of the account started in [start, end) with Suunto thresholds: the heart rate
+    and alpha1 of its windows and its aerobic and anaerobic threshold."""
+    query = (
+        select(
+            WorkoutDfa.window_hr_bpm,
+            WorkoutDfa.window_alpha1,
+            WorkoutSuuntoThresholds.aerobic_threshold_bpm,
+            WorkoutSuuntoThresholds.anaerobic_threshold_bpm,
+        )
+        .join(Workout, Workout.id == WorkoutDfa.workout_id)
+        .join(WorkoutSuuntoThresholds, WorkoutSuuntoThresholds.workout_id == Workout.id)
+        .where(Workout.account_id == account_id, Workout.start_time >= start)
+        .where(Workout.start_time < end)
+    )
+    return list(session.execute(query))

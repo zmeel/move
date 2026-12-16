@@ -48,6 +48,8 @@ def hand_made_dfa(workout_id: int) -> WorkoutDfa:
         alpha1_median=0.81,
         hrvt1_bpm=145.0,
         alpha1_zones_s=[120, 180, 60],
+        window_hr_bpm=[],
+        window_alpha1=[],
     )
 
 

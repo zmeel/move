@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy.orm import Session
 
 from move.analysis.dfa_summary import DEFAULT_LEVELS, Alpha1Levels, DfaSummary, dfa_summary
-from move.analysis.dfa_windows import dfa_windows
+from move.analysis.dfa_windows import DfaWindow, dfa_windows
 from move.config import get_settings
 from move.db.advisory_locks import lock_metrics_for_reading
 from move.db.models import AthleteProfile, Workout
@@ -22,7 +22,8 @@ from move.db.queries.metrics import profile_for_metrics
 from move.db.session import get_session_factory
 
 # 2: windows whose heart rate changes more than 10 bpm get no alpha1.
-DFA_ALGORITHM_VERSION = 2
+# 3: the heart rate and alpha1 of every window are kept (window_hr_bpm, window_alpha1).
+DFA_ALGORITHM_VERSION = 3
 BATCH_SIZE = 20  # a long workout has tens of thousands of beats
 logger = logging.getLogger(__name__)
 # Workouts whose calculation failed in this process; retried after a restart of the worker.
@@ -64,11 +65,21 @@ def dfa_values(workout_id: int, summary: DfaSummary, levels: Alpha1Levels) -> di
     }
 
 
+def window_values(windows: list[DfaWindow]) -> dict:
+    """Heart rate and alpha1 of the windows that have both, for the level estimate."""
+    valid = [w for w in windows if w.alpha1 is not None and w.hr_bpm is not None]
+    return {
+        "window_hr_bpm": [w.hr_bpm for w in valid],
+        "window_alpha1": [w.alpha1 for w in valid],
+    }
+
+
 def compute_dfa_workout(session: Session, workout_id: int, zone: ZoneInfo) -> None:
     """Calculate and store the DFA row of one workout."""
     levels = levels_for_workout(session, workout_id, zone)
     windows = dfa_windows(queries.rr_intervals_for_dfa(session, workout_id))
-    queries.save_dfa(session, dfa_values(workout_id, dfa_summary(windows, levels), levels))
+    values = dfa_values(workout_id, dfa_summary(windows, levels), levels)
+    queries.save_dfa(session, {**values, **window_values(windows)})
 
 
 def compute_dfa_batch(session: Session, workout_ids: list[int]) -> int:
