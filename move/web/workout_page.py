@@ -7,8 +7,9 @@ from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
 from move.config import get_settings
-from move.db.models import Workout
+from move.db.models import Workout, WorkoutSuuntoThresholds
 from move.db.queries.dfa import dfa_of
+from move.db.queries.suunto_thresholds import thresholds_of
 from move.db.queries.workout_detail import WorkoutDetail, laps_of, metrics_of
 from move.metrics.settings import zone_model_for_account
 from move.web.formatting import (
@@ -72,6 +73,21 @@ def body_figures(workout: Workout) -> list[tuple[str, str]]:
     return [item for item in figures if item is not None]
 
 
+def threshold_figures(thresholds: WorkoutSuuntoThresholds | None) -> list[tuple[str, str]]:
+    """Suunto ZoneSense's aerobic and anaerobic threshold, where the watch wrote them."""
+    if thresholds is None:
+        return []
+    aerobic_bpm, anaerobic_bpm = (
+        thresholds.aerobic_threshold_bpm,
+        thresholds.anaerobic_threshold_bpm,
+    )
+    figures = [
+        figure("Aerobe drempel (Suunto)", aerobic_bpm, whole_text(aerobic_bpm, "bpm")),
+        figure("Anaerobe drempel (Suunto)", anaerobic_bpm, whole_text(anaerobic_bpm, "bpm")),
+    ]
+    return [item for item in figures if item is not None]
+
+
 def cleaning_notes(workout: Workout) -> list[str]:
     """Describe in Dutch what the import cleaned in this workout (SPEC section 8.8)."""
     report = workout.cleaning_report or {}
@@ -92,6 +108,13 @@ def source_text(workout: Workout) -> str:
     return "Alleen de samenvatting van Sports Tracker (geen meetpunten)"
 
 
+def page_figures(session: Session, detail: WorkoutDetail) -> list[tuple[str, str]]:
+    """The key figures at the top: movement, body, Suunto's values and thresholds."""
+    workout = detail.workout
+    thresholds = threshold_figures(thresholds_of(session, workout.id))
+    return movement_figures(workout, detail.sport_code) + body_figures(workout) + thresholds
+
+
 def render_workout_page(request: Request, session: Session, detail: WorkoutDetail) -> HTMLResponse:
     """Render the workout page; the map and charts load their data from the JSON API."""
     workout = detail.workout
@@ -102,7 +125,7 @@ def render_workout_page(request: Request, session: Session, detail: WorkoutDetai
         "detail": detail,
         "workout": workout,
         "duration": duration_text(workout.duration_s),
-        "figures": movement_figures(workout, detail.sport_code) + body_figures(workout),
+        "figures": page_figures(session, detail),
         "cleaning_notes": cleaning_notes(workout),
         "source_text": source_text(workout),
         "laps": laps_of(session, workout.id),

@@ -45,4 +45,19 @@ def dfa_view(row: WorkoutDfa | None) -> dict | None:
         "zones": zone_rows(row) if row.window_count else [],
         "noisy": row.artefact_share > UNRELIABLE_ARTEFACT_SHARE,
         "has_windows": row.window_count > 0,
+        "skipped_text": skipped_text(row),
     }
+
+
+def skipped_text(row: WorkoutDfa) -> str | None:
+    """Why windows got no alpha1: an unstable heart rate, or artefacts and too few beats."""
+    if not row.skipped_count:
+        return None
+    other = row.skipped_count - row.unstable_count
+    parts = []
+    if row.unstable_count:
+        parts.append(f"{row.unstable_count} omdat de hartslag erin meer dan 10 bpm veranderde")
+    if other:
+        parts.append(f"{other} door artefacten of te weinig slagen")
+    windows = "venster kreeg" if row.skipped_count == 1 else "vensters kregen"
+    return f"{row.skipped_count} {windows} geen α1: {' en '.join(parts)}."

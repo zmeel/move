@@ -25,6 +25,8 @@ class WorkoutDfa(Base):
     algorithm_version: Mapped[int] = mapped_column(SmallInteger)
     window_count: Mapped[int]
     skipped_count: Mapped[int]
+    # Of the skipped windows: those lost only because the heart rate changed more than 10 bpm.
+    unstable_count: Mapped[int] = mapped_column(Integer, server_default="0")
     # Mean share (0-1) of artefact beats per window.
     artefact_share: Mapped[float] = mapped_column(REAL)
     alpha1_median: Mapped[float | None] = mapped_column(REAL)

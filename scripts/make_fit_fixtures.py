@@ -32,6 +32,12 @@ WALKING_SECONDS = 60
 GPS_SPIKE_SECOND = 21  # one position about 1.1 km off the track
 INDOOR_SECONDS = 40
 SUUNTO_VERTICAL = 59
+# Developer field numbers as Suunto uses them; the thresholds are synthetic values.
+DDFA_FIELD = 18
+AEROBIC_FIELD = 13
+ANAEROBIC_FIELD = 14
+AEROBIC_THRESHOLD_BPM = 138.5
+ANAEROBIC_THRESHOLD_BPM = 162.0
 
 
 def epoch_ms(second: int) -> int:
@@ -50,9 +56,11 @@ def file_id(product_name: str) -> FileIdMessage:
     return message
 
 
-def session(sport: Sport, sub_sport: SubSport, duration_s: int) -> SessionMessage:
+def session(
+    sport: Sport, sub_sport: SubSport, duration_s: int, developer_fields: list | None = None
+) -> SessionMessage:
     """Return the session message with the sport the watch recorded."""
-    message = SessionMessage()
+    message = SessionMessage(developer_fields=developer_fields or [])
     message.timestamp = epoch_ms(duration_s)
     message.start_time = epoch_ms(0)
     message.sport = sport
@@ -99,24 +107,41 @@ def indoor_heart_rate(second: int) -> int | None:
     return 120 + second // 10
 
 
-def ddfa_definition() -> list:
-    """Messages that define the developer field 'ddfa' (as Suunto ZoneSense writes it)."""
+def float_field_description(number: int, name: str) -> FieldDescriptionMessage:
+    """Describe a float32 developer field."""
+    description = FieldDescriptionMessage()
+    description.developer_data_index = 0
+    description.field_definition_number = number
+    description.fit_base_type_id = BaseType.FLOAT32
+    description.field_name = name
+    return description
+
+
+def developer_definitions() -> list:
+    """Messages that define 'ddfa' and the two thresholds (as Suunto ZoneSense writes them)."""
     developer = DeveloperDataIdMessage()
     developer.application_id = b"synthetic-move-01"[:16]
     developer.developer_data_index = 0
-    description = FieldDescriptionMessage()
-    description.developer_data_index = 0
-    description.field_definition_number = 0
-    description.fit_base_type_id = BaseType.FLOAT32
-    description.field_name = "ddfa"
-    return [developer, description]
+    return [
+        developer,
+        float_field_description(DDFA_FIELD, "ddfa"),
+        float_field_description(AEROBIC_FIELD, "aerobic_threshold"),
+        float_field_description(ANAEROBIC_FIELD, "anaerobic_threshold"),
+    ]
+
+
+def float_developer_field(number: int, value: float) -> DeveloperField:
+    """A float32 developer field with its value."""
+    field = DeveloperField(
+        developer_data_index=0, field_id=number, size=4, base_type=BaseType.FLOAT32
+    )
+    field.set_value(0, value)
+    return field
 
 
 def indoor_record(second: int) -> RecordMessage:
     """Return one indoor cycling record with heart rate, cadence and ddfa, without GPS."""
-    ddfa = DeveloperField(developer_data_index=0, field_id=0, size=4, base_type=BaseType.FLOAT32)
-    ddfa.set_value(0, 0.75)
-    record = RecordMessage(developer_fields=[ddfa])
+    record = RecordMessage(developer_fields=[float_developer_field(DDFA_FIELD, 0.75)])
     record.timestamp = epoch_ms(second)
     heart_rate = indoor_heart_rate(second)
     if heart_rate is not None:
@@ -150,8 +175,19 @@ def indoor_messages() -> list:
     records = [indoor_record(second) for second in range(INDOOR_SECONDS)]
     rr_messages = [hrv([0.5, 0.5]), hrv([0.51, 0.49]), hrv([0.5])]
     laps = [lap(0, 0, 20, 121), lap(1, 20, 20, 123)]
-    sport = session(Sport.CYCLING, SubSport.INDOOR_CYCLING, INDOOR_SECONDS)
-    return [file_id("Suunto Vertical"), *ddfa_definition(), *records, *rr_messages, *laps, sport]
+    thresholds = [
+        float_developer_field(AEROBIC_FIELD, AEROBIC_THRESHOLD_BPM),
+        float_developer_field(ANAEROBIC_FIELD, ANAEROBIC_THRESHOLD_BPM),
+    ]
+    sport = session(Sport.CYCLING, SubSport.INDOOR_CYCLING, INDOOR_SECONDS, thresholds)
+    return [
+        file_id("Suunto Vertical"),
+        *developer_definitions(),
+        *records,
+        *rr_messages,
+        *laps,
+        sport,
+    ]
 
 
 def swim_messages() -> list:

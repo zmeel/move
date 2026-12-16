@@ -45,3 +45,6 @@ class ParsedFit:
     samples: list[Sample] = field(default_factory=list)
     laps: list[Lap] = field(default_factory=list)
     rr_intervals_ms: list[float] = field(default_factory=list)
+    # Suunto ZoneSense: the heart rates of the aerobic and anaerobic threshold (session message).
+    aerobic_threshold_bpm: float | None = None
+    anaerobic_threshold_bpm: float | None = None

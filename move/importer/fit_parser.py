@@ -1,4 +1,4 @@
-"""Read a FIT file into plain Python objects: samples, laps, RR intervals and the device.
+"""Read a FIT file into plain Python objects: samples, laps, RR intervals, device, thresholds.
 
 Pure: bytes in, a ParsedFit out. Field names follow the FIT profile; positions arrive in
 semicircles and are converted to degrees (degrees = semicircles x 180 / 2^31).
@@ -36,6 +36,8 @@ RECORD_FIELDS = {
 # Higher values are recording errors (FIT stores power as 0..65535); they also would not fit
 # the SMALLINT columns. Elite sprinters reach about 2500 W.
 PLAUSIBLE_MAXIMUM = {"hr": 255, "cadence": 255, "power_w": 3000}
+# A threshold outside this range is a placeholder (Suunto writes 0 when ZoneSense has none).
+THRESHOLD_RANGE_BPM = (40.0, 230.0)
 
 
 class FitParseError(ValueError):
@@ -126,6 +128,23 @@ def device_name_of(frame: fitdecode.FitDataMessage) -> str | None:
     return str(name).strip() or None
 
 
+def threshold_bpm(frame: fitdecode.FitDataMessage, name: str) -> float | None:
+    """A ZoneSense threshold of the session in bpm, or None when absent or implausible."""
+    value = field_value(frame, name)
+    if not isinstance(value, int | float):
+        return None
+    low, high = THRESHOLD_RANGE_BPM
+    return float(value) if low <= value <= high else None
+
+
+def add_session(parsed: ParsedFit, frame: fitdecode.FitDataMessage) -> None:
+    """Take the sport and Suunto's ZoneSense thresholds from the session message."""
+    parsed.sport = optional_text(field_value(frame, "sport"))
+    parsed.sub_sport = optional_text(field_value(frame, "sub_sport"))
+    parsed.aerobic_threshold_bpm = threshold_bpm(frame, "aerobic_threshold")
+    parsed.anaerobic_threshold_bpm = threshold_bpm(frame, "anaerobic_threshold")
+
+
 def add_frame(parsed: ParsedFit, frame: fitdecode.FitDataMessage) -> None:
     """Add what one FIT message holds to the parse result."""
     if frame.name == "record" and (sample := sample_from_record(frame)) is not None:
@@ -135,8 +154,7 @@ def add_frame(parsed: ParsedFit, frame: fitdecode.FitDataMessage) -> None:
     elif frame.name == "hrv":
         parsed.rr_intervals_ms.extend(rr_intervals_from_hrv(frame))
     elif frame.name == "session":
-        parsed.sport = optional_text(field_value(frame, "sport"))
-        parsed.sub_sport = optional_text(field_value(frame, "sub_sport"))
+        add_session(parsed, frame)
     elif frame.name == "file_id":
         parsed.device_name = device_name_of(frame)
 
@@ -180,3 +198,12 @@ def parse_fit(content: bytes) -> ParsedFit:
         add_frame(parsed, frame)
     parsed.samples = merge_samples_with_equal_time(parsed.samples)
     return parsed
+
+
+def read_thresholds(content: bytes) -> tuple[float | None, float | None]:
+    """Only Suunto's ZoneSense thresholds (aerobic, anaerobic) in bpm from a FIT file."""
+    parsed = ParsedFit()
+    for frame in read_data_frames(content):
+        if frame.name == "session":
+            add_session(parsed, frame)
+    return parsed.aerobic_threshold_bpm, parsed.anaerobic_threshold_bpm

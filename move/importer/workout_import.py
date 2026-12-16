@@ -17,6 +17,7 @@ from move.config import get_settings
 from move.db.models import Workout
 from move.db.queries.metrics import profile_for_metrics
 from move.db.queries.sports import ActivityInfo, activity_infos, add_unknown_activity
+from move.db.queries.suunto_thresholds import save_thresholds
 from move.db.queries.workouts import replace_workout_details, upsert_raw_file, upsert_workout
 from move.importer.fit_parser import FitParseError, parse_fit
 from move.importer.fit_types import ParsedFit
@@ -111,6 +112,14 @@ def apply_fit(context: ImportContext, workout: Workout, content: bytes, info: Ac
     workout.hr_coverage = heart_rate_coverage(samples)
     workout.cleaning_report = report.as_dict()
     workout.source = "fit" if samples else "summary"
+    store_thresholds(context.session, workout, parsed)
+
+
+def store_thresholds(session: Session, workout: Workout, parsed: ParsedFit) -> None:
+    """Store Suunto's ZoneSense thresholds of the FIT file (None when the watch had none)."""
+    save_thresholds(
+        session, workout.id, parsed.aerobic_threshold_bpm, parsed.anaerobic_threshold_bpm
+    )
 
 
 def import_workout(context: ImportContext, item: dict[str, Any]) -> None:

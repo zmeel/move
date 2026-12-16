@@ -21,6 +21,12 @@
   drempel gingen geven een punt. Een stijgende HRVT1 bij dezelfde sport wijst op een betere
   duurconditie. Klik op een punt voor de workout.</p>
 {% endif %}
+{% if data.suunto_thresholds_chart %}
+{% with spec = data.suunto_thresholds_chart %}{% include "_chart.html" %}{% endwith %}
+<p class="muted">De aerobe (dichte punten) en anaerobe drempel (open punten) die het horloge met
+  Suunto ZoneSense bepaalde. Suunto gebruikt daarvoor ook de slag-tot-slagtijden, maar een eigen
+  methode; het is een tweede schatting naast HRVT1.</p>
+{% endif %}
 {% for spec in data.charts %}{% if spec.labels %}{% include "_chart.html" %}{% endif %}{% endfor %}
 {% if data.resting_chart %}{% with spec = data.resting_chart %}{% include "_chart.html" %}{% endwith %}{% endif %}
 {% if data.spinning %}

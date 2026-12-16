@@ -10,13 +10,16 @@
      oplopende inspanningstest geeft het betrouwbaarste getal. Bij een gelijkmatige workout blijft
      HRVT1 leeg.</p>
   <p>Het werkt alleen met slag-tot-slagtijden van een borstband. Een polssensor meet die niet goed
-     genoeg. Vensters met meer dan 5 % foute slagen telt Move niet mee.</p>
+     genoeg. Vensters met meer dan 5 % foute slagen telt Move niet mee, en ook vensters waarin de
+     hartslag meer dan 10 bpm stijgt of daalt: dan meet α1 vooral die verandering, niet de
+     intensiteit. Bij intervallen (zoals spinnen) blijven daardoor soms weinig vensters over.</p>
 </details>
 <dl class="figures">
   {% for label, value in dfa.figures %}
   <div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
   {% endfor %}
 </dl>
+{% if dfa.skipped_text %}<p class="muted">{{ dfa.skipped_text }}</p>{% endif %}
 {% if dfa.noisy %}
 <p class="flash">Meer dan 3 % van de slagen is een artefact. Dan kan α1 afwijken; kijk of de
   borstband goed zat.</p>

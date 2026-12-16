@@ -14,7 +14,7 @@ from move.web.analyses import (
     records_tab,
     volume_tab,
 )
-from move.web.analyses.condition_hrvt1 import hrvt1_chart
+from move.web.analyses.condition_hrvt1 import hrvt1_chart, suunto_thresholds_chart
 from move.web.analyses.counts import source_counts
 from move.web.analyses.request import parse_analysis_request
 from tests.analysis_helpers import ZONE, tab_inputs, workout
@@ -160,3 +160,19 @@ def test_hrvt1_is_a_series_per_sport_with_links() -> None:
     assert [point["y"] for point in by_label["Fietsen"]["data"]] == [132]
     assert by_label[walk.sport_name]["links"] == ["/workouts/7"]
     assert hrvt1_chart([workout(date(2026, 3, 4))]) is None
+
+
+def test_suunto_thresholds_are_filled_aerobic_and_open_anaerobic_points() -> None:
+    ride = workout(
+        date(2026, 3, 3),
+        id=8,
+        sport_code="cycling",
+        sport_name="Fietsen",
+        suunto_aerobic_threshold_bpm=138.5,
+        suunto_anaerobic_threshold_bpm=162.0,
+    )
+    spec = suunto_thresholds_chart([ride, workout(date(2026, 3, 4))])
+    by_label = {series["label"]: series for series in spec["datasets"]}
+    assert [point["y"] for point in by_label["Fietsen: aeroob"]["data"]] == [138]
+    assert by_label["Fietsen: anaeroob"]["hollow"] is True
+    assert suunto_thresholds_chart([workout(date(2026, 3, 4))]) is None

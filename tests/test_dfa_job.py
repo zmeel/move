@@ -42,7 +42,7 @@ def run(session: Session) -> int:
 def test_only_workouts_with_rr_get_a_row_once(session: Session, workout_ids) -> None:
     assert run(session) == 1
     row = session.get(WorkoutDfa, workout_ids[0])
-    assert (row.window_count, row.skipped_count) == (13, 0)
+    assert (row.window_count, row.skipped_count, row.unstable_count) == (13, 0, 0)
     assert row.alpha1_median == pytest.approx(0.5, abs=0.2)
     assert row.hrvt1_bpm is None  # a steady workout never crosses the threshold
     assert sum(row.alpha1_zones_s) == 13 * 30
@@ -52,9 +52,10 @@ def test_only_workouts_with_rr_get_a_row_once(session: Session, workout_ids) -> 
 
 def test_a_new_version_recalculates(session: Session, workout_ids, monkeypatch) -> None:
     run(session)
-    monkeypatch.setattr(dfa_job, "DFA_ALGORITHM_VERSION", 2)
+    newer = dfa_job.DFA_ALGORITHM_VERSION + 1
+    monkeypatch.setattr(dfa_job, "DFA_ALGORITHM_VERSION", newer)
     assert run(session) == 1
-    assert session.get(WorkoutDfa, workout_ids[0]).algorithm_version == 2
+    assert session.get(WorkoutDfa, workout_ids[0]).algorithm_version == newer
 
 
 def test_a_reimport_removes_the_row(session: Session, workout_ids) -> None:

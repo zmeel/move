@@ -3,11 +3,12 @@
 Every minute the worker checks which accounts are due: those the web app queued
 ("Nu synchroniseren") and those not synchronised for the interval set on the settings
 screen (default MOVE_SYNC_INTERVAL_MINUTES). A second job calculates the derived values
-(TRIMP, zones, guideline minutes) of workouts that miss them, and DFA alpha1 of workouts with
-RR intervals. A third job makes the nightly
-database back-up at 03:30 local time and restores a back-up chosen on the settings screen;
-sync, metrics and DFA pause while a back-up is restored. A fourth job looks up the surface of plan
-routes in OpenStreetMap every two minutes, when MOVE_SURFACE_LOOKUP is on (it is off by default).
+(TRIMP, zones, guideline minutes) of workouts that miss them, DFA alpha1 of workouts with
+RR intervals and Suunto's ZoneSense thresholds from FIT files stored before Move read them.
+A third job makes the nightly database back-up at 03:30 local time and restores a back-up
+chosen on the settings screen; sync and these calculations pause while a back-up is restored.
+A fourth job looks up the surface of plan routes in OpenStreetMap every two minutes, when
+MOVE_SURFACE_LOOKUP is on (it is off by default).
 
 Usage:
     python -m move.worker                    keep running and check every minute
@@ -30,12 +31,14 @@ from move.config import get_settings
 from move.importer.runner import sync_all_now, sync_due_accounts
 from move.metrics.compute import compute_metrics_job
 from move.metrics.dfa_job import compute_dfa_job
+from move.metrics.thresholds_job import thresholds_job
 from move.osm.surface_lookup import surface_job
 
 LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
 SYNC_JOB_ID = "sync"
 METRICS_JOB_ID = "metrics"
 DFA_JOB_ID = "dfa"
+THRESHOLDS_JOB_ID = "thresholds"
 BACKUP_JOB_ID = "backup"
 SURFACE_JOB_ID = "surface"
 CHECK_INTERVAL_S = 60
@@ -82,6 +85,7 @@ def build_scheduler(check_interval_s: int = CHECK_INTERVAL_S) -> BlockingSchedul
         (sync_due_accounts, SYNC_JOB_ID),
         (compute_metrics_job, METRICS_JOB_ID),
         (compute_dfa_job, DFA_JOB_ID),
+        (thresholds_job, THRESHOLDS_JOB_ID),
     )
     for job, job_id in minute_jobs:
         add_interval_job(scheduler, gate.guarded(job), job_id, check_interval_s)
@@ -110,6 +114,13 @@ def configure_logging() -> None:
     logging.getLogger("apscheduler.scheduler").addFilter(SkippedCheckFilter())
 
 
+def run_calculations_once() -> None:
+    """Calculate missing metrics and DFA alpha1, and read pending Suunto thresholds."""
+    compute_metrics_job()
+    compute_dfa_job()
+    thresholds_job()
+
+
 def main(argv: list[str] | None = None) -> None:
     """Start the worker: either one synchronisation of all accounts, or the schedule.
 
@@ -121,8 +132,7 @@ def main(argv: list[str] | None = None) -> None:
     if arguments.sync_now or arguments.compute_metrics:
         if arguments.sync_now:
             sync_all_now()
-        compute_metrics_job()
-        compute_dfa_job()
+        run_calculations_once()
         return
     recover_interrupted_restore(get_settings())
     logger.info(

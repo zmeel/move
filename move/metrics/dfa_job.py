@@ -15,7 +15,8 @@ from move.analysis.dfa_windows import dfa_windows
 from move.db.queries import dfa as queries
 from move.db.session import get_session_factory
 
-DFA_ALGORITHM_VERSION = 1
+# 2: windows whose heart rate changes more than 10 bpm get no alpha1.
+DFA_ALGORITHM_VERSION = 2
 BATCH_SIZE = 20  # a long workout has tens of thousands of beats
 logger = logging.getLogger(__name__)
 # Workouts whose calculation failed in this process; retried after a restart of the worker.
@@ -29,6 +30,7 @@ def dfa_values(workout_id: int, summary: DfaSummary) -> dict:
         "algorithm_version": DFA_ALGORITHM_VERSION,
         "window_count": summary.window_count,
         "skipped_count": summary.skipped_count,
+        "unstable_count": summary.unstable_count,
         "artefact_share": summary.artefact_share,
         "alpha1_median": summary.alpha1_median,
         "hrvt1_bpm": summary.hrvt1_bpm,

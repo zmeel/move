@@ -18,6 +18,7 @@ from move.db.models.workout_details import (
     WorkoutSample,
 )
 from move.db.models.workout_dfa import WorkoutDfa
+from move.db.models.workout_thresholds import WorkoutSuuntoThresholds
 from move.db.models.workouts import Workout
 
 __all__ = [
@@ -46,4 +47,5 @@ __all__ = [
     "WorkoutLap",
     "WorkoutMetrics",
     "WorkoutSample",
+    "WorkoutSuuntoThresholds",
 ]

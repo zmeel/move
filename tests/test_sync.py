@@ -16,6 +16,7 @@ from move.db.models import (
     WorkoutHrv,
     WorkoutLap,
     WorkoutSample,
+    WorkoutSuuntoThresholds,
 )
 from move.db.queries.accounts import create_account
 from move.db.queries.import_failures import MAX_IMPORT_ATTEMPTS
@@ -111,6 +112,8 @@ def test_indoor_ride_keeps_laps_and_rr_intervals_and_old_swim_only_a_summary(
     assert count(session, WorkoutLap, ride.id) == 2
     rr = session.scalar(select(WorkoutHrv.rr_intervals_ms).where(WorkoutHrv.workout_id == ride.id))
     assert rr == [500.0, 500.0, 510.0, 490.0, 500.0]
+    thresholds = session.get(WorkoutSuuntoThresholds, ride.id)
+    assert (thresholds.aerobic_threshold_bpm, thresholds.anaerobic_threshold_bpm) == (138.5, 162.0)
     swim = workout_by_key(session, "synthetic00000000000swim1")
     assert (swim.source, count(session, WorkoutSample, swim.id)) == ("summary", 0)
 

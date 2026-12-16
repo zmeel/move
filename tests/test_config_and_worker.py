@@ -21,6 +21,7 @@ from move.worker import (
     METRICS_JOB_ID,
     SURFACE_JOB_ID,
     SYNC_JOB_ID,
+    THRESHOLDS_JOB_ID,
     SkippedCheckFilter,
     build_scheduler,
     main,
@@ -56,7 +57,7 @@ def test_settings_have_safe_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_scheduler_checks_every_minute_and_never_runs_twice_at_once() -> None:
     scheduler = build_scheduler()
-    for job_id in (SYNC_JOB_ID, METRICS_JOB_ID, DFA_JOB_ID):
+    for job_id in (SYNC_JOB_ID, METRICS_JOB_ID, DFA_JOB_ID, THRESHOLDS_JOB_ID):
         job = scheduler.get_job(job_id)
         assert job.trigger.interval.total_seconds() == 60
         assert job.max_instances == 1
@@ -112,11 +113,12 @@ def test_one_off_commands_leave_a_running_restore_alone(monkeypatch: pytest.Monk
     monkeypatch.setattr("move.worker.sync_all_now", lambda: record("sync"))
     monkeypatch.setattr("move.worker.compute_metrics_job", lambda: record("metrics"))
     monkeypatch.setattr("move.worker.compute_dfa_job", lambda: record("dfa"))
+    monkeypatch.setattr("move.worker.thresholds_job", lambda: record("thresholds"))
     assert parse_arguments(["--sync-now"]).sync_now is True
     main(["--sync-now"])
-    assert calls == ["sync", "metrics", "dfa"]
+    assert calls == ["sync", "metrics", "dfa", "thresholds"]
     main(["--compute-metrics"])
-    assert calls[-2:] == ["metrics", "dfa"] and "restore" not in calls
+    assert calls[-3:] == ["metrics", "dfa", "thresholds"] and "restore" not in calls
 
 
 @pytest.fixture

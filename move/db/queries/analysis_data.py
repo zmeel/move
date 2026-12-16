@@ -7,7 +7,14 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from move.db.models import AthleteProfile, SportType, Workout, WorkoutDfa, WorkoutMetrics
+from move.db.models import (
+    AthleteProfile,
+    SportType,
+    Workout,
+    WorkoutDfa,
+    WorkoutMetrics,
+    WorkoutSuuntoThresholds,
+)
 from move.db.queries.workout_list import WorkoutFilter, apply_filter, base_query
 
 
@@ -42,6 +49,8 @@ class AnalysisWorkout:
     seiler_zones_s: list[int] | None = None
     zone_method: str | None = None
     hrvt1_bpm: float | None = None
+    suunto_aerobic_threshold_bpm: float | None = None
+    suunto_anaerobic_threshold_bpm: float | None = None
 
 
 WORKOUT_COLUMNS = (
@@ -75,6 +84,8 @@ METRIC_COLUMNS = (
     WorkoutMetrics.best_power_20min_w,
     WorkoutMetrics.best_power_60min_w,
     WorkoutDfa.hrvt1_bpm,
+    WorkoutSuuntoThresholds.aerobic_threshold_bpm.label("suunto_aerobic_threshold_bpm"),
+    WorkoutSuuntoThresholds.anaerobic_threshold_bpm.label("suunto_anaerobic_threshold_bpm"),
 )
 BEST_POWER_WINDOWS_S = (300, 1200, 3600)
 
@@ -98,6 +109,9 @@ def analysis_workouts(
     query = base_query(*WORKOUT_COLUMNS, *METRIC_COLUMNS)
     query = query.outerjoin(WorkoutMetrics, WorkoutMetrics.workout_id == Workout.id)
     query = query.outerjoin(WorkoutDfa, WorkoutDfa.workout_id == Workout.id)
+    query = query.outerjoin(
+        WorkoutSuuntoThresholds, WorkoutSuuntoThresholds.workout_id == Workout.id
+    )
     query = apply_filter(query, workout_filter).order_by(Workout.start_time)
     return [workout_from(row, zone) for row in session.execute(query)]
 

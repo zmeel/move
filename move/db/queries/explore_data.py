@@ -4,9 +4,17 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
+from sqlalchemy import Select
 from sqlalchemy.orm import Session
 
-from move.db.models import Account, SportType, Workout, WorkoutDfa, WorkoutMetrics
+from move.db.models import (
+    Account,
+    SportType,
+    Workout,
+    WorkoutDfa,
+    WorkoutMetrics,
+    WorkoutSuuntoThresholds,
+)
 from move.db.queries.workout_list import base_query
 
 WORKOUT_VALUE_COLUMNS = (
@@ -41,7 +49,12 @@ METRIC_VALUE_COLUMNS = (
     WorkoutMetrics.best_power_20min_w,
     WorkoutMetrics.best_power_60min_w,
 )
-DFA_VALUE_COLUMNS = (WorkoutDfa.hrvt1_bpm, WorkoutDfa.alpha1_median)
+DFA_VALUE_COLUMNS = (
+    WorkoutDfa.hrvt1_bpm,
+    WorkoutDfa.alpha1_median,
+    WorkoutSuuntoThresholds.aerobic_threshold_bpm.label("suunto_aerobic_threshold_bpm"),
+    WorkoutSuuntoThresholds.anaerobic_threshold_bpm.label("suunto_anaerobic_threshold_bpm"),
+)
 VALUE_COLUMNS = (*WORKOUT_VALUE_COLUMNS, *METRIC_VALUE_COLUMNS, *DFA_VALUE_COLUMNS)
 VALUE_KEYS = tuple(column.key for column in VALUE_COLUMNS)
 
@@ -65,6 +78,15 @@ def explore_workout(row, zone: ZoneInfo) -> ExploreWorkout:
     return ExploreWorkout(row["id"], row["start_time"], day, row["user_id"], row["code"], values)
 
 
+def with_derived_values(query: Select) -> Select:
+    """Join the metrics, DFA alpha1 and Suunto thresholds of each workout, where they exist."""
+    query = query.outerjoin(WorkoutMetrics, WorkoutMetrics.workout_id == Workout.id)
+    query = query.outerjoin(WorkoutDfa, WorkoutDfa.workout_id == Workout.id)
+    return query.outerjoin(
+        WorkoutSuuntoThresholds, WorkoutSuuntoThresholds.workout_id == Workout.id
+    )
+
+
 def explore_workouts(
     session: Session, account_ids: frozenset[int], period: tuple[datetime, datetime], zone: ZoneInfo
 ) -> list[ExploreWorkout]:
@@ -77,9 +99,7 @@ def explore_workouts(
         SportType.code,
         *VALUE_COLUMNS,
     )
-    query = query.outerjoin(WorkoutMetrics, WorkoutMetrics.workout_id == Workout.id)
-    query = query.outerjoin(WorkoutDfa, WorkoutDfa.workout_id == Workout.id)
-    query = query.where(Workout.account_id.in_(account_ids))
+    query = with_derived_values(query).where(Workout.account_id.in_(account_ids))
     query = query.where(Workout.start_time >= start, Workout.start_time < end)
     rows = session.execute(query.order_by(Workout.start_time, Workout.id)).mappings()
     return [explore_workout(row, zone) for row in rows]

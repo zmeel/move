@@ -68,6 +68,8 @@ VARIABLES = (
     Variable("vo2max", "VO2max (Suunto)", "ml/kg/min", MEAN, 1.0, 1),
     Variable("hrvt1_bpm", "HRVT1 (DFA-α1)", "bpm", MEAN),
     Variable("alpha1_median", "Mediaan DFA-α1", "", MEAN, 1.0, 2),
+    Variable("suunto_aerobic_threshold_bpm", "Aerobe drempel (Suunto)", "bpm", MEAN),
+    Variable("suunto_anaerobic_threshold_bpm", "Anaerobe drempel (Suunto)", "bpm", MEAN),
 )
 VARIABLES_BY_KEY = {variable.key: variable for variable in VARIABLES}
 

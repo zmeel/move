@@ -6,9 +6,10 @@ from move.importer.fit_parser import (
     FitParseError,
     parse_fit,
     plausible_or_none,
+    read_thresholds,
     semicircles_to_degrees,
 )
-from tests.fit_fixtures import at_second, parsed_fixture
+from tests.fit_fixtures import at_second, fit_bytes, parsed_fixture
 
 WALKING_SPEED_MS = 1.5
 METRES_PER_DEGREE_LAT = 111_195.0
@@ -48,6 +49,13 @@ def test_indoor_cycling_keeps_heart_rate_ddfa_laps_and_rr_intervals() -> None:
     assert [(lap.duration_s, lap.avg_hr) for lap in parsed.laps] == [(20.0, 121), (20.0, 123)]
     assert parsed.laps[1].start_time == at_second(20)
     assert parsed.rr_intervals_ms == [500.0, 500.0, 510.0, 490.0, 500.0]
+
+
+def test_suunto_zonesense_thresholds_come_from_the_session() -> None:
+    parsed = parsed_fixture("indoor_cycling")
+    assert (parsed.aerobic_threshold_bpm, parsed.anaerobic_threshold_bpm) == (138.5, 162.0)
+    assert parsed_fixture("walking").aerobic_threshold_bpm is None
+    assert read_thresholds(fit_bytes("indoor_cycling")) == (138.5, 162.0)
 
 
 def test_old_swim_has_a_session_but_no_samples() -> None:
