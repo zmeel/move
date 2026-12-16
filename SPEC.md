@@ -113,6 +113,7 @@ Ontwerp het definitieve schema zelf, maar dek minimaal het volgende af. Gebruik 
 - **`workout_samples`**: `workout_id`, `ts`, `lat`, `lon` (omgerekend van semicircles naar graden), `elevation_m` (uit `enhanced_altitude`), `hr`, `speed_ms`, `cadence`, `power_w`, `distance_m`, `vertical_speed_ms`, `temperature_c`, `ddfa`. Index op `(workout_id, ts)`. Dit is de grootste tabel: test met 1000 workouts × 5000 punten of query's snel blijven.
 - **`workout_laps`**: rondes of intervallen uit FIT.
 - **`workout_hrv`**: RR-intervallen uit de FIT-`hrv`-berichten. Eén rij per workout met een array (`real[]`, in ms), want ze worden altijd als geheel geanalyseerd.
+- **`workout_dfa`**: DFA-α1 per workout met RR-intervallen (§8.10): aantal vensters met en zonder α1, gemiddeld aandeel artefacten, mediaan α1, HRVT1 in bpm en de tijd per α1-zone. Hangt aan `workout_hrv` (cascade), dus verdwijnt bij een nieuwe import en is los van het profiel.
 - **`workout_metrics`**: afgeleide waarden per workout (`intensity_source`, TRIMP, MET-minuten, minuten matig/zwaar, tijd per hartslagzone, efficiency factor, decoupling). Wordt opnieuw berekend als het profiel verandert.
 - **`raw_files`**: `workout_id`, type, pad, sha256, grootte.
 - **`sync_runs`**: zie §5.
@@ -181,6 +182,7 @@ Uit VO2 volgen:
 - **Spinnen**: gemiddelde hartslag en tijd per zone per sessie. Zonder vermogen is dit een indicatie van inspanning, geen conditiemaat. Leg dat uit in de UI.
 - **Efficiency factor** (snelheid of vermogen ÷ hartslag, beide naar tijd gewogen en alleen tijdens bewegen) en **aerobic decoupling** (Pa:Hr, eerste tegenover tweede helft van de beweegtijd bij workouts > 30 min, < 5 % is goed) alleen voor workouts die zowel gemeten hartslag als snelheid of vermogen hebben. Bij de huidige data is dat zelden zo, maar de functies bestaan voor als dat verandert.
 - Ontwikkeling van de rusthartslag (als die in het profiel wordt bijgehouden).
+- **HRVT1** uit DFA-α1 (§8.10) per workout tegen de datum, een reeks per sport, met een link naar de workout.
 
 ### 8.6 Records
 - Per sport: langste afstand, langste duur, meeste hoogtemeters en hoogste gemiddelde snelheid (bij een minimale afstand), plus het beste vermogen over 5, 20 en 60 min als er **gemeten** vermogen is. Geschat vermogen telt niet mee voor records.
@@ -197,7 +199,14 @@ Uit VO2 volgen:
 ### 8.9 Verkennen
 - Een tabblad met twee vrije grafieken over de periode (*Van*, *Tot en met*). Grafiek 1: een gekozen variabele tegen de tijd, per workout (punten) of per week, maand of jaar. Grafiek 2: een gekozen variabele op de x-as tegen een gekozen variabele op de y-as, een punt per workout, met Pearson r per reeks.
 - Per grafiek: deelnemers *samen* (één reeks) of *apart* (een reeks per persoon in diens kleur), en *alle sporten* of één sport. Deelnemers zijn de mensen die de kijker mag zien; zonder *Mag alles zien* is dat alleen de kijker zelf.
-- Variabelen: alle getallen van een workout en zijn metrics (duur, afstand, stijging en daling, snelheden, hartslag, hartslagdekking, cadans, vermogens, TRIMP, Suunto TSS en PTE, MET-minuten, matig- en zwaar-intensieve minuten, efficiency factor, aerobic decoupling, energie, stappen, hersteltijd, VO2max). Per periode worden totalen opgeteld, gemiddelden tijdens de workout (hartslag, snelheid, cadans, vermogen) naar duur gewogen, pieken als maximum genomen en overige waarden (PTE, VO2max, hersteltijd) gewoon gemiddeld. Een klik op een punt opent de workout.
+- Variabelen: alle getallen van een workout en zijn metrics (duur, afstand, stijging en daling, snelheden, hartslag, hartslagdekking, cadans, vermogens, TRIMP, Suunto TSS en PTE, MET-minuten, matig- en zwaar-intensieve minuten, efficiency factor, aerobic decoupling, energie, stappen, hersteltijd, VO2max, HRVT1 en mediaan DFA-α1). Per periode worden totalen opgeteld, gemiddelden tijdens de workout (hartslag, snelheid, cadans, vermogen) naar duur gewogen, pieken als maximum genomen en overige waarden (PTE, VO2max, hersteltijd) gewoon gemiddeld. Een klik op een punt opent de workout.
+
+### 8.10 DFA-α1 en HRVT1
+- **Bron**: de RR-intervallen in `workout_hrv` (borstband). Artefacten: buiten 250–2000 ms, of meer dan 20 % afwijking van de mediaan van de 5 slagen ervoor en erna (Task Force ESC/NASPE 1996). Foute slagen worden weggelaten.
+- **DFA-α1** (Peng et al. 1995): geïntegreerd profiel, boxen van 4 t/m 16 slagen, lineaire trend per box eraf, α1 is de helling van log F(n) tegen log n. Per venster van 120 s, elke 30 s (Rogers et al. 2021, Front Physiol 11:596567). Een venster met meer dan 5 % artefacten krijgt geen α1.
+- **HRVT1**: de hartslag waar een kleinste-kwadratenlijn van α1 op hartslag 0,75 kruist, alleen met vensters met α1 tussen 0,5 en 1,0, minstens 3 aan elke kant van 0,75, een dalende lijn en nooit buiten de gemeten hartslagen. Het blijft een schatting; een oplopende inspanningstest is de standaard.
+- **α1-zones** (Gronwald et al. 2020): boven 0,75 (onder de aerobe drempel), 0,75–0,5, onder 0,5 (boven de anaerobe drempel); elk venster telt voor 30 s.
+- De worker rekent dit uit voor elke workout met RR-intervallen (`workout_dfa`); de vensters zelf berekent de API op verzoek.
 
 ## 9. Kaart en heatmap
 
@@ -238,7 +247,7 @@ Uit VO2 volgen:
 
 1. **Dashboard** van de ingelogde gebruiker zelf: deze week tegenover vorige week, CTL/ATL/TSB, de richtlijn-check, de laatste workouts en de synchronisatiestatus.
 2. **Workouts**: een tabel met filters, sortering en paginering.
-3. **Workoutdetail**: kaart, grafieken (hartslag, snelheid, hoogte, cadans en vermogen tegen de tijd), tijd per zone, rondes en afgeleide metrics.
+3. **Workoutdetail**: kaart, grafieken (hartslag, snelheid, hoogte, cadans en vermogen tegen de tijd), DFA-α1 (HRVT1, mediaan, tijd per α1-zone en een grafiek van α1 en hartslag per venster) als er RR-intervallen zijn, tijd per zone, rondes en afgeleide metrics.
 4. **Kaart**: zie §9.
 4a. **Planning**: zie §9.1.
 5. **Analyses**: tabbladen voor 8.1 t/m 8.6, met grafieken en een korte toelichting in gewone taal bij elke grafiek.
