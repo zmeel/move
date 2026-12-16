@@ -104,3 +104,21 @@ def test_account_can_be_renamed_and_deleted(client, session) -> None:
     response = post_form(client, f"{page}/delete", {}, page)
     assert response.headers["location"] == "/accounts"
     assert session.get(Account, account_id) is None
+
+
+def test_personal_alpha1_levels_are_checked_shown_and_carried_to_a_new_profile(
+    client, session
+) -> None:
+    account_id = add_account(client)
+    page = f"/accounts/{account_id}"
+    base = {"valid_from": "2024-01-01", "sex": "male", "birth_year": "1974"}
+    upside_down = {**base, "alpha1_aerobic": "0,55", "alpha1_anaerobic": "0,6"}
+    response = post_form(client, f"{page}/profiles", upside_down, page)
+    assert response.status_code == 422 and "lager zijn dan bij de aerobe (0,55)" in response.text
+    personal = {**base, "alpha1_aerobic": "0,9", "alpha1_anaerobic": ""}
+    post_form(client, f"{page}/profiles", personal, page)
+    profile = session.scalar(select(AthleteProfile).where(AthleteProfile.account_id == account_id))
+    assert profile.alpha1_aerobic == pytest.approx(0.9) and profile.alpha1_anaerobic is None
+    text = client.get(page).text
+    assert "0,90 / 0,50" in text  # the empty anaerobic level stays 0.5
+    assert 'name="alpha1_aerobic" inputmode="decimal" value="0.9' in text  # the new-profile form

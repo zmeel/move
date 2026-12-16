@@ -1,14 +1,11 @@
-// Workout page: DFA alpha1 and heart rate per two-minute window, with the thresholds 0.75 and 0.5.
+// Workout page: DFA alpha1 and heart rate per two-minute window, with the alpha1 levels of the
+// thresholds the summary used (0.75 and 0.5, or the profile's own; data attributes on the canvas).
 // Needs common.js (fetchJson), workout_detail.js (formatElapsed) and Chart.js.
 "use strict";
 
 const ALPHA1_COLOR = "#0b6e4f";
 const DFA_HR_COLOR = "#c0392b";
 const THRESHOLD_COLOR = "#455a64";
-const DFA_THRESHOLDS = [
-  { value: 0.75, label: "Aerobe drempel (0,75)" },
-  { value: 0.5, label: "Anaerobe drempel (0,5)" },
-];
 const ALPHA1_AXIS_MIN_MAX = 1.6;  // the axis reaches at least this high, more when α1 does
 const ALPHA1_AXIS_STEP = 0.2;
 
@@ -30,7 +27,20 @@ function thresholdDataset(threshold, data) {
   };
 }
 
-function dfaDatasets(data) {
+function levelText(value) {
+  return value.toLocaleString("nl-NL", { maximumFractionDigits: 3 });
+}
+
+function dfaThresholds(canvas) {
+  const aerobic = Number(canvas.dataset.alpha1Aerobic);
+  const anaerobic = Number(canvas.dataset.alpha1Anaerobic);
+  return [
+    { value: aerobic, label: `Aerobe drempel (${levelText(aerobic)})` },
+    { value: anaerobic, label: `Anaerobe drempel (${levelText(anaerobic)})` },
+  ];
+}
+
+function dfaDatasets(data, thresholds) {
   const alpha1 = {
     label: "α1", data: windowPoints(data, "alpha1"), borderColor: ALPHA1_COLOR,
     backgroundColor: ALPHA1_COLOR, borderWidth: 2, pointRadius: 2, spanGaps: false, yAxisID: "alpha",
@@ -39,7 +49,7 @@ function dfaDatasets(data) {
     label: "Hartslag (bpm)", data: windowPoints(data, "hr_bpm"), borderColor: DFA_HR_COLOR,
     backgroundColor: DFA_HR_COLOR, borderWidth: 1, pointRadius: 0, spanGaps: false, yAxisID: "hr",
   };
-  return [alpha1, heartRate, ...DFA_THRESHOLDS.map((threshold) => thresholdDataset(threshold, data))];
+  return [alpha1, heartRate, ...thresholds.map((threshold) => thresholdDataset(threshold, data))];
 }
 
 // The top of the α1 axis: at least 1.6, else the highest α1 rounded up to a step of 0.2.
@@ -68,7 +78,8 @@ async function showDfaChart() {
   const canvas = document.getElementById("dfa-chart");
   if (!canvas) return;
   const data = await fetchJson(canvas.dataset.dfaUrl);
-  new Chart(canvas, { type: "line", data: { datasets: dfaDatasets(data) }, options: dfaOptions(data) });
+  const datasets = dfaDatasets(data, dfaThresholds(canvas));
+  new Chart(canvas, { type: "line", data: { datasets }, options: dfaOptions(data) });
 }
 
 document.addEventListener("DOMContentLoaded", () => {

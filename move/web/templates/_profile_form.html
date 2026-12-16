@@ -15,7 +15,9 @@
       {% with field = 'sex' %}{% include "_field_error.html" %}{% endwith %}</label>
     {% for name, label, unit in [('birth_year', 'Geboortejaar', ''), ('weight_kg', 'Gewicht', 'kg'),
                                  ('hr_max', 'HRmax', 'bpm'), ('hr_rest', 'Rusthartslag', 'bpm'),
-                                 ('vo2max', 'VO2max', 'ml/kg/min'), ('ftp_w', 'FTP', 'W')] %}
+                                 ('vo2max', 'VO2max', 'ml/kg/min'), ('ftp_w', 'FTP', 'W'),
+                                 ('alpha1_aerobic', 'α1 bij aerobe drempel', ''),
+                                 ('alpha1_anaerobic', 'α1 bij anaerobe drempel', '')] %}
     <label>{{ label }}{% if unit %} ({{ unit }}){% endif %}
       <input name="{{ name }}" inputmode="decimal" value="{{ result.values.get(name) if result.values.get(name) is not none else '' }}">
       {% with field = name %}{% include "_field_error.html" %}{% endwith %}</label>
@@ -23,6 +25,10 @@
     <p class="muted wide">HRmax en VO2max zijn vooraf ingevuld met wat Suunto weet
       (HRmax {{ suggestions.hr_max or 'onbekend' }}, VO2max {{ suggestions.vo2max or 'onbekend' }}).
       Laat je HRmax leeg, dan schat Move die met Tanaka (208 − 0,7 × leeftijd).</p>
+    <p class="muted wide">De α1-velden laat je leeg: dan gelden 0,75 en 0,5 (DFA-α1, zie de workoutpagina).
+      Vul ze alleen in als een test (praattest, inspanningstest met ademgasanalyse of lactaat) laat zien
+      dat jouw α1 bij de drempels anders ligt, bijvoorbeeld 0,9 en 0,6. Na opslaan rekent Move de
+      DFA-α1 van dit account opnieuw uit.</p>
     <button type="submit">Profiel opslaan</button>
   </form>
 </details>

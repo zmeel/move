@@ -2,7 +2,7 @@
 {% if profiles %}
 <table class="plain">
   <thead><tr><th>Vanaf</th><th>Geslacht</th><th>Geboortejaar</th><th>Gewicht</th><th>HRmax</th>
-             <th>HRrust</th><th>VO2max</th><th>FTP</th><th></th></tr></thead>
+             <th>HRrust</th><th>VO2max</th><th>FTP</th><th>α1-drempels</th><th></th></tr></thead>
   <tbody>
   {% for row in profiles %}
     {% set profile = row.profile %}
@@ -15,6 +15,7 @@
       <td>{{ profile.hr_rest or '–' }}</td>
       <td>{{ profile.vo2max or '–' }}</td>
       <td>{{ profile.ftp_w ~ ' W' if profile.ftp_w else '–' }}</td>
+      <td>{{ row.alpha1_text }}</td>
       <td>
         <form method="post" action="/accounts/{{ account.id }}/profiles/{{ profile.id }}/delete" class="inline">
           {% include "_csrf.html" %}<button type="submit" class="link">verwijderen</button>

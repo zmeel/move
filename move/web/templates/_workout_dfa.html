@@ -5,6 +5,8 @@
      duurwerk ligt α1 rond 1; boven je aerobe drempel zakt α1 onder 0,75 en boven je anaerobe
      drempel onder 0,5 (Rogers et al. 2021; Gronwald et al. 2020). Move rekent α1 elke 30 seconden
      uit over de laatste twee minuten.</p>
+  <p>0,75 en 0,5 zijn gemiddelden: bij sommige mensen liggen de drempels bij een andere α1. Staan
+     er in het profiel eigen α1-grenzen (na een test), dan rekent Move met die grenzen.</p>
   <p><strong>HRVT1</strong> is de hartslag waarbij α1 door 0,75 gaat: een schatting van je aerobe
      drempel. Die is alleen te bepalen als de workout zelf rustig én boven de drempel ging; een
      oplopende inspanningstest geeft het betrouwbaarste getal. Bij een gelijkmatige workout blijft
@@ -35,6 +37,7 @@
   </tbody>
 </table>
 <div class="chart dfa-chart"><canvas id="dfa-chart" data-dfa-url="/api/workouts/{{ workout.id }}/dfa"
+     data-alpha1-aerobic="{{ dfa.levels.aerobic }}" data-alpha1-anaerobic="{{ dfa.levels.anaerobic }}"
      role="img" aria-label="DFA-α1 en hartslag in de tijd"></canvas></div>
 {% else %}
 <p class="muted">Te weinig bruikbare slagen voor een venster van twee minuten.</p>

@@ -8,6 +8,8 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
 
+from move.web.formatting import dutch_decimal
+
 SEXES = {"male": "Man", "female": "Vrouw"}
 MAX_DISPLAY_NAME_LENGTH = 100
 OLDEST_BIRTH_YEAR = 1900
@@ -39,7 +41,10 @@ PROFILE_NUMBERS = {
     "hr_rest": NumberRule(int, 25, 120, "Rusthartslag"),
     "vo2max": NumberRule(float, 10, 95, "VO2max"),
     "ftp_w": NumberRule(int, 30, 800, "FTP"),
+    "alpha1_aerobic": NumberRule(float, 0.4, 1.5, "α1 bij de aerobe drempel"),
+    "alpha1_anaerobic": NumberRule(float, 0.2, 1.2, "α1 bij de anaerobe drempel"),
 }
+DEFAULT_ALPHA1_LEVELS = {"alpha1_aerobic": 0.75, "alpha1_anaerobic": 0.5}
 
 
 def parse_number(raw: str, rule: NumberRule) -> tuple[float | int | None, str | None]:
@@ -86,6 +91,7 @@ def parse_profile_form(form: Mapping[str, str], today: date) -> FormResult:
     for name, rule in PROFILE_NUMBERS.items():
         add_number(result, form, name, rule)
     check_heart_rate_reserve(result)
+    check_alpha1_levels(result)
     return result
 
 
@@ -94,6 +100,22 @@ def check_heart_rate_reserve(result: FormResult) -> None:
     hr_rest, hr_max = result.values.get("hr_rest"), result.values.get("hr_max")
     if hr_rest is not None and hr_max is not None and hr_rest >= hr_max:
         result.errors["hr_rest"] = "De rusthartslag moet lager zijn dan HRmax."
+
+
+def check_alpha1_levels(result: FormResult) -> None:
+    """alpha1 falls with intensity, so the aerobic level (or 0.75) must lie above the anaerobic
+    level (or 0.5)."""
+    if any(name in result.errors for name in DEFAULT_ALPHA1_LEVELS):
+        return
+    aerobic, anaerobic = (
+        default if result.values.get(name) is None else result.values[name]
+        for name, default in DEFAULT_ALPHA1_LEVELS.items()
+    )
+    if anaerobic >= aerobic:
+        aerobic_text = dutch_decimal(aerobic, 2)
+        result.errors["alpha1_anaerobic"] = (
+            f"α1 bij de anaerobe drempel moet lager zijn dan bij de aerobe ({aerobic_text})."
+        )
 
 
 def clean_session_key(raw: str) -> str:
