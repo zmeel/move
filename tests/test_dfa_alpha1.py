@@ -116,5 +116,22 @@ def test_the_summary_counts_what_was_left_out() -> None:
     assert summary.alpha1_median == pytest.approx(0.75)
     assert summary.hrvt1_bpm == pytest.approx(145.0)
     assert summary.artefact_share == pytest.approx(0.5 / 12)
-    assert summary.zone_times_s == (150, 180, 0)  # 0.75 and 0.5 belong to the middle zone
+    assert summary.zone_times_s == (150, 180, 0)
+    assert summary.unstable_count == 0  # 0.75 and 0.5 belong to the middle zone
     assert dfa_summary([]).alpha1_median is None
+
+
+def test_a_window_whose_heart_rate_changes_more_than_ten_bpm_gets_no_alpha1() -> None:
+    # 66 s at 600 ms (100 bpm), then 65 s at 500 ms (120 bpm): one window, +20 bpm.
+    (window,) = dfa_windows(noisy_rr(110, 600.0, 10.0) + noisy_rr(130, 500.0, 10.0))
+    assert window.hr_change_bpm == pytest.approx(20.0, abs=1.5)
+    assert window.is_unstable and window.alpha1 is None and window.artefact_share == 0.0
+    (steady,) = dfa_windows(noisy_rr(220, 600.0, 10.0))
+    assert abs(steady.hr_change_bpm) < 2.0 and steady.alpha1 is not None
+
+
+def test_the_summary_counts_windows_lost_only_to_an_unstable_heart_rate() -> None:
+    unstable = DfaWindow(0.0, 130.0, None, 0.0, hr_change_bpm=-15.0)
+    both = DfaWindow(30.0, 130.0, None, 0.2, hr_change_bpm=15.0)  # artefacts as well
+    summary = dfa_summary([unstable, both, DfaWindow(60.0, 130.0, 0.9, 0.0, 2.0)])
+    assert (summary.window_count, summary.skipped_count, summary.unstable_count) == (1, 2, 1)

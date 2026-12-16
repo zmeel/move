@@ -13,7 +13,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from statistics import median
 
-from move.analysis.dfa_windows import STEP_S, DfaWindow
+from move.analysis.dfa_windows import MAX_ARTEFACT_SHARE, STEP_S, DfaWindow
 
 AEROBIC_ALPHA1 = 0.75
 ANAEROBIC_ALPHA1 = 0.5
@@ -23,12 +23,14 @@ MIN_WINDOWS_EACH_SIDE = 3
 
 @dataclass(frozen=True)
 class DfaSummary:
-    """Windows with alpha1, windows without (artefacts, too few beats), the mean share of
-    artefact beats per window, median alpha1, HRVT1 in bpm (None when the workout does not show
-    it) and seconds above 0.75, from 0.75 to 0.5 and below 0.5."""
+    """Windows with alpha1; windows without (artefacts, too few beats, unstable heart rate) and
+    how many of those only for an unstable heart rate; the mean share of artefact beats per window;
+    median alpha1; HRVT1 in bpm (None when the workout does not show it); and seconds above 0.75,
+    from 0.75 to 0.5 and below 0.5."""
 
     window_count: int
     skipped_count: int
+    unstable_count: int
     artefact_share: float
     alpha1_median: float | None
     hrvt1_bpm: float | None
@@ -69,6 +71,11 @@ def zone_times_s(windows: Sequence[DfaWindow]) -> tuple[int, int, int]:
     return (int(above * STEP_S), int(between * STEP_S), int(below * STEP_S))
 
 
+def only_unstable(window: DfaWindow) -> bool:
+    """True when the window lost its alpha1 only because its heart rate changed too much."""
+    return window.is_unstable and window.artefact_share <= MAX_ARTEFACT_SHARE
+
+
 def dfa_summary(windows: Sequence[DfaWindow]) -> DfaSummary:
     """Summary of the windows of one workout (dfa_windows.py)."""
     valid = [w for w in windows if w.alpha1 is not None and w.hr_bpm is not None]
@@ -76,6 +83,7 @@ def dfa_summary(windows: Sequence[DfaWindow]) -> DfaSummary:
     return DfaSummary(
         window_count=len(valid),
         skipped_count=len(windows) - len(valid),
+        unstable_count=sum(only_unstable(w) for w in windows),
         artefact_share=sum(shares) / len(shares) if shares else 0.0,
         alpha1_median=median(w.alpha1 for w in valid) if valid else None,
         hrvt1_bpm=hrvt1_bpm(valid),
