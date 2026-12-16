@@ -5,6 +5,7 @@ from datetime import date
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse, Response
 
+from move.db.models import Account
 from move.db.queries.accounts import session_key_of, set_needs_new_key, set_zone_model
 from move.db.queries.metrics import clear_metrics
 from move.db.queries.profiles import delete_profile, save_profile
@@ -14,13 +15,16 @@ from move.metrics.settings import zone_model_json
 from move.security.encryption import EncryptionKeyError, SecretUnreadableError
 from move.sportstracker.errors import AuthenticationError, SportsTrackerError
 from move.web.account_page import AccountForms, render_account_page
+from move.web.alpha1_suggestion import form_with_suggestion, suggest_alpha1_levels
 from move.web.auth import flash, verify_csrf
 from move.web.dependencies import DatabaseSession, ExistingAccount, FormFields
-from move.web.forms import parse_profile_form
+from move.web.forms import FormResult, parse_profile_form
+from move.web.routes.workouts import display_zone
 from move.web.settings_forms import parse_account_zone_form
 from move.web.viewer import current_viewer
 
 HTTP_SEE_OTHER = 303
+ESTIMATE_ACTION = "estimate-alpha1"  # the value of the estimate button in the profile form
 ZONES_SAVED_MESSAGE = (
     "Hartslagzones opgeslagen. De worker rekent de workouts van dit account binnen enkele "
     "minuten opnieuw uit."
@@ -81,12 +85,25 @@ def synchronise_now(
     return back_to_account(account.id)
 
 
+def estimate_levels(
+    request: Request, session: DatabaseSession, account: Account, form: dict, result: FormResult
+) -> Response:
+    """The account page with the profile form filled in with estimated alpha1 levels."""
+    valid_from = result.values.get("valid_from", date.today())
+    suggestion = suggest_alpha1_levels(session, account.id, valid_from, display_zone())
+    filled = form_with_suggestion(form, valid_from, suggestion)
+    return render_account_page(request, session, account, AccountForms(profile=filled))
+
+
 @router.post("/profiles", response_model=None)
 def add_profile(
     request: Request, session: DatabaseSession, account: ExistingAccount, form: FormFields
 ) -> Response:
-    """Save a profile; one with the same start date is replaced."""
+    """Save a profile (one with the same start date is replaced), or only estimate its alpha1
+    levels and show the form again with them filled in."""
     result = parse_profile_form(form, date.today())
+    if form.get("action") == ESTIMATE_ACTION:
+        return estimate_levels(request, session, account, form, result)
     if result.errors:
         return render_account_page(request, session, account, AccountForms(profile=result))
     save_profile(session, account.id, result.values)

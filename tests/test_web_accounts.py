@@ -6,8 +6,16 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from move.db.models import Account, AthleteProfile, SyncRun
+from move.db.models import (
+    Account,
+    AthleteProfile,
+    SyncRun,
+    WorkoutDfa,
+    WorkoutHrv,
+    WorkoutSuuntoThresholds,
+)
 from move.sportstracker.client import BASE_URL
+from tests.geo_helpers import add_route_workout, east_line
 from tests.web_helpers import client_for, csrf_from, log_in
 
 pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("configured")]
@@ -122,3 +130,54 @@ def test_personal_alpha1_levels_are_checked_shown_and_carried_to_a_new_profile(
     text = client.get(page).text
     assert "0,90 / 0,50" in text  # the empty anaerobic level stays 0.5
     assert 'name="alpha1_aerobic" inputmode="decimal" value="0.9' in text  # the new-profile form
+
+
+def dfa_row(workout_id: int, hr_bpm: list[float], alpha1: list[float]) -> WorkoutDfa:
+    """A DFA row with only the windows filled in meaningfully."""
+    return WorkoutDfa(
+        workout_id=workout_id,
+        algorithm_version=3,
+        alpha1_aerobic=0.75,
+        alpha1_anaerobic=0.5,
+        window_count=len(hr_bpm),
+        skipped_count=0,
+        artefact_share=0.0,
+        alpha1_zones_s=[0, 0, 0],
+        window_hr_bpm=hr_bpm,
+        window_alpha1=alpha1,
+    )
+
+
+def add_dfa_with_thresholds(session: Session, account_id: int, count: int) -> None:
+    """Workouts whose windows lie on alpha1 = 1.1 - 0.02 x (HR - 150); Suunto: 150 and 170 bpm."""
+    hr_bpm = [140.0 + step for step in range(41)]  # 140..180 bpm
+    for day in range(count):
+        workout_id = add_route_workout(session, account_id, east_line(1000.0), day=day)
+        session.add(WorkoutHrv(workout_id=workout_id, rr_intervals_ms=[800.0]))
+        session.flush()
+        session.add(dfa_row(workout_id, hr_bpm, [1.1 - 0.02 * (hr - 150.0) for hr in hr_bpm]))
+        session.add(
+            WorkoutSuuntoThresholds(
+                workout_id=workout_id, aerobic_threshold_bpm=150.0, anaerobic_threshold_bpm=170.0
+            )
+        )
+    session.flush()
+
+
+def test_alpha1_levels_are_estimated_into_the_form_without_saving(client, session) -> None:
+    account_id = add_account(client)
+    add_dfa_with_thresholds(session, account_id, 12)  # June 2024: within a year of the start
+    page = f"/accounts/{account_id}"
+    form = {
+        "valid_from": "2024-07-01",
+        "sex": "male",
+        "birth_year": "",
+        "action": "estimate-alpha1",
+    }
+    response = post_form(client, f"{page}/profiles", form, page)
+    # At 150 bpm the line gives 1.1, at 170 bpm 1.1 - 0.4 = 0.7.
+    assert response.status_code == 200 and 'value="1.1"' in response.text
+    assert 'value="0.7"' in response.text
+    assert "Aerobe drempel: α1 1,10 uit 252 vensters in 12 workouts" in response.text
+    assert "tussen 1,08 en 1,12" in response.text  # quartiles of 148..152 bpm
+    assert session.scalar(select(AthleteProfile)) is None

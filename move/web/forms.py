@@ -29,10 +29,11 @@ class NumberRule:
 
 @dataclass
 class FormResult:
-    """The checked values and, per field, what is wrong with it."""
+    """The checked values, per field what is wrong with it, and remarks to show with the form."""
 
     values: dict[str, Any] = field(default_factory=dict)
     errors: dict[str, str] = field(default_factory=dict)
+    notes: list[str] = field(default_factory=list)
 
 
 PROFILE_NUMBERS = {
