@@ -12,6 +12,7 @@ DEFAULT_REQUESTS_PER_SECOND = 1.0
 DEFAULT_OVERPASS_URL = "https://overpass-api.de/api/interpreter"
 DEFAULT_BROUTER_URL = "https://brouter.de/brouter"
 DEFAULT_BROUTER_PROFILE = "trekking"
+DEFAULT_NOTITIES_LOG_NOTE = "Inlogpogingen Move"
 # users.username, plans.notes_updated_by and plan_waypoints.created_by are String(50)
 MAX_USERNAME_LENGTH = 50
 
@@ -39,6 +40,9 @@ class Settings(BaseSettings):
     brouter_url: str = DEFAULT_BROUTER_URL  # rerouting a stretch of a plan day
     brouter_profile: str = DEFAULT_BROUTER_PROFILE
     display_timezone: str = "Europe/Amsterdam"
+    notities_url: str | None = None  # Notities, which keeps a note with every login attempt
+    notities_api_token: SecretStr | None = None
+    notities_log_note: str = DEFAULT_NOTITIES_LOG_NOTE
     log_level: str = "INFO"
 
 

@@ -5,11 +5,13 @@ import time
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Form, Query, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from starlette.background import BackgroundTask
 
 from move.web.auth import missing_settings, safe_next_path, verify_csrf
 from move.web.dependencies import DatabaseSession
 from move.web.login import authenticate, start_session
+from move.web.login_log import LoginOutcome, login_log_line, send_login_line
 from move.web.login_throttle import login_throttle
 from move.web.templating import templates
 
@@ -47,6 +49,22 @@ def failed_login(request: Request, session: DatabaseSession, next_path: str) -> 
     return login_page(request, safe_next_path(next_path), WRONG_LOGIN_MESSAGE)
 
 
+def with_login_log[ResponseType: Response](
+    response: ResponseType, outcome: LoginOutcome, username: str, address: str
+) -> ResponseType:
+    """Send the attempt to Notities after the response, so logging in never waits for it."""
+    response.background = BackgroundTask(
+        send_login_line, login_log_line(outcome, username, address)
+    )
+    return response
+
+
+def blocked_login(request: Request, next_path: str) -> HTMLResponse:
+    """Refuse the login without checking it: this address failed too often."""
+    logger.warning("Login refused: too many failed attempts from this address")
+    return login_page(request, safe_next_path(next_path), BLOCKED_MESSAGE, HTTP_TOO_MANY_REQUESTS)
+
+
 @router.get("/login", response_class=HTMLResponse)
 def show_login(
     request: Request, next_path: Annotated[str, Query(alias="next")] = "/"
@@ -63,17 +81,19 @@ def log_in(
     password: Annotated[str, Form()],
     next_path: Annotated[str, Form()] = "/",
 ) -> HTMLResponse | RedirectResponse:
-    """Check the credentials; on success start a fresh session. Many failures: blocked a while."""
-    if login_throttle.is_blocked(client_address(request)):
-        logger.warning("Login refused: too many failed attempts from this address")
-        next_path = safe_next_path(next_path)
-        return login_page(request, next_path, BLOCKED_MESSAGE, HTTP_TOO_MANY_REQUESTS)
+    """Check the credentials; on success start a fresh session. Every attempt goes to Notities."""
+    address = client_address(request)
+    if login_throttle.is_blocked(address):
+        blocked = blocked_login(request, next_path)
+        return with_login_log(blocked, LoginOutcome.BLOCKED, username, address)
     identity = authenticate(session, username, password)
     if identity is None:
-        return failed_login(request, session, next_path)
-    login_throttle.forget(client_address(request))
+        failed = failed_login(request, session, next_path)
+        return with_login_log(failed, LoginOutcome.FAILED, username, address)
+    login_throttle.forget(address)
     start_session(request.session, identity)
-    return RedirectResponse(safe_next_path(next_path), status_code=HTTP_SEE_OTHER)
+    response = RedirectResponse(safe_next_path(next_path), status_code=HTTP_SEE_OTHER)
+    return with_login_log(response, LoginOutcome.SUCCEEDED, username, address)
 
 
 @router.post("/logout", dependencies=[Depends(verify_csrf)])
