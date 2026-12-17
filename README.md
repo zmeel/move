@@ -96,10 +96,27 @@ De eerste synchronisatie haalt alle FIT-bestanden op, met één verzoek per seco
 | Tests | `docker compose exec app pytest` |
 | Stoppen | `docker compose down` |
 
+## Pakketten bijwerken
+
+Het image installeert de exacte versies uit `requirements.lock`. Zo draait er altijd
+wat daar staat, en kan Notities elke dag controleren of er bekende kwetsbaarheden in
+zitten (de notitie *Beveiligingsmeldingen*). Bijwerken naar de nieuwste versies die
+`pyproject.toml` toestaat:
+
+```bash
+sudo scripts/lock_requirements.sh          # nieuwste versies naar requirements.lock
+sudo docker compose up -d --build          # opnieuw bouwen
+sudo docker compose exec app pytest        # controleren, ook de integratietests
+```
+
+Commit daarna `requirements.lock` (of laat dat Claude doen). Een nieuw pakket gaat eerst
+in `pyproject.toml` en daarna draai je het script; een test controleert dat de twee bij
+elkaar passen.
+
 ## Ontwikkelen zonder Docker
 
 ```bash
-pip install -e ".[dev]"
+pip install -r requirements.lock && pip install --no-deps -e .
 ruff check . && ruff format --check .
 pytest   # integratietests draaien alleen met MOVE_DATABASE_URL
 ```

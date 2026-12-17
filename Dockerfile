@@ -26,11 +26,11 @@ https://apt.postgresql.org/pub/repos/apt ${VERSION_CODENAME}-pgdg main" \
     && apt-get purge -y curl && apt-get autoremove -y \
     && rm -rf /var/lib/apt/lists/*
 
-# Install the dependencies first, so a code change does not reinstall them.
-COPY pyproject.toml ./
-RUN python -c "import tomllib; p = tomllib.load(open('pyproject.toml', 'rb'))['project']; \
-print('\n'.join(p['dependencies'] + p['optional-dependencies']['dev']))" > /tmp/requirements.txt \
-    && pip install -r /tmp/requirements.txt
+# Install the dependencies first, so a code change does not reinstall them. The exact
+# versions come from requirements.lock (scripts/lock_requirements.sh), so the image runs
+# what the vulnerability check in Notities reads.
+COPY pyproject.toml requirements.lock ./
+RUN pip install -r requirements.lock
 
 COPY move ./move
 RUN pip install --no-deps .
