@@ -98,6 +98,7 @@ De app zelf is beveiligd met inloggen, een sessie-cookie en CSRF-bescherming op 
 - **Beheerder**: gebruikersnaam en wachtwoord-hash uit `.env`. De beheerder ziet en beheert alles: alle accounts, de instellingen en de gebruikers.
 - **Gebruikers** (tabel `users`): de beheerder maakt ze aan met een tijdelijk wachtwoord; bij de eerste keer inloggen kiest de gebruiker een eigen wachtwoord. Een gebruiker beheert alleen de eigen Sports Tracker-accounts (`accounts.user_id`) en ziet alleen de workouts, kaart en analyses daarvan. De beheerder kan per gebruiker *Mag alles zien* aanvinken: dan ziet de gebruiker ook de workouts van anderen, maar niet hun accounts.
 - Wat een gebruiker niet mag zien, bestaat voor hem niet: de app antwoordt 404.
+- **Inlogpogingen naar Notities** (optioneel): met `MOVE_NOTITIES_URL` en `MOVE_NOTITIES_API_TOKEN` stuurt Move elke inlogpoging naar `POST /api/log` van Notities: `Move · gelukt|mislukt|geweigerd (te veel mislukte pogingen) · <gebruikersnaam> · <adres>`, in de notitie `MOVE_NOTITIES_LOG_NOTE` (standaard *Inlogpogingen Move*). Nooit het wachtwoord. Het verzoek gaat na het antwoord (achtergrondtaak, time-out 5 s); een fout komt alleen in het log.
 
 ## 7. Datamodel (richtlijn)
 

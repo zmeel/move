@@ -51,6 +51,12 @@ Zet beide waarden in `.env`.
 - **Verander `MOVE_ENCRYPTION_KEY` nooit.** Opgeslagen sessiesleutels zijn alleen met deze sleutel te lezen.
 - **Nieuw beheerderswachtwoord:** maak een nieuwe hash en start Move opnieuw.
 - **Andere gebruikers** maak je aan bij *Instellingen → Gebruikers*.
+- **Inlogpogingen in Notities:** zet `MOVE_NOTITIES_URL` (bijv. `http://192.168.1.10:8080`) en
+  `MOVE_NOTITIES_API_TOKEN` (het `NOTITIES_API_TOKEN` van Notities) in `.env` en start Move
+  opnieuw. Elke poging komt dan als regel in de notitie *Inlogpogingen Move*, bijvoorbeeld
+  `2026-12-17 09:30:12 · Move · mislukt · jan · 192.168.1.20`. Wachtwoorden worden nooit
+  verstuurd. Is Notities onbereikbaar, dan werkt inloggen gewoon; Move schrijft dan alleen een
+  waarschuwing in het log.
 
 ## Op je telefoon
 
