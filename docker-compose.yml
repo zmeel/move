@@ -74,6 +74,12 @@ services:
     command: ["sh", "-c", "python -m move.db.wait && python -m move.backup.auto_restore && alembic upgrade head && exec uvicorn move.web.app:create_app --factory --host 0.0.0.0 --port 8000"]
     ports:
       - "${MOVE_PORT:-8000}:8000"
+    networks:
+      - default
+      # Notities on the same NAS: the login log goes to http://notities:8080 without
+      # crossing the home network. Create the network once, also without Notities:
+      #   sudo docker network create --subnet 172.16.90.0/24 notities-api
+      - notities-api
     depends_on:
       db:
         condition: service_healthy
@@ -103,3 +109,5 @@ networks:
     ipam:
       config:
         - subnet: ${MOVE_NETWORK_SUBNET:-172.16.89.0/24}
+  notities-api:
+    external: true

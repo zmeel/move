@@ -57,6 +57,7 @@ Werk als **senior bewegingswetenschapper**, **senior databasespecialist** en **s
 
 ```bash
 cp .env.example .env                                  # eenmalig; vul POSTGRES_PASSWORD in
+docker network create --subnet 172.16.90.0/24 notities-api   # eenmalig: netwerk naar Notities
 docker compose up -d --build                          # hele stack starten (migraties draaien automatisch)
 docker compose exec app alembic upgrade head          # migraties handmatig draaien
 docker compose exec app alembic revision --autogenerate -m "describe change"

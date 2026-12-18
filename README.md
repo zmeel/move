@@ -26,13 +26,14 @@ docker compose build
 Maak de twee beveiligingswaarden (zie [Beveiliging](#beveiliging)) en start Move:
 
 ```bash
+docker network create --subnet 172.16.90.0/24 notities-api   # eenmalig, ook zonder Notities
 docker compose up -d --build
 ```
 
 Open `http://<ip-van-je-nas>:8000` en log in als `admin`. Migraties draaien vanzelf.
 
 - **ARM-NAS** (`uname -m` geeft `aarch64`): zet in `.env` `POSTGIS_IMAGE=imresamu/postgis:16-3.5`.
-- **DSM-firewall aan**: sta het subnet `172.16.89.0/24` toe (`MOVE_NETWORK_SUBNET`). Anders bereikt de app de database niet.
+- **DSM-firewall aan**: sta de subnets `172.16.89.0/24` (`MOVE_NETWORK_SUBNET`) en `172.16.90.0/24` (`notities-api`) toe. Anders bereikt de app de database of Notities niet.
 - **Bijwerken**: `git pull` en dan `docker compose up -d --build`.
 
 Alle instellingen staan met uitleg in [`.env.example`](.env.example).
@@ -51,9 +52,10 @@ Zet beide waarden in `.env`.
 - **Verander `MOVE_ENCRYPTION_KEY` nooit.** Opgeslagen sessiesleutels zijn alleen met deze sleutel te lezen.
 - **Nieuw beheerderswachtwoord:** maak een nieuwe hash en start Move opnieuw.
 - **Andere gebruikers** maak je aan bij *Instellingen → Gebruikers*.
-- **Inlogpogingen in Notities:** zet `MOVE_NOTITIES_URL` (bijv. `http://192.168.1.10:8080`) en
-  `MOVE_NOTITIES_API_TOKEN` (het `NOTITIES_API_TOKEN` van Notities) in `.env` en start Move
-  opnieuw. Elke poging komt dan als regel in de notitie *Inlogpogingen Move*, bijvoorbeeld
+- **Inlogpogingen in Notities:** zet `MOVE_NOTITIES_URL=http://notities:8080` en
+  `MOVE_NOTITIES_API_TOKEN` (het token van Move uit `NOTITIES_LOG_TOKENS` van Notities) in
+  `.env` en start Move opnieuw. Move praat met Notities via het Docker-netwerk
+  `notities-api`, niet over het thuisnetwerk. Elke poging komt dan als regel in de notitie *Inlogpogingen Move*, bijvoorbeeld
   `2026-12-17 09:30:12 · Move · mislukt · jan · 192.168.1.20`. Wachtwoorden worden nooit
   verstuurd. Is Notities onbereikbaar, dan werkt inloggen gewoon; Move schrijft dan alleen een
   waarschuwing in het log.
