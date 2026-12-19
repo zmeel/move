@@ -1,5 +1,5 @@
-"""The lock files pin every package of pyproject.toml at a version it allows, and keep the
-test tools out of the running image.
+"""The lock files pin every package of pyproject.toml at a version it allows, with hashes, and
+keep the test tools out of the running image.
 
 The image installs requirements.lock and the test image requirements-dev.lock on top of it,
 so a dependency added to pyproject.toml without refreshing the lock files would be missing.
@@ -15,6 +15,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 RUNTIME_LOCK = "requirements.lock"
 DEV_LOCK = "requirements-dev.lock"
 INCLUDE_RUNTIME = f"-r {RUNTIME_LOCK}"
+HASH_OPTION = "--hash=sha256:"
 
 
 def lock_lines(file_name: str) -> list[str]:
@@ -23,16 +24,26 @@ def lock_lines(file_name: str) -> list[str]:
     return [line for line in lines if line and not line.startswith("#")]
 
 
+def read_locked_packages(file_name: str) -> dict[str, tuple[str, int]]:
+    """Per package (canonical name): its pinned version and how many hashes follow it."""
+    locked: dict[str, tuple[str, int]] = {}
+    name = ""
+    for line in lock_lines(file_name):
+        if line.startswith(HASH_OPTION):
+            version, hash_count = locked[name]
+            locked[name] = (version, hash_count + 1)
+        elif line != INCLUDE_RUNTIME:
+            requirement = line.removesuffix("\\").split(";")[0].strip()
+            raw_name, separator, version = requirement.partition("==")
+            assert separator, f"not pinned with ==: {line}"
+            name = canonicalize_name(raw_name)
+            locked[name] = (version, 0)
+    return locked
+
+
 def read_locked_versions(file_name: str) -> dict[str, str]:
     """Return the pinned version of each package in a lock file, by canonical name."""
-    locked: dict[str, str] = {}
-    for line in lock_lines(file_name):
-        if line == INCLUDE_RUNTIME:
-            continue
-        name, separator, version = line.partition("==")
-        assert separator, f"not pinned with ==: {line}"
-        locked[canonicalize_name(name)] = version
-    return locked
+    return {name: version for name, (version, _) in read_locked_packages(file_name).items()}
 
 
 def project_requirements(group: str | None) -> list[Requirement]:
@@ -68,3 +79,9 @@ def test_the_test_tools_are_locked_on_top_of_the_running_image() -> None:
 
 def test_the_project_itself_is_not_locked() -> None:
     assert "move" not in read_locked_versions(RUNTIME_LOCK) | read_locked_versions(DEV_LOCK)
+
+
+def test_every_locked_package_has_a_hash() -> None:
+    for file_name in (RUNTIME_LOCK, DEV_LOCK):
+        for name, (_, hash_count) in read_locked_packages(file_name).items():
+            assert hash_count > 0, f"{name} in {file_name} has no --hash"

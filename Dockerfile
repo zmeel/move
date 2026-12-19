@@ -31,8 +31,9 @@ https://apt.postgresql.org/pub/repos/apt ${VERSION_CODENAME}-pgdg main" \
 # Install the dependencies first, so a code change does not reinstall them. The exact
 # versions come from requirements.lock (scripts/lock_requirements.sh), so the image runs
 # what the vulnerability check in Notities reads. The test tools are in requirements-dev.lock.
+# Both hold the SHA-256 hash of every file; --require-hashes refuses any other file.
 COPY pyproject.toml requirements.lock ./
-RUN pip install -r requirements.lock
+RUN pip install --require-hashes -r requirements.lock
 
 COPY move ./move
 RUN pip install --no-deps .
@@ -55,7 +56,7 @@ CMD ["uvicorn", "move.web.app:create_app", "--factory", "--host", "0.0.0.0", "--
 FROM base AS test
 USER root
 COPY requirements-dev.lock ./
-RUN pip install -r requirements-dev.lock
+RUN pip install --require-hashes -r requirements-dev.lock
 COPY --chown=move:move tests ./tests
 USER move
 CMD ["pytest"]

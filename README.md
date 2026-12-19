@@ -112,6 +112,11 @@ sudo docker compose run --rm --build test  # controleren, ook de integratietests
 ```
 
 Commit daarna `requirements.lock` en `requirements-dev.lock` (of laat dat Claude doen).
+Bij elke versie staan de SHA-256-hashes van de pakketbestanden; het image installeert met
+`pip install --require-hashes`, zodat een vervalst of gewijzigd pakket wordt geweigerd. Het
+script maakt de hashes met `uv` (alleen in een tijdelijke container). Wil je alleen hashes
+of een nieuw pakket toevoegen zonder de andere versies op te hogen, gebruik dan
+`scripts/lock_requirements.sh --keep`.
 Testgereedschap (pytest, respx, ruff) staat niet in het image dat draait, maar alleen in
 `requirements-dev.lock` en de aparte testcontainer `test`. Die start niet mee met
 `docker compose up`. Een nieuw pakket gaat eerst

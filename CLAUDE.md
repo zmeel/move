@@ -67,6 +67,7 @@ docker compose exec worker python -m move.worker --sync-now   # direct synchroni
 docker compose exec worker python -m move.worker --compute-metrics   # ontbrekende metrics en DFA-α1 berekenen
 docker compose run --rm --no-deps app python -m move.security.passwords   # hash voor MOVE_ADMIN_PASSWORD_HASH
 scripts/lock_requirements.sh                          # nieuwste toegestane versies naar requirements.lock en requirements-dev.lock (daarna opnieuw bouwen en committen)
+scripts/lock_requirements.sh --keep                   # hashes en nieuwe pakketten bijwerken, huidige versies houden
 python scripts/make_fit_fixtures.py                   # synthetische FIT-fixtures opnieuw maken (vereist fit-tool)
 node scripts/render_icons.js                          # PNG-iconen (ook app-iconen 192/512) opnieuw maken uit icons/logo.svg (vereist Playwright)
 docker compose exec app sh -c "cd scripts && python performance_test.py"   # prestatietest (docs/performance.md)
