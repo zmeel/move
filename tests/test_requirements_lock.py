@@ -1,5 +1,5 @@
 """The lock files pin every package of pyproject.toml at a version it allows, with hashes, and
-keep the test tools out of the running image.
+keep the test tools out of the running image. The build backend is locked too.
 
 The image installs requirements.lock and the test image requirements-dev.lock on top of it,
 so a dependency added to pyproject.toml without refreshing the lock files would be missing.
@@ -14,6 +14,9 @@ from packaging.utils import canonicalize_name
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 RUNTIME_LOCK = "requirements.lock"
 DEV_LOCK = "requirements-dev.lock"
+BUILD_LOCK = "requirements-build.lock"
+LOCK_FILES = (RUNTIME_LOCK, DEV_LOCK, BUILD_LOCK)
+CHECKED_INSTALLS = ("--require-hashes -r ", "--no-deps --no-build-isolation ")
 INCLUDE_RUNTIME = f"-r {RUNTIME_LOCK}"
 HASH_OPTION = "--hash=sha256:"
 
@@ -46,9 +49,14 @@ def read_locked_versions(file_name: str) -> dict[str, str]:
     return {name: version for name, (version, _) in read_locked_packages(file_name).items()}
 
 
+def read_pyproject() -> dict:
+    """The parsed pyproject.toml."""
+    return tomllib.loads((PROJECT_ROOT / "pyproject.toml").read_text())
+
+
 def project_requirements(group: str | None) -> list[Requirement]:
     """The dependencies of pyproject.toml, or those of an optional group such as 'dev'."""
-    project = tomllib.loads((PROJECT_ROOT / "pyproject.toml").read_text())["project"]
+    project = read_pyproject()["project"]
     texts = project["dependencies"] if group is None else project["optional-dependencies"][group]
     return [Requirement(text) for text in texts]
 
@@ -82,6 +90,24 @@ def test_the_project_itself_is_not_locked() -> None:
 
 
 def test_every_locked_package_has_a_hash() -> None:
-    for file_name in (RUNTIME_LOCK, DEV_LOCK):
+    for file_name in LOCK_FILES:
         for name, (_, hash_count) in read_locked_packages(file_name).items():
             assert hash_count > 0, f"{name} in {file_name} has no --hash"
+
+
+def test_the_build_backend_is_locked_apart_from_the_running_image() -> None:
+    build_requirements = [
+        Requirement(text) for text in read_pyproject()["build-system"]["requires"]
+    ]
+    assert_locked(build_requirements, read_locked_versions(BUILD_LOCK), BUILD_LOCK)
+    in_images = read_locked_versions(RUNTIME_LOCK) | read_locked_versions(DEV_LOCK)
+    for requirement in build_requirements:
+        assert canonicalize_name(requirement.name) not in in_images, requirement.name
+
+
+def test_the_dockerfile_installs_nothing_unchecked() -> None:
+    dockerfile = (PROJECT_ROOT / "Dockerfile").read_text()
+    installs = dockerfile.split("pip install ")[1:]
+    assert len(installs) == len(LOCK_FILES) + 1  # three lock files and Move itself
+    for install in installs:
+        assert install.startswith(CHECKED_INSTALLS), install.splitlines()[0]

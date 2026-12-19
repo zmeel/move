@@ -35,8 +35,14 @@ https://apt.postgresql.org/pub/repos/apt ${VERSION_CODENAME}-pgdg main" \
 COPY pyproject.toml requirements.lock ./
 RUN pip install --require-hashes -r requirements.lock
 
+# Build Move itself with the locked setuptools instead of letting pip fetch the newest one
+# unchecked (build isolation), and remove setuptools again in the same layer: it is only
+# needed to build, and the running image holds just what requirements.lock lists.
+COPY requirements-build.lock ./
 COPY move ./move
-RUN pip install --no-deps .
+RUN pip install --require-hashes -r requirements-build.lock \
+    && pip install --no-deps --no-build-isolation . \
+    && pip uninstall --yes setuptools
 
 COPY alembic.ini ./
 COPY migrations ./migrations
@@ -57,6 +63,8 @@ FROM base AS test
 USER root
 COPY requirements-dev.lock ./
 RUN pip install --require-hashes -r requirements-dev.lock
+# The Dockerfile too, for the test that checks how it installs packages.
+COPY --chown=move:move Dockerfile ./
 COPY --chown=move:move tests ./tests
 USER move
 CMD ["pytest"]

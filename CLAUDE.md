@@ -66,7 +66,7 @@ docker compose run --rm --build test sh -c "ruff check . && ruff format --check 
 docker compose exec worker python -m move.worker --sync-now   # direct synchroniseren
 docker compose exec worker python -m move.worker --compute-metrics   # ontbrekende metrics en DFA-α1 berekenen
 docker compose run --rm --no-deps app python -m move.security.passwords   # hash voor MOVE_ADMIN_PASSWORD_HASH
-scripts/lock_requirements.sh                          # nieuwste toegestane versies naar requirements.lock en requirements-dev.lock (daarna opnieuw bouwen en committen)
+scripts/lock_requirements.sh                          # nieuwste toegestane versies naar de drie lockfiles (daarna opnieuw bouwen en committen)
 scripts/lock_requirements.sh --keep                   # hashes en nieuwe pakketten bijwerken, huidige versies houden
 python scripts/make_fit_fixtures.py                   # synthetische FIT-fixtures opnieuw maken (vereist fit-tool)
 node scripts/render_icons.js                          # PNG-iconen (ook app-iconen 192/512) opnieuw maken uit icons/logo.svg (vereist Playwright)
@@ -75,7 +75,7 @@ docker compose exec -T db pg_dump -U move -Fc move > backup/move-handmatig.dump 
 docker compose logs worker | grep -i back-up            # nachtelijke back-ups en terugzetten volgen
 ```
 
-Zonder Docker: `pip install -r requirements-dev.lock && pip install --no-deps -e .` en `pytest`. Integratietests (`@pytest.mark.integration`) draaien alleen als `MOVE_DATABASE_URL` is gezet. Ze maken zelf een database `<naam>_test` aan.
+Zonder Docker: `pip install --require-hashes -r requirements-dev.lock -r requirements-build.lock && pip install --no-deps --no-build-isolation -e .` en `pytest`. Integratietests (`@pytest.mark.integration`) draaien alleen als `MOVE_DATABASE_URL` is gezet. Ze maken zelf een database `<naam>_test` aan.
 
 ### Migraties schrijven
 - Schrijf migraties met de hand, leesbaar en opgesplitst in functies per tabel of kolomgroep (de regel van 20 regels geldt ook hier). Gebruik `--autogenerate` alleen als referentie.

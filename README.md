@@ -111,12 +111,15 @@ sudo docker compose up -d --build          # opnieuw bouwen
 sudo docker compose run --rm --build test  # controleren, ook de integratietests
 ```
 
-Commit daarna `requirements.lock` en `requirements-dev.lock` (of laat dat Claude doen).
+Commit daarna `requirements.lock`, `requirements-dev.lock` en `requirements-build.lock`
+(of laat dat Claude doen).
 Bij elke versie staan de SHA-256-hashes van de pakketbestanden; het image installeert met
 `pip install --require-hashes`, zodat een vervalst of gewijzigd pakket wordt geweigerd. Het
 script maakt de hashes met `uv` (alleen in een tijdelijke container). Wil je alleen hashes
 of een nieuw pakket toevoegen zonder de andere versies op te hogen, gebruik dan
-`scripts/lock_requirements.sh --keep`.
+`scripts/lock_requirements.sh --keep`. Ook setuptools, dat alleen nodig is om Move zelf te
+bouwen, staat met hashes vast in `requirements-build.lock`; het image bouwt Move daarmee
+(`--no-build-isolation`) en verwijdert setuptools daarna weer.
 Testgereedschap (pytest, respx, ruff) staat niet in het image dat draait, maar alleen in
 `requirements-dev.lock` en de aparte testcontainer `test`. Die start niet mee met
 `docker compose up`. Een nieuw pakket gaat eerst
@@ -126,7 +129,7 @@ elkaar passen.
 ## Ontwikkelen zonder Docker
 
 ```bash
-pip install -r requirements-dev.lock && pip install --no-deps -e .
+pip install --require-hashes -r requirements-dev.lock -r requirements-build.lock && pip install --no-deps --no-build-isolation -e .
 ruff check . && ruff format --check .
 pytest   # integratietests draaien alleen met MOVE_DATABASE_URL
 ```
