@@ -80,7 +80,16 @@ def test_logout_ends_the_session() -> None:
 
 @pytest.mark.parametrize(
     ("requested", "expected"),
-    [("/accounts", "/accounts"), ("//evil.example", "/"), ("https://evil.example", "/"), ("", "/")],
+    [
+        ("/accounts", "/accounts"),
+        ("/plans/3?day=2#map", "/plans/3?day=2#map"),
+        ("//evil.example", "/"),
+        ("https://evil.example", "/"),
+        ("/\\evil.example", "/"),
+        ("/accounts\r\nSet-Cookie: x=1", "/"),
+        ("/\tevil", "/"),
+        ("", "/"),
+    ],
 )
 def test_after_login_only_local_pages_are_opened(requested, expected) -> None:
     assert safe_next_path(requested) == expected

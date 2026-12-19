@@ -85,9 +85,20 @@ def verify_csrf(request: Request, csrf_token: Annotated[str, Form()] = "") -> No
         raise HTTPException(HTTP_FORBIDDEN, "Ongeldig formulier. Laad de pagina opnieuw.")
 
 
+def is_local_path(path: str) -> bool:
+    """A path on this site: one leading '/', no backslash (browsers read it as '/', so
+    '/\\evil.example' would be another domain) and no control characters."""
+    return (
+        path.startswith("/")
+        and not path.startswith("//")
+        and "\\" not in path
+        and path.isprintable()
+    )
+
+
 def safe_next_path(next_path: str | None) -> str:
     """Return where to go after login: only paths on this site, never another domain."""
-    if next_path and next_path.startswith("/") and not next_path.startswith("//"):
+    if next_path and is_local_path(next_path):
         return next_path
     return "/"
 
