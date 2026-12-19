@@ -30,7 +30,12 @@ docker network create --subnet 172.16.90.0/24 notities-api   # eenmalig, ook zon
 docker compose up -d --build
 ```
 
-Open `http://<ip-van-je-nas>:8000` en log in als `admin`. Migraties draaien vanzelf.
+Migraties draaien vanzelf. Move luistert alleen op de NAS zelf (`127.0.0.1:8000`), zodat
+niemand op je thuisnetwerk over onversleuteld http inlogt. Maak Move bereikbaar via de reverse
+proxy (zie [Op je telefoon](#op-je-telefoon), stap 1) en log in als `admin`. Wil je Move toch
+direct op het thuisnetwerk openen via `http://<ip-van-je-nas>:8000`, bijvoorbeeld om het eerst
+te proberen of omdat de proxy op een andere machine draait, zet dan `MOVE_BIND_ADDRESS=0.0.0.0`
+in `.env`. Wachtwoorden gaan dan onversleuteld over je netwerk.
 
 - **ARM-NAS** (`uname -m` geeft `aarch64`): zet in `.env` `POSTGIS_IMAGE=imresamu/postgis:16-3.5`.
 - **DSM-firewall aan**: sta de subnets `172.16.89.0/24` (`MOVE_NETWORK_SUBNET`) en `172.16.90.0/24` (`notities-api`) toe. Anders bereikt de app de database of Notities niet.
@@ -66,7 +71,7 @@ Move werkt als app op je telefoon, ook zonder verbinding voor planningen die je 
 
 1. Maak Move bereikbaar via https, bijvoorbeeld met de reverse proxy van Synology (*Configuratiescherm → Aanmeldingsportaal → Geavanceerd → Reverse proxy*, van `https://move.jouwdomein.nl:443` naar `http://localhost:8000`) of met [Tailscale](https://tailscale.com) op de server en je telefoon (`tailscale serve --bg 8000` geeft een adres als `https://server.jouw-tailnet.ts.net`). Een andere reverse proxy met een certificaat (Caddy, Traefik) kan ook.
 2. Zet `MOVE_SECURE_COOKIES=true` in `.env`.
-3. **Achter een reverse proxy:** zet ook `FORWARDED_ALLOW_IPS=172.16.0.0/12` in `.env`. Zonder die regel ziet Move elke bezoeker met het adres van de proxy, en dan blokkeren tien foute inlogpogingen van één persoon het inloggen voor iedereen, een kwartier lang. Met de regel gelooft Move het adres dat de proxy meestuurt (`X-Forwarded-For`; DSM doet dat vanzelf), maar alleen als het verzoek uit het Docker-netwerk komt, waar een proxy op dezelfde NAS vandaan komt. Gebruik nooit `*`: dan gelooft Move het adres dat de bezoeker zelf meestuurt, en kan iemand de blokkade omzeilen en onbeperkt wachtwoorden proberen. Draait de proxy op een andere machine, zet dan het adres van die machine in plaats van `172.16.0.0/12`.
+3. **Achter een reverse proxy:** zet ook `FORWARDED_ALLOW_IPS=172.16.0.0/12` in `.env`. Zonder die regel ziet Move elke bezoeker met het adres van de proxy, en dan blokkeren tien foute inlogpogingen van één persoon het inloggen voor iedereen, een kwartier lang. Met de regel gelooft Move het adres dat de proxy meestuurt (`X-Forwarded-For`; DSM doet dat vanzelf), maar alleen als het verzoek uit het Docker-netwerk komt, waar een proxy op dezelfde NAS vandaan komt. Gebruik nooit `*`: dan gelooft Move het adres dat de bezoeker zelf meestuurt, en kan iemand de blokkade omzeilen en onbeperkt wachtwoorden proberen. Draait de proxy op een andere machine, zet dan het adres van die machine in plaats van `172.16.0.0/12`, en `MOVE_BIND_ADDRESS=0.0.0.0`.
 4. Start Move opnieuw met `docker compose up -d`.
 5. Open Move op de iPhone in Safari, tik op *Deel* en kies *Zet op beginscherm*. Op Android: *App installeren* in Chrome.
 6. Open een planning en tik op *📥 Offline bewaren* voor je vertrekt. Bekijk ook even de kaart van de gebieden waar je heen gaat: alleen kaartdelen die je hebt gezien, zijn offline te zien.
