@@ -64,7 +64,7 @@
           <button type="submit" class="editor-tool" title="Opnieuw" aria-label="Opnieuw" {% if not concept.undone %}disabled{% endif %}>{{ editor_icon("redo") }}</button>
         </form>
         <form method="post" action="{{ editor_url }}/discard" class="editor-discard"
-              data-confirm="Alle wijzigingen weggooien? De route blijft zoals hij was opgeslagen." onsubmit="return confirm(this.dataset.confirm)">
+              data-confirm="Alle wijzigingen weggooien? De route blijft zoals hij was opgeslagen.">
           {% include "_csrf.html" %}
           <button type="submit" class="danger-outline" {% if not concept.is_open %}disabled{% endif %}>Weggooien</button>
         </form>

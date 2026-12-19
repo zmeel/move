@@ -38,7 +38,7 @@
 {% endif %}
 {# On a phone Weggooien is here, not in the bar at the bottom (style.css). #}
 <form method="post" action="{{ editor_url }}/discard" class="editor-discard-here"
-      data-confirm="Alle wijzigingen weggooien? De route blijft zoals hij was opgeslagen." onsubmit="return confirm(this.dataset.confirm)">
+      data-confirm="Alle wijzigingen weggooien? De route blijft zoals hij was opgeslagen.">
   {% include "_csrf.html" %}
   <button type="submit" class="danger-outline" {% if not concept.is_open %}disabled{% endif %}>Concept weggooien</button>
 </form>

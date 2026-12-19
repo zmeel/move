@@ -5,7 +5,7 @@
   <h1>Competitie {{ year }}</h1>
   <form method="get" action="/competition" class="filters">
     <label>Jaar
-      <select name="year" onchange="this.form.submit()">
+      <select name="year" data-auto-submit>
         {% for option in years %}
         <option value="{{ option }}" {% if option == year %}selected{% endif %}>{{ option }}</option>
         {% endfor %}

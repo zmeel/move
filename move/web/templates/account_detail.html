@@ -32,7 +32,7 @@
 
 <h2>Account verwijderen</h2>
 <form method="post" action="/accounts/{{ account.id }}/delete"
-      onsubmit="return confirm('Account en alle {{ workout_count }} workouts verwijderen?');">
+      data-confirm="Account en alle {{ workout_count }} workouts verwijderen?">
   {% include "_csrf.html" %}
   <p class="muted">Verwijdert het account en alle workouts uit de database. De originele
      FIT-bestanden in de rawdata-map blijven staan.</p>

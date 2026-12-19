@@ -17,7 +17,7 @@
       {% endif %}{% endwith %}
       {% if loop.nextitem %}
       <form method="post" action="/plans/{{ plan.id }}/days/{{ view.day.id }}/join" class="day-join"
-            data-confirm="{{ view.day.name }} en {{ loop.nextitem.day.name }} samenvoegen?" onsubmit="return confirm(this.dataset.confirm)">
+            data-confirm="{{ view.day.name }} en {{ loop.nextitem.day.name }} samenvoegen?">
         {% include "_csrf.html" %}
         <input type="hidden" name="back" value="plan">
         <button type="submit" class="link muted-link">⇣ samenvoegen met {{ loop.nextitem.day.name }}</button>

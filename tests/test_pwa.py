@@ -32,7 +32,9 @@ def test_the_manifest_opens_move_full_screen_with_existing_icons() -> None:
 def test_the_offline_page_needs_no_login_and_reads_the_kept_plans() -> None:
     response = client_for().get("/offline", follow_redirects=False)
     assert response.status_code == 200
-    assert "Geen verbinding" in response.text and "move.offline.plans" in response.text
+    assert "Geen verbinding" in response.text and "/static/js/offline.js" in response.text
+    script = client_for().get("/static/js/offline.js", follow_redirects=False)
+    assert script.status_code == 200 and "move.offline.plans" in script.text
 
 
 def test_every_page_links_the_manifest_and_starts_the_service_worker() -> None:

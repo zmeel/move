@@ -5,7 +5,8 @@
 // - static files with a fingerprint (?v=): from the cache first, one copy per file;
 // - map tiles that were shown: kept, and used without a connection. Tiles are never fetched
 //   ahead: the OpenStreetMap tile policy forbids bulk downloading;
-// - any other page without a connection: the page /offline, with the plans kept offline.
+// - any other page without a connection: the page /offline (and its script), with the plans
+//   kept offline.
 // Logging out removes the kept plans and tiles: they belong to the person logged in. A page
 // of someone else asks for the same (pwa.js), so a session that ended without logging out
 // does not show its plans to the next person; a failed login removes nothing.
@@ -15,6 +16,7 @@ const STATIC_CACHE = "move-static";
 const PLAN_CACHE = "move-plans"; // also emptied by pwa.js
 const TILE_CACHE = "move-tiles"; // also emptied by pwa.js
 const OFFLINE_PAGE = "/offline";
+const OFFLINE_SCRIPT = "/static/js/offline.js"; // the page's script, without a fingerprint
 const TILE_HOST = "tile.openstreetmap.org";
 const PLAN_PATH = /^\/(api\/)?plans(\/|$)/; // /plans, /plans/3/days/5, /api/plans/3/map
 const EDITOR_PATH = /\/(editor|draw)(\/|$)/; // the route editor and drawing a day: online only
@@ -26,7 +28,8 @@ const TRIM_EVERY = 50; // answers kept between two trims of a cache
 const keptSinceTrim = {};
 
 self.addEventListener("install", (event) => {
-  const keepOfflinePage = caches.open(STATIC_CACHE).then((cache) => cache.add(OFFLINE_PAGE));
+  const keepOfflinePage = caches.open(STATIC_CACHE)
+    .then((cache) => cache.addAll([OFFLINE_PAGE, OFFLINE_SCRIPT]));
   event.waitUntil(keepOfflinePage.then(() => self.skipWaiting()));
 });
 

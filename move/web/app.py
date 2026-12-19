@@ -156,7 +156,7 @@ def add_middleware(app: FastAPI) -> None:
         https_only=get_settings().secure_cookies,
     )
     app.add_middleware(BodySizeLimitMiddleware)
-    app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(SecurityHeadersMiddleware, hsts=get_settings().secure_cookies)
 
 
 def create_app() -> FastAPI:

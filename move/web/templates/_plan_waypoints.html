@@ -39,7 +39,7 @@
           <button type="submit">Opslaan</button>
         </form>
         <form method="post" action="/plans/{{ plan.id }}/waypoints/{{ point.id }}/delete" class="inline-form"
-              data-confirm="{{ point.name }} verwijderen?" onsubmit="return confirm(this.dataset.confirm)">
+              data-confirm="{{ point.name }} verwijderen?">
           {% include "_csrf.html" %}
           <button type="submit" class="danger">Verwijderen</button>
         </form>

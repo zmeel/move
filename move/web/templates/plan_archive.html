@@ -95,7 +95,7 @@
             </form>
           </details>
           <form method="post" action="{{ archived_url }}/delete" class="inline-form archive-delete"
-                data-confirm="{{ line.row.name }} definitief verwijderen? Dit kan niet ongedaan worden." onsubmit="return confirm(this.dataset.confirm)">
+                data-confirm="{{ line.row.name }} definitief verwijderen? Dit kan niet ongedaan worden.">
             {% include "_csrf.html" %}
             {% include "_archive_from_day.html" %}
             <button type="submit" class="link danger-link">Definitief verwijderen</button>

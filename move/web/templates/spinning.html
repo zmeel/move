@@ -13,7 +13,7 @@
 {% else %}
 <form method="get" action="/spinning" class="filters">
   <label>Sessie
-    <select name="session" onchange="this.form.submit()">
+    <select name="session" data-auto-submit>
       {% for key, label in choices %}
       <option value="{{ key }}" {% if key == chosen_key %}selected{% endif %}>{{ label }}</option>
       {% endfor %}

@@ -39,14 +39,14 @@
           </form>
         </details>
         <form method="post" action="{{ alternative_url }}/delete" class="inline-form alternative-remove"
-              data-confirm="{{ line.row.name }} weghalen? Het alternatief gaat naar het archief van de tocht." onsubmit="return confirm(this.dataset.confirm)">
+              data-confirm="{{ line.row.name }} weghalen? Het alternatief gaat naar het archief van de tocht.">
           {% include "_csrf.html" %}
           <button type="submit" class="link danger-link">Weghalen</button>
         </form>
         {% endif %}
         {% if may_change_day %}
         <form method="post" action="{{ alternative_url }}/choose" class="alternative-choose"
-              data-confirm="{{ line.row.name }} gebruiken als route van de dag? De huidige route gaat naar het archief van de tocht; daar kun je hem altijd terughalen." onsubmit="return confirm(this.dataset.confirm)">
+              data-confirm="{{ line.row.name }} gebruiken als route van de dag? De huidige route gaat naar het archief van de tocht; daar kun je hem altijd terughalen.">
           {% include "_csrf.html" %}
           <button type="submit" class="secondary">✓ Gebruiken als route van de dag</button>
         </form>

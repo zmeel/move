@@ -26,8 +26,7 @@
     <tr><td>{{ item.created_at | local_time }}</td><td>{{ item.name }}</td>
       <td class="number">{{ item.size_bytes | backup_size }}</td>
       <td><form method="post" action="/settings/backups/restore"
-            data-confirm="De hele database vervangen door de back-up van {{ item.created_at | local_time }}?"
-            onsubmit="return confirm(this.dataset.confirm)">
+            data-confirm="De hele database vervangen door de back-up van {{ item.created_at | local_time }}?">
         {% include "_csrf.html" %}
         <input type="hidden" name="backup" value="{{ item.name }}">
         <button type="submit" {% if backup.restore_busy %}disabled{% endif %}>Terugzetten</button>

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 {# Shown by the service worker when a page is asked for without a connection and no copy was
    kept. On its own, with its style inside: the stylesheet may not be kept either. The list of
-   plans kept offline comes from localStorage (plan_offline.js). #}
+   plans kept offline comes from localStorage (plan_offline.js), via offline.js. #}
 <html lang="nl">
 <head>
   <meta charset="utf-8">
@@ -25,27 +25,9 @@
     <p>Deze pagina is niet offline bewaard. Tochten die je offline hebt bewaard, kun je wel openen:</p>
     <ul id="offline-plans"></ul>
     <p id="no-plans" class="muted" hidden>Nog geen tochten offline bewaard. Kies op een tocht <strong>Offline bewaren</strong> terwijl je verbinding hebt.</p>
-    <button type="button" onclick="location.reload()">Opnieuw proberen</button>
+    <button type="button" id="retry">Opnieuw proberen</button>
   </main>
-  <script>
-    "use strict";
-    (function listOfflinePlans() {
-      let plans = [];
-      try { plans = JSON.parse(localStorage.getItem("move.offline.plans")) || []; } catch (error) { console.error(error); }
-      const list = document.getElementById("offline-plans");
-      for (const plan of plans) {
-        const item = document.createElement("li");
-        const link = document.createElement("a");
-        link.href = `/plans/${encodeURIComponent(plan.id)}`;
-        link.textContent = plan.name;
-        const when = document.createElement("span");
-        when.className = "muted";
-        when.textContent = ` · bewaard ${plan.savedAt}`;
-        item.append(link, when);
-        list.appendChild(item);
-      }
-      document.getElementById("no-plans").hidden = plans.length > 0;
-    })();
-  </script>
+  {# Without a fingerprint: the service worker keeps this file with the page when it installs. #}
+  <script src="/static/js/offline.js"></script>
 </body>
 </html>

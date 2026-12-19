@@ -26,7 +26,7 @@
       </td>
       <td>
         <form method="post" action="/settings/users/{{ user.id }}/delete" class="inline"
-              data-confirm="Gebruiker {{ user.username }} verwijderen?" onsubmit="return confirm(this.dataset.confirm)">
+              data-confirm="Gebruiker {{ user.username }} verwijderen?">
           {% include "_csrf.html" %}
           <button type="submit" class="danger" {% if overview.account_count %}disabled title="Heeft nog accounts"{% endif %}>Verwijderen</button>
         </form>

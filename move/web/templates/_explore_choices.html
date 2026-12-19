@@ -2,7 +2,7 @@
 {% set choice = chart_data.choice %}
 {% macro variable_select(name, label, chosen) %}
 <label>{{ label }}
-  <select name="{{ name }}" form="analysis-filters" onchange="this.form.action = '/analyses#explore-{{ prefix }}'; this.form.submit()">
+  <select name="{{ name }}" form="analysis-filters" data-auto-submit data-submit-action="/analyses#explore-{{ prefix }}">
     {% for variable in data.variables %}
     <option value="{{ variable.key }}" {% if variable.key == chosen.key %}selected{% endif %}>{{ variable.axis_title }}</option>
     {% endfor %}
@@ -14,7 +14,7 @@
   {{ variable_select(prefix ~ '_y', 'Y-as', choice.y) }}
   {% if prefix == 'time' %}
   <label>Per
-    <select name="time_per" form="analysis-filters" onchange="this.form.action = '/analyses#explore-{{ prefix }}'; this.form.submit()">
+    <select name="time_per" form="analysis-filters" data-auto-submit data-submit-action="/analyses#explore-{{ prefix }}">
       {% for code, label in data.groupings %}
       <option value="{{ code }}" {% if code == choice.grouping %}selected{% endif %}>{{ label }}</option>
       {% endfor %}
@@ -23,14 +23,14 @@
   {% endif %}
   {% if data.people_count > 1 %}
   <label>Deelnemers
-    <select name="{{ prefix }}_people" form="analysis-filters" onchange="this.form.action = '/analyses#explore-{{ prefix }}'; this.form.submit()">
+    <select name="{{ prefix }}_people" form="analysis-filters" data-auto-submit data-submit-action="/analyses#explore-{{ prefix }}">
       <option value="together">Samen</option>
       <option value="apart" {% if not choice.together %}selected{% endif %}>Apart</option>
     </select>
   </label>
   {% endif %}
   <label>Sport
-    <select name="{{ prefix }}_sport" form="analysis-filters" onchange="this.form.action = '/analyses#explore-{{ prefix }}'; this.form.submit()">
+    <select name="{{ prefix }}_sport" form="analysis-filters" data-auto-submit data-submit-action="/analyses#explore-{{ prefix }}">
       <option value="">Alle sporten</option>
       {% for code, name in sports %}
       <option value="{{ code }}" {% if code == choice.sport %}selected{% endif %}>{{ name }}</option>
