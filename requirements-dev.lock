@@ -1,0 +1,10 @@
+# Exact versions of the extra packages for tests and linting (the test container and
+# development without Docker), on top of requirements.lock.
+# Do not edit by hand: refresh with scripts/lock_requirements.sh (see README).
+-r requirements.lock
+iniconfig==2.3.1
+pluggy==1.7.0
+Pygments==2.21.0
+pytest==9.2.0
+respx==0.23.1
+ruff==0.17.8

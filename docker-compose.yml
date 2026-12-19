@@ -15,6 +15,7 @@ x-backup-mount: &backup-mount ${MOVE_BACKUP_PATH:-./data/backup}:/data/backup
 x-move-service: &move-service
   build:
     context: .
+    target: app  # the running image, without test tools
     args:
       POSTGRES_MAJOR: ${POSTGRES_MAJOR:-16}  # must match the PostgreSQL version of 'db'
   image: move:latest
@@ -57,6 +58,7 @@ services:
   rawdata-permissions:
     build:
       context: .
+      target: app
       args:
         POSTGRES_MAJOR: ${POSTGRES_MAJOR:-16}
     image: move:latest
@@ -98,6 +100,27 @@ services:
     depends_on:
       app:
         condition: service_healthy  # the app has run the migrations by then
+
+  # Tests and lint in their own image (pytest, respx and ruff are not in the running image).
+  # Only with `docker compose run --rm --build test` (pytest) or
+  # `docker compose run --rm --build test sh -c "ruff check . && ruff format --check ."`;
+  # the profile keeps it out of `docker compose up`. The integration tests make their own
+  # database <name>_test next to the real one.
+  test:
+    build:
+      context: .
+      target: test
+      args:
+        POSTGRES_MAJOR: ${POSTGRES_MAJOR:-16}
+    image: move-test:latest
+    profiles: ["test"]
+    restart: "no"
+    env_file: .env
+    environment:
+      MOVE_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-move}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-move}
+    depends_on:
+      db:
+        condition: service_healthy
 
 volumes:
   postgres-data:

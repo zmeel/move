@@ -1,5 +1,7 @@
-# Move: one image for both the web app and the background worker.
-FROM python:3.12-slim
+# Move: one image for both the web app and the background worker (stage 'app', the default),
+# and a test image with pytest and ruff on top of it (stage 'test', only for
+# `docker compose run --rm test`). The running image holds no test tools.
+FROM python:3.12-slim AS base
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -28,7 +30,7 @@ https://apt.postgresql.org/pub/repos/apt ${VERSION_CODENAME}-pgdg main" \
 
 # Install the dependencies first, so a code change does not reinstall them. The exact
 # versions come from requirements.lock (scripts/lock_requirements.sh), so the image runs
-# what the vulnerability check in Notities reads.
+# what the vulnerability check in Notities reads. The test tools are in requirements-dev.lock.
 COPY pyproject.toml requirements.lock ./
 RUN pip install -r requirements.lock
 
@@ -37,7 +39,6 @@ RUN pip install --no-deps .
 
 COPY alembic.ini ./
 COPY migrations ./migrations
-COPY tests ./tests
 COPY scripts ./scripts
 
 # Run as an ordinary user; the rawdata and back-up folders belong to that user.
@@ -48,3 +49,17 @@ USER move
 
 EXPOSE 8000
 CMD ["uvicorn", "move.web.app:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
+
+
+# The test image: the same application with pytest, respx and ruff, and the tests.
+FROM base AS test
+USER root
+COPY requirements-dev.lock ./
+RUN pip install -r requirements-dev.lock
+COPY --chown=move:move tests ./tests
+USER move
+CMD ["pytest"]
+
+
+# The running image (the default target): the base without anything from the test stage.
+FROM base AS app

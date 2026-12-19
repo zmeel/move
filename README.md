@@ -95,7 +95,7 @@ De eerste synchronisatie haalt alle FIT-bestanden op, met één verzoek per seco
 | Nu synchroniseren | `docker compose exec worker python -m move.worker --sync-now` |
 | Ontbrekende analyses berekenen | `docker compose exec worker python -m move.worker --compute-metrics` |
 | Back-up met de hand | `docker compose exec -T db pg_dump -U move -Fc move > backup/move-handmatig.dump` |
-| Tests | `docker compose exec app pytest` |
+| Tests | `docker compose run --rm --build test` |
 | Stoppen | `docker compose down` |
 
 ## Pakketten bijwerken
@@ -106,19 +106,22 @@ zitten (de notitie *Beveiligingsmeldingen*). Bijwerken naar de nieuwste versies 
 `pyproject.toml` toestaat:
 
 ```bash
-sudo scripts/lock_requirements.sh          # nieuwste versies naar requirements.lock
+sudo scripts/lock_requirements.sh          # nieuwste versies naar beide lockfiles
 sudo docker compose up -d --build          # opnieuw bouwen
-sudo docker compose exec app pytest        # controleren, ook de integratietests
+sudo docker compose run --rm --build test  # controleren, ook de integratietests
 ```
 
-Commit daarna `requirements.lock` (of laat dat Claude doen). Een nieuw pakket gaat eerst
+Commit daarna `requirements.lock` en `requirements-dev.lock` (of laat dat Claude doen).
+Testgereedschap (pytest, respx, ruff) staat niet in het image dat draait, maar alleen in
+`requirements-dev.lock` en de aparte testcontainer `test`. Die start niet mee met
+`docker compose up`. Een nieuw pakket gaat eerst
 in `pyproject.toml` en daarna draai je het script; een test controleert dat de twee bij
 elkaar passen.
 
 ## Ontwikkelen zonder Docker
 
 ```bash
-pip install -r requirements.lock && pip install --no-deps -e .
+pip install -r requirements-dev.lock && pip install --no-deps -e .
 ruff check . && ruff format --check .
 pytest   # integratietests draaien alleen met MOVE_DATABASE_URL
 ```
