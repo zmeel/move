@@ -90,15 +90,23 @@ def test_health_reports_unavailable_database() -> None:
     engine = create_engine(UNREACHABLE_DATABASE, connect_args={"connect_timeout": 2})
     response = client_with_engine(engine).get("/health")
     assert response.status_code == 503
-    assert response.json()["database"] == "unavailable"
+    assert response.json() == {"status": "error", "database": "unavailable"}
     assert "secret" not in response.text
 
 
 @pytest.mark.integration
-def test_health_reports_postgis_and_schema(engine: Engine) -> None:
+def test_health_tells_anyone_only_that_move_works(engine: Engine) -> None:
     response = client_with_engine(engine).get("/health")
-    assert response.status_code == 200
-    assert response.json()["status"] == "ok"
+    assert response.status_code == 200 and response.json() == {"status": "ok"}
+
+
+@pytest.mark.integration
+@pytest.mark.usefixtures("configured")
+def test_health_shows_postgis_and_schema_to_the_admin(engine: Engine) -> None:
+    client = client_with_engine(engine)
+    assert log_in(client).status_code == 303
+    response = client.get("/health")
+    assert response.status_code == 200 and response.json()["status"] == "ok"
     assert response.json()["postgis"].startswith("3.")
     assert response.json()["schema_revision"] == latest_revision()
 

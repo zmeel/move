@@ -1,34 +1,41 @@
-"""Health check, used by Docker to decide whether the app is up."""
+"""Health check, used by Docker to decide whether the app is up.
 
-from fastapi import APIRouter
+Anyone may ask whether Move works, but only the logged-in admin sees which versions run:
+the app, PostGIS and schema versions would help an attacker pick a known weakness.
+"""
+
+from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
-from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session
 
 from move import __version__
+from move.db.queries.database_state import postgis_and_schema
+from move.web.auth import LoginRequiredError
 from move.web.dependencies import DatabaseSession
+from move.web.viewer import logged_in_viewer
 
 HTTP_SERVICE_UNAVAILABLE = 503
 
 router = APIRouter()
 
 
-def read_database_status(session: Session) -> dict[str, str]:
-    """Return the PostGIS version and the schema revision; raises if the database is down."""
-    postgis_version = session.execute(text("SELECT postgis_lib_version()")).scalar_one()
-    schema_revision = session.execute(text("SELECT version_num FROM alembic_version")).scalar()
-    return {"postgis": postgis_version, "schema_revision": schema_revision or "none"}
+def viewer_is_admin(request: Request, session: DatabaseSession) -> bool:
+    """Whether the request comes from the logged-in admin (no login needed for the check)."""
+    try:
+        return logged_in_viewer(request, session).is_admin
+    except LoginRequiredError:
+        return False
 
 
 @router.get("/health")
-def health(session: DatabaseSession) -> JSONResponse:
-    """Report whether the app, the database and PostGIS work, and which schema is installed."""
+def health(request: Request, session: DatabaseSession) -> JSONResponse:
+    """Report whether the app, the database and PostGIS work; the versions only to the admin."""
     try:
-        database_status = read_database_status(session)
+        database_status = postgis_and_schema(session)
     except SQLAlchemyError:
-        unavailable = {"status": "error", "database": "unavailable", "version": __version__}
+        unavailable = {"status": "error", "database": "unavailable"}
         return JSONResponse(unavailable, status_code=HTTP_SERVICE_UNAVAILABLE)
-    return JSONResponse(
-        {"status": "ok", "database": "ok", "version": __version__, **database_status}
-    )
+    body = {"status": "ok"}
+    if viewer_is_admin(request, session):
+        body |= {"database": "ok", "version": __version__, **database_status}
+    return JSONResponse(body)
