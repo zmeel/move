@@ -47,7 +47,7 @@ def test_successful_and_failed_logins_are_sent(notities: respx.Route) -> None:
 
 def test_blocked_login_is_sent(notities: respx.Route, monkeypatch: pytest.MonkeyPatch) -> None:
     throttle = LoginThrottle()
-    monkeypatch.setattr(throttle, "is_blocked", lambda _address: True)
+    monkeypatch.setattr(throttle, "reserve", lambda _address, _username: False)
     monkeypatch.setattr("move.web.routes.auth.login_throttle", throttle)
     assert log_in(client_for()).status_code == 429
     assert (
