@@ -49,3 +49,9 @@ def test_pages_say_whose_kept_data_they_may_show(session: Session) -> None:
     assert "data-user=" not in client.get("/login").text
     log_in(client)
     assert 'data-user="admin"' in client.get("/accounts/new").text
+
+
+def test_browsers_find_the_icon_at_favicon_ico_without_login() -> None:
+    response = client_for().get("/favicon.ico", follow_redirects=False)
+    assert response.status_code == 200 and response.headers["content-type"] == "image/png"
+    assert response.content.startswith(b"\x89PNG")

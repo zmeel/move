@@ -12,6 +12,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from move import __version__
 from move.config import get_settings
+from move.web.access_log import leave_out_health_checks
 from move.web.api import analyses as analyses_api
 from move.web.api import map as map_api
 from move.web.api import plan_archive as plan_archive_api
@@ -162,6 +163,7 @@ def add_middleware(app: FastAPI) -> None:
 def create_app() -> FastAPI:
     """Build the Move web application with its session cookie and all routes."""
     logging.basicConfig(level=get_settings().log_level)
+    leave_out_health_checks()
     app = FastAPI(
         title="Move", version=__version__, docs_url=None, redoc_url=None, openapi_url=None
     )

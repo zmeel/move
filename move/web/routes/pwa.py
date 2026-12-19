@@ -1,5 +1,5 @@
-"""What makes Move a web app on the home screen of a phone: the manifest, the service worker
-and the page shown when there is no connection. None of it holds personal data, so it is
+"""What makes Move a web app on the home screen of a phone: the manifest, the service worker,
+the icons and the page shown when there is no connection. None of it holds personal data, so it is
 served without logging in (a phone fetches the manifest without the session cookie).
 
 The service worker is served at /sw.js and not under /static, because a service worker only
@@ -12,6 +12,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from move.web.templating import STATIC_DIR, fingerprinted_url, templates
 
 SERVICE_WORKER = STATIC_DIR / "js" / "service_worker.js"
+FAVICON = STATIC_DIR / "icons" / "favicon-32.png"
 NO_CACHE = {"Cache-Control": "no-cache"}  # a new version of the service worker counts at once
 THEME_COLOR = "#0b6e4f"  # --accent in style.css
 BACKGROUND_COLOR = "#f8f9fa"  # --background in style.css
@@ -24,6 +25,12 @@ router = APIRouter()
 def service_worker() -> FileResponse:
     """The service worker, for every page of Move (its scope is /)."""
     return FileResponse(SERVICE_WORKER, media_type="text/javascript", headers=NO_CACHE)
+
+
+@router.get("/favicon.ico", include_in_schema=False)
+def favicon() -> FileResponse:
+    """The icon browsers ask for on their own, whatever the page links to (a PNG will do)."""
+    return FileResponse(FAVICON, media_type="image/png", headers=NO_CACHE)
 
 
 def manifest_icons(request: Request) -> list[dict]:
