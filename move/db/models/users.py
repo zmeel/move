@@ -14,6 +14,8 @@ class User(Base):
 
     The admin creates the user with a temporary password; the user chooses a new one at the
     first login. Without `can_see_all` the user sees only the workouts of their own accounts.
+    With `map_and_plans_only` the user has no accounts of their own and sees only the map (with
+    the workouts of everyone) and the plans: no workouts list, analyses or competition.
     The username is stored in lower case, so 'Piet' and 'piet' are the same user.
     """
 
@@ -23,6 +25,7 @@ class User(Base):
     username: Mapped[str] = mapped_column(String(50), unique=True)
     password_hash: Mapped[str] = mapped_column(String(255))
     can_see_all: Mapped[bool] = mapped_column(server_default=expression.false())
+    map_and_plans_only: Mapped[bool] = mapped_column(server_default=expression.false())
     must_change_password: Mapped[bool] = mapped_column(server_default=expression.true())
     # Goes up with every new password; a session cookie with an older number is logged out.
     session_version: Mapped[int] = mapped_column(server_default="0")

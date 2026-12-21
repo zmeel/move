@@ -25,6 +25,7 @@ from move.web.api import route_editor_previews
 from move.web.api import workouts as workouts_api
 from move.web.auth import SESSION_COOKIE, SESSION_MAX_AGE_S, LoginRequiredError, session_secret
 from move.web.body_limit import BodySizeLimitMiddleware
+from move.web.map_and_plans_access import PLANS_PATH, MapAndPlansStartError
 from move.web.route_subjects import ROUTE_PREFIXES
 from move.web.routes import (
     account_actions,
@@ -146,6 +147,11 @@ def redirect_to_password(request: Request, _error: Exception) -> Response:
     return RedirectResponse("/password", status_code=HTTP_SEE_OTHER)
 
 
+def redirect_to_plans(_request: Request, _error: Exception) -> Response:
+    """The start page of a user who sees only the map and the plans: the list of plans."""
+    return RedirectResponse(PLANS_PATH, status_code=HTTP_SEE_OTHER)
+
+
 def add_middleware(app: FastAPI) -> None:
     """Signed session cookie, a limit on request bodies and security headers."""
     app.add_middleware(
@@ -170,6 +176,7 @@ def create_app() -> FastAPI:
     add_middleware(app)
     app.add_exception_handler(LoginRequiredError, redirect_to_login)
     app.add_exception_handler(PasswordChangeRequiredError, redirect_to_password)
+    app.add_exception_handler(MapAndPlansStartError, redirect_to_plans)
     app.mount("/static", RevalidatedStaticFiles(directory=STATIC_DIR), name="static")
     for router in ROUTERS:
         app.include_router(router)

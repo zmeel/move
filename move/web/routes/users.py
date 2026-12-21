@@ -1,4 +1,4 @@
-"""Users on the settings page (admin only): add, who may see everything, reset, delete."""
+"""Users on the settings page (admin only): add, what they see, reset, delete."""
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse, Response
@@ -10,13 +10,21 @@ from move.db.queries.users import (
     find_user,
     get_user,
     list_users,
+    set_map_and_plans_users,
     set_password,
     set_users_who_see_all,
+    users_with_accounts,
 )
 from move.web.auth import flash, verify_csrf
 from move.web.dependencies import DatabaseSession, FormFields
 from move.web.routes.settings import render_settings
-from move.web.user_forms import parse_new_user, password_error, users_who_see_all
+from move.web.user_forms import (
+    MAP_AND_PLANS_FIELD,
+    map_and_plans_users,
+    parse_new_user,
+    password_error,
+    users_who_see_all,
+)
 from move.web.viewer import require_admin
 
 HTTP_SEE_OTHER = 303
@@ -40,19 +48,33 @@ def add_user(request: Request, session: DatabaseSession, form: FormFields) -> Re
         result.errors["username"] = "Deze gebruiker bestaat al."
     if result.errors:
         return render_settings(request, session, user_form=result)
-    create_user(session, result.values["username"], result.values["password"])
+    values = result.values
+    create_user(session, values["username"], values["password"], values[MAP_AND_PLANS_FIELD])
     session.commit()
     username = result.values["username"]
     message = f"Gebruiker '{username}' aangemaakt. Geef het tijdelijke wachtwoord door."
     return back_to_users(request, message)
 
 
+def accounts_error(names: list[str]) -> str:
+    """Why users with accounts cannot see only the map and the plans."""
+    return (
+        f"{', '.join(names)} heeft nog Sports Tracker-accounts. Alleen kaart en planning kan "
+        "alleen zonder accounts: verwijder ze of geef ze eerst een andere eigenaar."
+    )
+
+
 @router.post("/access")
 def save_access(request: Request, session: DatabaseSession, form: FormFields) -> Response:
-    """Store which users may see the workouts of all accounts."""
+    """Store who may see all workouts and who sees only the map and the plans (no accounts)."""
+    map_and_plans_ids = map_and_plans_users(form)
+    names = users_with_accounts(session, map_and_plans_ids)
+    if names:
+        return back_to_users(request, accounts_error(names), "error")
     set_users_who_see_all(session, users_who_see_all(form))
+    set_map_and_plans_users(session, map_and_plans_ids)
     session.commit()
-    return back_to_users(request, "Wie alles mag zien is opgeslagen.")
+    return back_to_users(request, "Wat de gebruikers zien, is opgeslagen.")
 
 
 @router.post("/{user_id}/password", response_model=None)

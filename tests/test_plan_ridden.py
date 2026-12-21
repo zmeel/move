@@ -117,3 +117,14 @@ def test_map_has_the_ridden_workouts_as_lines(session: Session) -> None:
     )
     assert len(ridden[0]["coordinates"]) == 2
     assert len(day_rows(session, plan.id)) == 1
+
+
+def test_who_sees_only_map_and_plans_sees_the_ridden_workouts_without_links(session) -> None:
+    plan = ten_km_plan(session)
+    rides = add_rides(session, new_account(session))
+    planner = new_user(session, "kaartkijker", map_and_plans_only=True)
+    set_sharing(session, plan, {planner.id}, with_admin=False)
+    day_url = f"/plans/{plan.id}/days/{day_rows(session, plan.id)[0].id}"
+    day_page = client_as(session, "kaartkijker").get(day_url).text
+    assert "Gereden" in day_page  # the workouts of everyone count
+    assert f'href="/workouts/{rides["first_part"]}"' not in day_page

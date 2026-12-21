@@ -1,12 +1,14 @@
 {# The workouts of one day: found and added ones, hidden ones, and adding more. #}
 {% with done = ridden.get(view.day.id) %}{% if done %}
+{% set viewer = viewer_of(request) %}
+{% set workout_links = viewer and viewer.may_open_workouts %}
 {% set workouts_url = "/plans/%d/days/%d/workouts/" % (plan.id, view.day.id) %}
 <div class="ridden{% if done.is_complete %} ridden-complete{% endif %}">
   {% if done.status_text %}<span>✓ {{ done.status_text }}</span>{% endif %}
   {% if done.workouts %}
   <ul>
     {% for workout in done.workouts %}
-    <li><a href="/workouts/{{ workout.id }}">{{ workout.label }}</a>
+    <li>{% if workout_links %}<a href="/workouts/{{ workout.id }}">{{ workout.label }}</a>{% else %}{{ workout.label }}{% endif %}
       {%- if workout.is_manual %} <span class="manual-label">· handmatig toegevoegd</span>{% endif %}
       <form method="post" action="{{ workouts_url }}{{ workout.id }}/{{ 'remove' if workout.is_manual else 'hide' }}" class="ridden-action">
         {% include "_csrf.html" %}
@@ -20,7 +22,7 @@
     <summary>Verborgen ({{ done.hidden | length }})</summary>
     <ul>
       {% for workout in done.hidden %}
-      <li><a href="/workouts/{{ workout.id }}">{{ workout.label }}</a>
+      <li>{% if workout_links %}<a href="/workouts/{{ workout.id }}">{{ workout.label }}</a>{% else %}{{ workout.label }}{% endif %}
         <form method="post" action="{{ workouts_url }}{{ workout.id }}/restore" class="ridden-action">
           {% include "_csrf.html" %}
           <button type="submit" class="link">Terugzetten</button>

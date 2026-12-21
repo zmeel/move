@@ -28,16 +28,17 @@
       Menu
     </button>
     <nav class="menu" id="main-menu" aria-label="Hoofdmenu">
-      <a href="/workouts">Workouts</a>
+      {% set viewer = viewer_of(request) %}
+      {% set map_and_plans_only = viewer and viewer.map_and_plans_only %}
+      {% if not map_and_plans_only %}<a href="/workouts">Workouts</a>{% endif %}
       <a href="/map">Kaart</a>
       <a href="/plans">Planning</a>
-      <a href="/analyses">Analyses</a>
-      {% set viewer = viewer_of(request) %}
+      {% if not map_and_plans_only %}<a href="/analyses">Analyses</a>{% endif %}
       {% if viewer and viewer.can_see_all %}
       <a href="/competition">Competitie</a>
       <a href="/spinning">Spinnen</a>
       {% endif %}
-      <a href="/accounts">Accounts</a>
+      {% if not map_and_plans_only %}<a href="/accounts">Accounts</a>{% endif %}
       {% if request.session.get('user_id') is none %}
       <a href="/settings">Instellingen</a>
       {% else %}

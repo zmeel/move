@@ -2,7 +2,12 @@
 
 import pytest
 
-from move.web.user_forms import parse_new_user, parse_password_change, users_who_see_all
+from move.web.user_forms import (
+    map_and_plans_users,
+    parse_new_user,
+    parse_password_change,
+    users_who_see_all,
+)
 
 ADMIN = "admin"
 GOOD_PASSWORD = "lang-genoeg-1"
@@ -53,3 +58,15 @@ def test_new_password_must_differ_from_the_current_one() -> None:
 def test_ticked_checkboxes_give_user_ids() -> None:
     form = {"see_all_3": "on", "see_all_12": "on", "see_all_x": "on", "csrf_token": "t"}
     assert users_who_see_all(form) == {3, 12}
+
+
+def test_users_who_see_only_map_and_plans_come_from_their_checkboxes() -> None:
+    form = {"map_and_plans_4": "on", "see_all_5": "on", "map_and_plans_y": "on"}
+    assert map_and_plans_users(form) == {4}
+
+
+def test_a_new_user_may_see_only_map_and_plans() -> None:
+    form = {"username": "kees", "password": "tijdelijk-123", "map_and_plans_only": "on"}
+    assert parse_new_user(form, "admin").values["map_and_plans_only"] is True
+    del form["map_and_plans_only"]
+    assert parse_new_user(form, "admin").values["map_and_plans_only"] is False

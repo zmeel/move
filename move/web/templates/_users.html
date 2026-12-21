@@ -1,13 +1,15 @@
 <h2 id="users">Gebruikers</h2>
 <p class="muted">Naast jou als beheerder kunnen anderen inloggen en hun eigen Sports Tracker-account
   toevoegen. Iedere gebruiker ziet alleen de eigen workouts, kaart en analyses, tenzij je
-  <em>Mag alles zien</em> aanvinkt. Instellingen en gebruikers beheer jij alleen.</p>
+  <em>Mag alles zien</em> aanvinkt. Een gebruiker met <em>Alleen kaart en planning</em> heeft geen
+  eigen accounts, doet nergens aan mee en ziet alleen de kaart (met de workouts van iedereen) en
+  de planning. Instellingen en gebruikers beheer jij alleen.</p>
 {% if users %}
 <form method="post" action="/settings/users/access" id="user-access">
   {% include "_csrf.html" %}
 </form>
 <table class="plain">
-  <thead><tr><th>Gebruiker</th><th>Accounts</th><th>Mag alles zien</th><th>Wachtwoord</th><th></th></tr></thead>
+  <thead><tr><th>Gebruiker</th><th>Accounts</th><th>Mag alles zien</th><th>Alleen kaart en planning</th><th>Wachtwoord</th><th></th></tr></thead>
   <tbody>
   {% for overview in users %}
     {% set user = overview.user %}
@@ -15,6 +17,8 @@
       <td>{{ user.username }}</td>
       <td class="number">{{ overview.account_count }}</td>
       <td><input type="checkbox" form="user-access" name="see_all_{{ user.id }}" aria-label="{{ user.username }} mag alles zien" {% if user.can_see_all %}checked{% endif %}></td>
+      <td><input type="checkbox" form="user-access" name="map_and_plans_{{ user.id }}" aria-label="{{ user.username }} ziet alleen kaart en planning" {% if user.map_and_plans_only %}checked{% endif %}
+                 {% if overview.account_count and not user.map_and_plans_only %}disabled title="Heeft accounts"{% endif %}></td>
       <td>
         <form method="post" action="/settings/users/{{ user.id }}/password" class="inline">
           {% include "_csrf.html" %}
@@ -35,7 +39,7 @@
   {% endfor %}
   </tbody>
 </table>
-<p><button type="submit" form="user-access">Opslaan wie alles mag zien</button></p>
+<p><button type="submit" form="user-access">Opslaan wat de gebruikers zien</button></p>
 {% else %}
 <p>Nog geen andere gebruikers.</p>
 {% endif %}
@@ -50,7 +54,10 @@
   <label>Tijdelijk wachtwoord (minstens 10 tekens)
     <input name="password" type="password" autocomplete="new-password" minlength="10" required size="16">
     {% with field = 'password' %}{% include "_field_error.html" %}{% endwith %}</label>
+  <label class="checkbox"><input type="checkbox" name="map_and_plans_only" {% if user_form.values.get('map_and_plans_only') %}checked{% endif %}>
+    Alleen kaart en planning</label>
   <button type="submit">Toevoegen</button>
 </form>
 <p class="muted">Geef de gebruikersnaam en het tijdelijke wachtwoord door. Bij de eerste keer inloggen
-  kiest de gebruiker een eigen wachtwoord en kan daarna een Sports Tracker-account toevoegen.</p>
+  kiest de gebruiker een eigen wachtwoord en kan daarna een Sports Tracker-account toevoegen
+  (behalve met <em>Alleen kaart en planning</em>).</p>

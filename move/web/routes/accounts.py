@@ -15,7 +15,7 @@ from move.db.queries.accounts import (
     update_account,
 )
 from move.db.queries.sync_runs import queue_sync
-from move.db.queries.users import user_choices
+from move.db.queries.users import account_owner_choices, user_choices
 from move.security.encryption import EncryptionKeyError
 from move.web.account_page import AccountForms, owner_choices, render_account_page
 from move.web.auth import flash, missing_settings, verify_csrf
@@ -55,7 +55,7 @@ def check_owner(
     if not viewer.is_admin:
         result.values["user_id"] = viewer.user_id
         return
-    owner_ids = {user_id for user_id, _ in user_choices(session)}
+    owner_ids = {user_id for user_id, _ in account_owner_choices(session)}
     result.values["user_id"], error = parse_owner(form, owner_ids)
     if error:
         result.errors["owner"] = error

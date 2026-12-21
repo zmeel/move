@@ -11,9 +11,11 @@ TEMPORARY_PASSWORD = "tijdelijk-123"
 USER_PASSWORD = "eigen-wachtwoord-1"
 
 
-def new_user(session: Session, username: str, ready: bool = True) -> User:
+def new_user(
+    session: Session, username: str, ready: bool = True, map_and_plans_only: bool = False
+) -> User:
     """A user; `ready` means the temporary password has already been replaced."""
-    user = create_user(session, username, TEMPORARY_PASSWORD)
+    user = create_user(session, username, TEMPORARY_PASSWORD, map_and_plans_only)
     if ready:
         set_password(session, user, USER_PASSWORD, must_change=False)
     return user

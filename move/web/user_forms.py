@@ -7,6 +7,8 @@ from move.web.forms import FormResult
 
 MIN_PASSWORD_LENGTH = 10
 SEE_ALL_PREFIX = "see_all_"  # checkbox see_all_<user id> on the settings page
+MAP_AND_PLANS_PREFIX = "map_and_plans_"  # checkbox map_and_plans_<user id>
+MAP_AND_PLANS_FIELD = "map_and_plans_only"  # checkbox in the form for a new user
 USERNAME_RULE = "Een gebruikersnaam mag geen onzichtbare tekens bevatten, zoals een tab."
 
 
@@ -35,7 +37,7 @@ def username_error(username: str, admin_username: str) -> str | None:
 
 
 def parse_new_user(form: Mapping[str, str], admin_username: str) -> FormResult:
-    """A new user: username and temporary password."""
+    """A new user: username, temporary password and whether they see only map and plans."""
     username = form.get("username", "").strip().lower()
     password = form.get("password", "")
     errors = {
@@ -43,6 +45,7 @@ def parse_new_user(form: Mapping[str, str], admin_username: str) -> FormResult:
         "password": password_error(password),
     }
     values = {"username": username, "password": password}
+    values[MAP_AND_PLANS_FIELD] = MAP_AND_PLANS_FIELD in form
     return FormResult(values, {name: error for name, error in errors.items() if error})
 
 
@@ -58,11 +61,21 @@ def parse_password_change(form: Mapping[str, str]) -> FormResult:
     return FormResult(values, {name: error for name, error in errors.items() if error})
 
 
-def users_who_see_all(form: Mapping[str, str]) -> set[int]:
-    """The ids of the users whose checkbox 'mag alles zien' is ticked."""
+def checked_user_ids(form: Mapping[str, str], prefix: str) -> set[int]:
+    """The ids of the users whose checkbox <prefix><user id> is ticked."""
     user_ids = set()
     for name in form:
-        suffix = name.removeprefix(SEE_ALL_PREFIX)
-        if name.startswith(SEE_ALL_PREFIX) and suffix.isdecimal():
+        suffix = name.removeprefix(prefix)
+        if name.startswith(prefix) and suffix.isdecimal():
             user_ids.add(int(suffix))
     return user_ids
+
+
+def users_who_see_all(form: Mapping[str, str]) -> set[int]:
+    """The ids of the users whose checkbox 'mag alles zien' is ticked."""
+    return checked_user_ids(form, SEE_ALL_PREFIX)
+
+
+def map_and_plans_users(form: Mapping[str, str]) -> set[int]:
+    """The ids of the users whose checkbox 'alleen kaart en planning' is ticked."""
+    return checked_user_ids(form, MAP_AND_PLANS_PREFIX)

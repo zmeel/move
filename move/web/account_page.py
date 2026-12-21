@@ -13,7 +13,7 @@ from move.analysis.workout_intensity import ZoneModel
 from move.db.models import Account, AthleteProfile, Workout
 from move.db.queries.profiles import ProfileSuggestions, list_profiles, profile_suggestions
 from move.db.queries.sync_runs import recent_runs
-from move.db.queries.users import user_choices
+from move.db.queries.users import account_owner_choices
 from move.metrics.settings import load_analysis_settings, own_zone_model
 from move.web.analyses.intensity_tab import zone_model_text
 from move.web.formatting import dutch_decimal
@@ -67,7 +67,7 @@ def owner_choices(request: Request, session: Session) -> list[tuple[int, str]] |
     Only decides what the form shows: saving an owner checks the viewer again.
     """
     is_admin = request.session.get("user_id") is None  # as in move.web.viewer
-    return user_choices(session) if is_admin else None
+    return account_owner_choices(session) if is_admin else None
 
 
 def default_profile_form(

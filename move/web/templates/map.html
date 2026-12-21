@@ -12,8 +12,10 @@
 {% block body_class %}full-screen{% endblock %}
 {% block content %}
 <div class="map-layout">
+  {% set viewer = viewer_of(request) %}
   <div id="overview-map" class="overview-map" data-timezone="{{ display_timezone }}"
-       data-sport-colors='{{ sport_colors | tojson }}'></div>
+       data-sport-colors='{{ sport_colors | tojson }}'
+       data-workout-links="{{ 'true' if viewer and viewer.may_open_workouts else 'false' }}"></div>
   <aside class="map-sidebar">
     <h1>Kaart</h1>
     <form id="map-filters" method="get" action="/map" class="map-filters">

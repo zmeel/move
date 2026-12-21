@@ -33,12 +33,15 @@ def find_user(session: Session, username: str) -> User | None:
     return session.scalar(query)
 
 
-def create_user(session: Session, username: str, temporary_password: str) -> User:
+def create_user(
+    session: Session, username: str, temporary_password: str, map_and_plans_only: bool = False
+) -> User:
     """Add a user who must choose a new password at the first login."""
     user = User(
         username=normalize_username(username), password_hash=hash_password(temporary_password)
     )
     user.must_change_password = True
+    user.map_and_plans_only = map_and_plans_only
     session.add(user)
     session.flush()
     return user
@@ -56,6 +59,24 @@ def set_users_who_see_all(session: Session, user_ids: set[int]) -> None:
     """Exactly the given users may see the workouts of all accounts; the others only their own."""
     session.execute(update(User).values(can_see_all=User.id.in_(user_ids)))
     session.flush()
+
+
+def set_map_and_plans_users(session: Session, user_ids: set[int]) -> None:
+    """Exactly the given users see only the map and the plans; the others are ordinary users."""
+    session.execute(update(User).values(map_and_plans_only=User.id.in_(user_ids)))
+    session.flush()
+
+
+def users_with_accounts(session: Session, user_ids: set[int]) -> list[str]:
+    """The names of those users who own Sports Tracker accounts, by name."""
+    query = (
+        select(User.username)
+        .join(Account, Account.user_id == User.id)
+        .where(User.id.in_(user_ids))
+        .distinct()
+        .order_by(User.username)
+    )
+    return list(session.scalars(query))
 
 
 def delete_user(session: Session, user: User) -> None:
@@ -76,6 +97,13 @@ def user_choices(session: Session) -> list[tuple[int, str]]:
     """(id, username) of every user, by name: the possible owners of an account."""
     query = select(User.id, User.username).order_by(User.username)
     return [(row.id, row.username) for row in session.execute(query)]
+
+
+def account_owner_choices(session: Session) -> list[tuple[int, str]]:
+    """(id, username) of the users who may own an account: not those who see only the map and
+    the plans."""
+    query = select(User.id, User.username).where(User.map_and_plans_only.is_(False))
+    return [(row.id, row.username) for row in session.execute(query.order_by(User.username))]
 
 
 def owned_account_ids(session: Session, user_id: int) -> frozenset[int]:

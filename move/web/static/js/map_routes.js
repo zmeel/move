@@ -24,10 +24,19 @@ function routeLabel(properties) {
   return `${properties.sport_name} · ${formatStart(properties.start_time)}`;
 }
 
-function routePopup(properties) {
+function workoutTitle(properties) {
+  // A link to the workout page, except for a viewer who sees only the map and the plans.
+  if (document.getElementById("overview-map").dataset.workoutLinks === "false") {
+    return textElement(routeLabel(properties));
+  }
   const link = document.createElement("a");
   link.href = `/workouts/${properties.workout_id}`;
   link.textContent = routeLabel(properties);
+  return link;
+}
+
+function routePopup(properties) {
+  const link = workoutTitle(properties);
   const account = document.createElement("div");
   account.textContent = properties.account_name;
   const popup = document.createElement("div");
