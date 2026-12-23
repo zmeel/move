@@ -11,8 +11,9 @@ from move.config import get_settings
 from move.db.models.plan_archive import ARCHIVE_REASONS, DELETED, JOINED, REMOVED, REPLACED, SPLIT
 from move.db.queries.plan_archive import ArchiveRow, archive_rows
 from move.db.queries.plan_days import day_rows
+from move.web.formatting import route_numbers_text
 from move.web.plan_access import PlanRequest
-from move.web.plan_day_routes import changers_text, owner_name, route_numbers_text
+from move.web.plan_day_routes import changers_text, owner_name
 from move.web.plan_page import day_views
 from move.web.route_subjects import may_change
 from move.web.templating import local_time, templates

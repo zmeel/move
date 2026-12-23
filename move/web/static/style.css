@@ -2704,3 +2704,52 @@ path.plan-hit-line:focus {
   border: 3px solid;
   background: white;
 }
+
+/* Inspiration routes (_plan_inspiration.html, inspiration.html): a name with its button on one
+   row; the swatch is the yellow band of the map (inspiration_band.js) on a dark edge, because
+   yellow alone hardly shows on white. */
+.inspiration-row,
+.inspiration-choose {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.inspiration-name {
+  text-align: left;
+  font-weight: 600;
+}
+
+.inspiration-swatch {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 1.4rem;
+  height: 0.7rem;
+  margin-right: 0.4rem;
+  border: 1px solid var(--muted);
+  background: rgba(245, 196, 0, 0.6);
+}
+
+.inspiration-choose select {
+  min-width: 0;
+  flex: 1;
+}
+
+.inspiration-note {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.inspiration-edit[open] {
+  flex-basis: 100%;
+}
+
+@media (pointer: coarse) {
+  .inspiration-row button,
+  .inspiration-choose button,
+  .inspiration-choose select,
+  .inspiration-edit summary {
+    min-height: 44px;
+  }
+}

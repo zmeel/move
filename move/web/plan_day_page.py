@@ -16,6 +16,7 @@ from move.planning.route_subject import RouteSubject
 from move.planning.surfaces import surface_shares
 from move.web.plan_access import PlanRequest
 from move.web.plan_day_routes import routes_context
+from move.web.plan_inspiration import inspiration_context
 from move.web.plan_page import DayView, day_views, ridden_context
 from move.web.plan_ridden import day_choices, ridden_days
 from move.web.templating import templates
@@ -27,6 +28,14 @@ def neighbours(views: list[DayView], index: int) -> dict:
     return {
         "previous": views[index - 1] if index > 0 else None,
         "next": views[index + 1] if index + 1 < len(views) else None,
+    }
+
+
+def surface_context(session: Session, day: PlanDay) -> dict:
+    """The share of each surface on the day, and whether looking it up is on."""
+    return {
+        "surface_shares": surface_shares(surface_totals_m(session, day.id)),
+        "surface_lookup": get_settings().surface_lookup,
     }
 
 
@@ -44,11 +53,11 @@ def day_context(session: Session, viewer: Viewer, plan: Plan, day: PlanDay) -> d
         "day_count": len(views),
         "categories": category_choices(),
         "category_symbols": CATEGORY_SYMBOLS,
-        "surface_shares": surface_shares(surface_totals_m(session, day.id)),
-        "surface_lookup": get_settings().surface_lookup,
+        **surface_context(session, day),
         "concept_open": concept_of(session, RouteSubject(day)).is_open,
         "can_undo_save": previous_saved(session, day) is not None,
         **routes_context(session, viewer, plan, day),
+        **inspiration_context(session, viewer, plan, day.id),
     }
 
 

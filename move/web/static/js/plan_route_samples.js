@@ -11,6 +11,7 @@ const LAYER_SAMPLES = {
   dayRoute: [{ color: "#1f2933", width: 8 }, { color: "#ffffff", width: 4 }],
   alternatives: [{ color: "#334e68", width: 3, dash: "1 5", cap: "round" }],
   otherDays: [{ color: "#9aa5b1", width: 3, opacity: 0.6 }],
+  inspiration: [{ color: INSPIRATION_COLOR, width: 10, opacity: 0.6 }],
   archive: [{ color: "#616e7c", width: 3, dash: "6 4" }],
 };
 

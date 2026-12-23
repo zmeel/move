@@ -20,8 +20,8 @@ from move.planning.route_subject import RouteSubject
 from move.planning.route_trim import removed_m, trim_place, trimmed
 from move.web.auth import verify_csrf
 from move.web.dependencies import FormFields
+from move.web.formatting import km_text
 from move.web.plan_access import OnPlan
-from move.web.plan_page import km_text
 from move.web.plan_reroute_forms import (
     brouter_fetch,
     parse_extension,

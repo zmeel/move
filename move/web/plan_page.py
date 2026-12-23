@@ -15,13 +15,13 @@ from move.db.queries.plan_waypoints import waypoint_rows
 from move.db.queries.plans import member_ids
 from move.db.queries.users import get_user, user_choices
 from move.planning.categories import CATEGORY_LABELS, CATEGORY_SYMBOLS, category_choices
-from move.web.formatting import dutch_decimal, whole_text
+from move.web.formatting import km_text, whole_text
 from move.web.plan_access import is_owner
+from move.web.plan_inspiration import inspiration_context
 from move.web.plan_ridden import RiddenDay, day_choices, ridden_days
 from move.web.templating import templates
 from move.web.viewer import Viewer
 
-METRES_PER_KM = 1000
 # Ten colours, ordered so that days next to each other (also day 10 and day 11, which starts
 # again with the first) differ clearly in normal vision and with red-green colour blindness
 # (Machado et al., 2009: CIELAB distance at least 46). Each has at least 3:1 contrast against
@@ -59,11 +59,6 @@ class ShareOption:
     field: str
     label: str
     checked: bool
-
-
-def km_text(distance_m: float) -> str:
-    """A distance in km with one decimal, e.g. '84,3 km'."""
-    return f"{dutch_decimal(distance_m / METRES_PER_KM, 1)} km"
 
 
 def day_views(rows: list[DayRow]) -> list[DayView]:
@@ -126,6 +121,7 @@ def plan_context(session: Session, viewer: Viewer, plan: Plan) -> dict:
         "category_labels": CATEGORY_LABELS,
         "category_symbols": CATEGORY_SYMBOLS,
         "archive_count": count_archived(session, plan.id),
+        **inspiration_context(session, viewer, plan),
     }
 
 

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Inspiratie · Planning · Move{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{{ static_url('vendor/leaflet/leaflet.css') }}">
+  <script src="{{ static_url('vendor/leaflet/leaflet.js') }}" defer></script>
+  <script src="{{ static_url('js/common.js') }}" defer></script>
+  <script src="{{ static_url('js/inspiration_band.js') }}" defer></script>
+  <script src="{{ static_url('js/inspiration_page.js') }}" defer></script>
+{% endblock %}
+{% block body_class %}full-screen{% endblock %}
+{% block flashes %}{% endblock %}{# shown in the sidebar #}
+{% block content %}
+<div class="map-layout plan-layout plan-detail plan-headed">
+  <header class="plan-head">
+    <p><a href="/plans">← Alle tochten</a></p>
+    <h1>Inspiratie</h1>
+    {% if routes %}
+    <p class="plan-totals">{{ routes | length }} {{ 'route' if routes | length == 1 else 'routes' }}</p>
+    {% endif %}
+  </header>
+  <div class="plan-main">
+    <div id="inspiration-map" class="overview-map" data-map-url="/api/plans/inspiration/map"></div>
+  </div>
+  <aside class="map-sidebar inspiration-sidebar">
+    {% for message in pop_flashes(request) %}
+    {% include "_flash.html" %}
+    {% endfor %}
+    <p>Routes als voorbeeld voor je eigen tochten. Komt er een binnen 10 km van een tocht, dan staat hij daar bij <strong>Inspiratie</strong> en kun je hem op de kaart zetten.</p>
+    <form method="post" action="/plans/inspiration" enctype="multipart/form-data" class="plan-form">
+      {% include "_csrf.html" %}
+      <label>Routes uit GPX-bestanden
+        <input type="file" name="gpx" accept=".gpx,application/gpx+xml" multiple required></label>
+      <button type="submit">Toevoegen</button>
+    </form>
+    {% if routes %}
+    <ol class="archive-list">
+      {% for route, numbers in routes %}
+      {% set route_url = "/plans/inspiration/%d" % route.id %}
+      <li class="archive-item" id="inspiration-{{ route.id }}" data-inspiration-id="{{ route.id }}">
+        <p class="archive-title">
+          <button type="button" class="link archive-name" aria-expanded="false">{{ route.name }}</button>
+          {% if route.plan_count %}<span class="archive-reason">in {{ route.plan_count }} {{ 'tocht' if route.plan_count == 1 else 'tochten' }}</span>{% endif %}
+        </p>
+        <p class="muted">{{ numbers }} · {{ route.created_at | local_time }}</p>
+        {% if route.note %}<p class="inspiration-note">{{ route.note }}</p>{% endif %}
+        <div class="archive-actions">
+          {% if route.source_url %}<a href="{{ route.source_url }}" target="_blank" rel="noopener noreferrer">Bron ↗</a>{% endif %}
+          <details class="inspiration-edit">
+            <summary aria-label="{{ route.name }} wijzigen">✏ Wijzigen</summary>
+            <form method="post" action="{{ route_url }}" class="plan-form">
+              {% include "_csrf.html" %}
+              <label>Naam <input name="name" maxlength="200" required value="{{ route.name }}"></label>
+              <label>Notitie <textarea name="note" rows="3" maxlength="2000">{{ route.note }}</textarea></label>
+              <label>Link naar de bron <input type="url" name="source_url" maxlength="500" placeholder="https://…" value="{{ route.source_url }}"></label>
+              <button type="submit">Opslaan</button>
+            </form>
+            <p class="muted">Uit {{ route.source_file }}</p>
+          </details>
+          <form method="post" action="{{ route_url }}/delete" class="inline-form archive-delete"
+                data-confirm="{{ route.name }} verwijderen?{% if route.plan_count %} Hij verdwijnt ook van de kaart van elke tocht die hem toont.{% endif %} Dit kan niet ongedaan worden.">
+            {% include "_csrf.html" %}
+            <button type="submit" class="link danger-link">Verwijderen</button>
+          </form>
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+    {% endif %}
+    <noscript><p>De kaart heeft JavaScript nodig.</p></noscript>
+  </aside>
+</div>
+{% endblock %}

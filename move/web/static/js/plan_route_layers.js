@@ -6,7 +6,7 @@
 // starts on. Each row has a sample of its line (plan_route_samples.js) and, for the alternatives
 // and the archive, how many there are. The panel starts closed on a phone and in the editor, where
 // the legend of the surface takes the corner too. Uses planView and SAVED_ROUTE_PANE from
-// plan_map.js, OTHER_DAYS_PANE too, the archive lines of plan_archive_map.js, and textElement
+// plan_map.js, OTHER_DAYS_PANE too, INSPIRATION_PANE of inspiration_band.js, the archive lines of plan_archive_map.js, and textElement
 // from common.js. The lines of the alternatives are kept by id for the list on the day page
 // (plan_alternative_links.js).
 "use strict";
@@ -54,6 +54,18 @@ async function drawArchive() {
   routeLayers.archive = data.archived.map((route) => archiveLine(route, band).group.addTo(planView.map));
 }
 
+function backdropChoices(data) {
+  // What lies below the routes of the day: the other days, the inspiration and the archive.
+  const choices = [];
+  if (data.other_days?.length) {
+    choices.push(["otherDays", "Andere dagen", true]);
+  }
+  if (data.inspirations?.length) {
+    choices.push(["inspiration", `Inspiratie (${data.inspirations.length})`, true]);
+  }
+  return [...choices, ["archive", `Archief (${data.archive_count ?? 0})`, false]];
+}
+
 function layerChoices() {
   // [key, name, whether it starts on] for what this map has.
   const data = planView.data;
@@ -69,15 +81,12 @@ function layerChoices() {
     const name = editing ? "Andere alternatieven" : "Alternatieven";
     choices.push(["alternatives", `${name} (${data.alternatives.length})`, true]);
   }
-  if (data.other_days?.length) {
-    choices.push(["otherDays", "Andere dagen", true]);
-  }
-  return [...choices, ["archive", `Archief (${data.archive_count ?? 0})`, false]];
+  return [...choices, ...backdropChoices(data)];
 }
 
 const LAYER_PANES = {
   saved: () => SAVED_ROUTE_PANE, dayRoute: () => DAY_ROUTE_PANE, alternatives: () => ALTERNATIVES_PANE,
-  otherDays: () => OTHER_DAYS_PANE, archive: () => ARCHIVE_PANE,
+  otherDays: () => OTHER_DAYS_PANE, inspiration: () => INSPIRATION_PANE, archive: () => ARCHIVE_PANE,
 };
 
 async function showLayer(key, shown) {

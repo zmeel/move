@@ -1,0 +1,69 @@
+{# Inspiration routes in a plan or on the page of a day (plan_inspiration.py): those shown, those
+   of the viewer near the plan or the day, and the rest of the collection to choose from. The map
+   draws those shown as a wide band under every route (plan_inspiration.js). #}
+{% macro day_field() %}{% if inspiration_day_id %}<input type="hidden" name="day_id" value="{{ inspiration_day_id }}">{% endif %}{% endmacro %}
+{% macro about(line) %}
+<p class="muted">{{ line.numbers }}{% if line.owner_text %} · {{ line.owner_text }}{% endif %}</p>
+{% if line.route.note %}<p class="inspiration-note">{{ line.route.note }}</p>{% endif %}
+{% if line.route.source_url %}<p><a href="{{ line.route.source_url }}" target="_blank" rel="noopener noreferrer">Bron ↗</a></p>{% endif %}
+{% endmacro %}
+<section id="inspiration" class="plan-section">
+  <h2>Inspiratie</h2>
+  {% if inspiration_shown %}
+  <ul class="alternative-list">
+    {% for line in inspiration_shown %}
+    <li>
+      <div class="inspiration-row">
+        <button type="button" class="link inspiration-name" data-inspiration-id="{{ line.route.id }}" title="Op de kaart bekijken"><span class="inspiration-swatch"></span>{{ line.route.name }}</button>
+        {% if line.may_hide %}
+        <form method="post" action="/plans/{{ plan.id }}/inspiration/{{ line.route.id }}/hide" class="keeps-map-view">
+          {% include "_csrf.html" %}{{ day_field() }}
+          <button type="submit" class="secondary" aria-label="{{ line.route.name }} uitzetten">Uitzetten</button>
+        </form>
+        {% endif %}
+      </div>
+      {{ about(line) }}
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if inspiration_nearby %}
+  <h3>In de buurt ({{ inspiration_nearby | length }})</h3>
+  <ul class="alternative-list">
+    {% for line in inspiration_nearby %}
+    <li>
+      <div class="inspiration-row">
+        <strong>{{ line.route.name }}</strong>
+        <form method="post" action="/plans/{{ plan.id }}/inspiration/show" class="keeps-map-view">
+          {% include "_csrf.html" %}{{ day_field() }}
+          <input type="hidden" name="inspiration_id" value="{{ line.route.id }}">
+          <button type="submit" class="secondary" aria-label="{{ line.route.name }} tonen op de kaart">Tonen</button>
+        </form>
+      </div>
+      {{ about(line) }}
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if inspiration_others %}
+  <details class="plan-add">
+    <summary>Andere inspiratie kiezen</summary>
+    <form method="post" action="/plans/{{ plan.id }}/inspiration/show" class="inspiration-choose">
+      {% include "_csrf.html" %}{{ day_field() }}
+      <select name="inspiration_id" aria-label="Inspiratieroute">
+        {% for line in inspiration_others %}
+        <option value="{{ line.route.id }}">{{ line.route.name }} · {{ line.numbers }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="secondary">Tonen</button>
+    </form>
+  </details>
+  {% endif %}
+  <p class="muted">
+    {%- if inspiration_shown or inspiration_nearby or inspiration_others -%}
+    Wat je toont, ziet iedereen van deze tocht als gele band onder de routes. Je verzameling staat bij <a href="/plans/inspiration">💡 Inspiratie</a>.
+    {%- else -%}
+    Voorbeeldroutes die je bij <a href="/plans/inspiration">💡 Inspiratie</a> uploadt, verschijnen hier vanzelf als ze binnen 10 km van {{ 'deze dag' if inspiration_day_id else 'de tocht' }} komen.
+    {%- endif -%}
+  </p>
+</section>

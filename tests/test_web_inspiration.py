@@ -1,0 +1,83 @@
+"""The page Inspiratie: uploading, describing and deleting the example routes of one person."""
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
+
+from move.db.queries.inspiration import own_inspirations
+from move.web.inspiration_forms import MAX_INSPIRATION_NOTE_LENGTH, parse_inspiration_form
+from tests.inspiration_helpers import FAR_FILE, NEAR_FILE
+from tests.test_web_plans import post
+from tests.user_helpers import admin_client, client_as, new_user
+
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("configured")]
+PAGE = "/plans/inspiration"
+
+
+def upload(client: TestClient, *files: tuple[str, bytes]) -> None:
+    """Upload GPX files to the collection of whoever is logged in."""
+    parts = [("gpx", (name, content, "application/gpx+xml")) for name, content in files]
+    assert post(client, PAGE, {}, parts).headers["location"] == PAGE
+
+
+def test_uploaded_routes_are_listed_and_drawn(session: Session) -> None:
+    client = admin_client(session)
+    upload(client, NEAR_FILE, FAR_FILE, ("kapot.gpx", b"geen xml"))
+    page = client.get(PAGE).text
+    assert "2 inspiratieroutes toegevoegd." in page
+    assert "Niet ingelezen: kapot.gpx" in page
+    assert "Naar het noorden" in page and "↑ 50 m" in page
+    routes = client.get("/api/plans/inspiration/map").json()["routes"]
+    assert {route["name"] for route in routes} == {"Naar het noorden", "Ver weg"}
+    assert [50.0, 4.0] in [route["coordinates"][0] for route in routes]
+
+
+def test_without_a_file_the_page_asks_for_one(session: Session) -> None:
+    client = admin_client(session)
+    upload(client)
+    assert "Kies eerst een of meer GPX-bestanden." in client.get(PAGE).text
+
+
+def test_name_note_and_link_can_be_changed(session: Session) -> None:
+    client = admin_client(session)
+    upload(client, NEAR_FILE)
+    route_url = f"{PAGE}/{own_inspirations(session, None)[0].id}"
+    form = {"name": "Noord", "note": "Mooi", "source_url": "https://example.org/route"}
+    post(client, route_url, form)
+    page = client.get(PAGE).text
+    assert "Noord is opgeslagen." in page and 'href="https://example.org/route"' in page
+    post(client, route_url, form | {"name": "Anders", "source_url": "javascript:alert(1)"})
+    page = client.get(PAGE).text
+    assert "De link moet beginnen met http:// of https://." in page
+    assert "Anders" not in page and "javascript:alert" not in page
+
+
+@pytest.mark.parametrize("url", ["ftp://example.org", "https://", "https://a b.nl", "http://[x"])
+def test_only_web_links_are_accepted(url: str) -> None:
+    form = {"name": "Noord", "note": "", "source_url": url}
+    assert list(parse_inspiration_form(form).errors) == ["source_url"]
+
+
+def test_a_name_is_required_and_a_note_has_a_limit() -> None:
+    form = {"name": " ", "note": "x" * (MAX_INSPIRATION_NOTE_LENGTH + 1), "source_url": ""}
+    assert set(parse_inspiration_form(form).errors) == {"name", "note"}
+
+
+def test_a_collection_is_private_and_deleting_takes_it_away(session: Session) -> None:
+    client = admin_client(session)
+    upload(client, NEAR_FILE)
+    route_url = f"{PAGE}/{own_inspirations(session, None)[0].id}"
+    new_user(session, "maatje")
+    friend = client_as(session, "maatje")
+    assert "Naar het noorden" not in friend.get(PAGE).text
+    assert friend.get("/api/plans/inspiration/map").json() == {"routes": []}
+    assert post(friend, route_url, {"name": "Gekaapt"}).status_code == 404
+    assert post(friend, route_url + "/delete", {}).status_code == 404
+    post(client, route_url + "/delete", {})
+    assert own_inspirations(session, None) == []
+
+
+def test_a_user_of_map_and_plans_has_a_collection_too(session: Session) -> None:
+    planner = new_user(session, "kees", map_and_plans_only=True)
+    upload(client_as(session, "kees"), NEAR_FILE)
+    assert [row.name for row in own_inspirations(session, planner.id)] == ["Naar het noorden"]

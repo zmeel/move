@@ -17,6 +17,7 @@ from move.planning.route_draft import WorkingRoute, concept_of, working_route
 from move.planning.route_subject import RouteSubject
 from move.planning.surfaces import SURFACE_LABELS
 from move.routing.profiles import PROFILE_NAMES
+from move.web.api.inspiration import plan_inspiration_features
 from move.web.api.plan_surfaces import stretch_feature
 from move.web.api.plans import (
     SIMPLIFY_TOLERANCE_DEG,
@@ -28,8 +29,9 @@ from move.web.api.plans import (
 )
 from move.web.api.route_layers import route_layer_data
 from move.web.dependencies import DatabaseSession
+from move.web.formatting import km_text
 from move.web.plan_access import VisiblePlan
-from move.web.plan_page import DayView, day_views, km_text
+from move.web.plan_page import DayView, day_views
 from move.web.route_subjects import RouteOfDay
 from move.web.viewer import current_viewer
 
@@ -89,6 +91,7 @@ def editor_map(session: DatabaseSession, plan: VisiblePlan, subject: RouteOfDay)
         **route_layer_data(session, plan.id, day.id, subject.alternative_id),
         "waypoints": waypoint_features(session, plan.id),
         "ridden": [],
+        "inspirations": plan_inspiration_features(session, plan.id),
         **leg_features(session, working),
     }
 
@@ -126,4 +129,5 @@ def draw_map(session: DatabaseSession, plan: VisiblePlan) -> dict:
     return {
         "days": [], "other_days": other_day_features(session, plan.id, NO_DAY),
         "previous_route": None, "waypoints": waypoint_features(session, plan.id), "ridden": [],
+        "inspirations": plan_inspiration_features(session, plan.id),
     }  # fmt: skip

@@ -15,8 +15,8 @@ from move.planning.day_workouts import candidates, overlay_candidates
 from move.planning.ridden import RouteOverlap
 from move.web.api.plans import lat_lon_pairs
 from move.web.dependencies import DatabaseSession
+from move.web.formatting import km_text
 from move.web.plan_access import DayOfPlan, VisiblePlan
-from move.web.plan_page import km_text
 from move.web.plan_ridden import workout_label
 from move.web.viewer import VisibleAccounts, current_viewer
 

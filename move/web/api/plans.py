@@ -13,6 +13,7 @@ from move.planning.categories import CATEGORY_LABELS, CATEGORY_SYMBOLS
 from move.planning.profile import profile_days
 from move.planning.route_saving import previous_route
 from move.web.api.geojson_lines import lat_lon_pairs
+from move.web.api.inspiration import plan_inspiration_features
 from move.web.api.route_layers import route_layer_data
 from move.web.dependencies import DatabaseSession
 from move.web.plan_access import VisiblePlan
@@ -129,6 +130,7 @@ def plan_map(
         **({} if day_id is None else route_layer_data(session, plan.id, day_id)),
         "waypoints": waypoint_features(session, plan.id),
         "ridden": ridden_features(session, ridden, viewer),
+        "inspirations": plan_inspiration_features(session, plan.id),
     }
 
 

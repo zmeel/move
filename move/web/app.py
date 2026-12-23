@@ -14,6 +14,7 @@ from move import __version__
 from move.config import get_settings
 from move.web.access_log import leave_out_health_checks
 from move.web.api import analyses as analyses_api
+from move.web.api import inspiration as inspiration_api
 from move.web.api import map as map_api
 from move.web.api import plan_archive as plan_archive_api
 from move.web.api import plan_candidates as plan_candidates_api
@@ -37,6 +38,7 @@ from move.web.routes import (
     competition,
     health,
     home,
+    inspiration,
     map,
     password,
     plan_alternatives,
@@ -46,6 +48,7 @@ from move.web.routes import (
     plan_draw,
     plan_edits,
     plan_gpx,
+    plan_inspiration,
     plan_items,
     plan_notes,
     plans,
@@ -81,6 +84,11 @@ ROUTERS = (
     workouts_api.router,
     map.router,
     map_api.router,
+    # Before the routers of one plan: 'inspiration' is not the id of a plan.
+    inspiration.router,
+    inspiration.form_router,
+    inspiration_api.router,
+    plan_inspiration.router,
     plans.router,
     plans.form_router,
     plan_items.router,

@@ -43,10 +43,15 @@ function onDrawTap(latlng) {
   showDrawState();
 }
 
+function isPlanLine(layer) {
+  return layer instanceof L.Polyline && layer.options.pane !== INSPIRATION_PANE;
+}
+
 function fitDrawMap() {
-  // Fit the plan's days, so the new day can start where the last one ended.
+  // Fit the plan's days, so the new day can start where the last one ended. Without days the
+  // map shows the inspiration (plan_inspiration.js).
   const lines = [];
-  planView.map.eachLayer((layer) => layer instanceof L.Polyline && lines.push(layer));
+  planView.map.eachLayer((layer) => isPlanLine(layer) && lines.push(layer));
   if (lines.length > 0) {
     planView.map.fitBounds(L.featureGroup(lines).getBounds(), { animate: false });
   }

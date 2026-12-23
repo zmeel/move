@@ -20,10 +20,10 @@ from move.planning.route_draft import Concept, WorkingRoute, concept_of, working
 from move.planning.route_subject import RouteSubject
 from move.planning.surfaces import surface_shares
 from move.routing.profiles import profile_choices
-from move.web.formatting import dutch_decimal, whole_text
+from move.web.formatting import M_PER_KM, dutch_decimal, km_text, whole_text
 from move.web.plan_access import PlanRequest
 from move.web.plan_day_routes import owner_name
-from move.web.plan_page import METRES_PER_KM, day_views, km_text
+from move.web.plan_page import day_views
 from move.web.route_subjects import editor_url
 from move.web.templating import local_time, templates
 
@@ -72,7 +72,7 @@ def route_numbers(session: Session, route: Route, has_elevation: bool) -> RouteN
 
 def signed_km(delta_m: float) -> str:
     """'+0,4 km' or '−1,2 km', rounded as km_text shows it (so never '−0,0 km')."""
-    km = round(delta_m / METRES_PER_KM, KM_DECIMALS)
+    km = round(delta_m / M_PER_KM, KM_DECIMALS)
     return f"{'−' if km < 0 else '+'}{dutch_decimal(abs(km), KM_DECIMALS)} km"
 
 
@@ -83,7 +83,7 @@ def signed_m(delta_m: float) -> str:
 
 def km_difference(delta_m: float) -> str:
     """The change of the distance as the sidebar shows it: 'gelijk' when it rounds to 0,0 km."""
-    unchanged = round(delta_m / METRES_PER_KM, KM_DECIMALS) == 0
+    unchanged = round(delta_m / M_PER_KM, KM_DECIMALS) == 0
     return UNCHANGED if unchanged else signed_km(delta_m)
 
 

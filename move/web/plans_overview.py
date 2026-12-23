@@ -9,8 +9,9 @@ from sqlalchemy.orm import Session
 from move.db.models import Plan
 from move.db.queries.plan_overview import PlanSize, plan_sizes
 from move.db.queries.plans import visible_plans
+from move.web.formatting import km_text
 from move.web.plan_access import is_owner
-from move.web.plan_page import DAY_COLORS, km_text, owner_name
+from move.web.plan_page import DAY_COLORS, owner_name
 from move.web.templating import templates
 from move.web.viewer import Viewer
 

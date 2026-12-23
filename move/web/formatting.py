@@ -27,6 +27,11 @@ def distance_km_text(distance_m: float | None) -> str:
     return EMPTY if not distance_m else f"{dutch_decimal(distance_m / M_PER_KM, 2)} km"
 
 
+def km_text(distance_m: float) -> str:
+    """A distance in km with one decimal, e.g. '84,3 km'."""
+    return f"{dutch_decimal(distance_m / M_PER_KM, 1)} km"
+
+
 def speed_kmh_text(speed_ms: float | None) -> str:
     """Format a speed in km/h with one decimal, e.g. '5,4 km/u'."""
     return EMPTY if not speed_ms else f"{dutch_decimal(speed_ms * MS_TO_KMH, 1)} km/u"
@@ -44,3 +49,9 @@ def whole_text(value: float | None, unit: str = "") -> str:
     if value is None:
         return EMPTY
     return f"{round(value)} {unit}".strip()
+
+
+def route_numbers_text(distance_m: float, ascent_m: float | None) -> str:
+    """'42,3 km · ↑ 512 m', without the climbing when it is not known."""
+    climb = "" if ascent_m is None else f" · ↑ {whole_text(ascent_m, 'm')}"
+    return km_text(distance_m) + climb

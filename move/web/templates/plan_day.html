@@ -9,6 +9,8 @@
   <script src="{{ static_url('js/notes_drafts.js') }}" defer></script>
   <script src="{{ static_url('js/notes.js') }}" defer></script>
   <script src="{{ static_url('js/plan_map.js') }}" defer></script>
+  <script src="{{ static_url('js/inspiration_band.js') }}" defer></script>
+  <script src="{{ static_url('js/plan_inspiration.js') }}" defer></script>
   <script src="{{ static_url('js/plan_map_view.js') }}" defer></script>
   <script src="{{ static_url('js/plan_archive_map.js') }}" defer></script>
   <script src="{{ static_url('js/plan_route_samples.js') }}" defer></script>
@@ -67,6 +69,7 @@
     {% include "_plan_day_surface.html" %}
     {% include "_plan_day_reroute.html" %}
     {% include "_plan_day_alternatives.html" %}
+    {% include "_plan_inspiration.html" %}
     <p class="muted">Tik op een lichtgrijze dag om die te openen. Splitsen doe je op de pagina van de tocht.</p>
     {% with notes_record = day, notes_url = "/plans/%d/days/%d/notes" % (plan.id, day.id),
             notes_title = "Notities bij deze dag",
