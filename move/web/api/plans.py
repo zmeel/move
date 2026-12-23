@@ -12,6 +12,7 @@ from move.db.queries.route_geometry import route_geojson
 from move.planning.categories import CATEGORY_LABELS, CATEGORY_SYMBOLS
 from move.planning.profile import profile_days
 from move.planning.route_saving import previous_route
+from move.web.api.elevation_profile import profile_series
 from move.web.api.geojson_lines import lat_lon_pairs
 from move.web.api.inspiration import plan_inspiration_features
 from move.web.api.route_layers import route_layer_data
@@ -24,9 +25,7 @@ from move.web.viewer import CurrentViewer, Viewer, current_viewer, visible_accou
 SIMPLIFY_TOLERANCE_DEG = 0.00001
 # About 10 m: enough for the other days, drawn small and grey behind the day being edited.
 BACKDROP_TOLERANCE_DEG = 0.0001
-COORDINATE_DECIMALS = 5  # about 1 m
 MAX_RIDDEN_IDS = 200
-ELEVATION_DECIMALS = 1
 
 RiddenIds = Annotated[str, Query(max_length=4000)]
 OneDay = Annotated[int | None, Query(alias="day")]  # only this day of the plan
@@ -132,15 +131,6 @@ def plan_map(
         "ridden": ridden_features(session, ridden, viewer),
         "inspirations": plan_inspiration_features(session, plan.id),
     }
-
-
-def profile_series(points: list, start_m: float) -> list[list[float]]:
-    """[distance from the start of the plan in m, elevation in m, lat, lon] per point."""
-    return [
-        [round(start_m + point.distance_m), round(point.elevation_m, ELEVATION_DECIMALS),
-         round(point.lat, COORDINATE_DECIMALS), round(point.lon, COORDINATE_DECIMALS)]
-        for point in points
-    ]  # fmt: skip
 
 
 @router.get("/{plan_id}/profile")

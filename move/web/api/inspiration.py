@@ -1,5 +1,5 @@
-"""Inspiration routes as lines: the viewer's own collection for its page, and those a plan shows
-for the maps of the plan (plan_inspiration.js).
+"""Inspiration routes as lines: the viewer's own collection for its page, with the elevation
+profile of one, and those a plan shows for the maps of the plan (plan_inspiration.js).
 """
 
 from fastapi import APIRouter, Depends
@@ -11,11 +11,16 @@ from move.db.queries.inspiration import (
     own_inspirations,
     plan_inspiration_lines,
 )
+from move.db.queries.route_geometry import length_m
+from move.db.queries.route_views import route_profile_points
+from move.web.api.elevation_profile import one_route_profile
 from move.web.api.geojson_lines import lat_lon_pairs
 from move.web.dependencies import DatabaseSession
+from move.web.inspiration_access import OwnInspiration
 from move.web.viewer import CurrentViewer, current_viewer
 
-INSPIRATION_TOLERANCE_DEG = 0.0001  # about 10 m: a wide band to look at, not to edit
+INSPIRATION_TOLERANCE_DEG = 0.00005  # about 5 m: near enough for Street View on the road
+PROFILE_COLOR = "#8a6d00"  # a darker yellow than the band: it shows as a line on white
 
 router = APIRouter(
     prefix="/api/plans/inspiration", tags=["plans"], dependencies=[Depends(current_viewer)]
@@ -42,3 +47,11 @@ def inspiration_map(session: DatabaseSession, viewer: CurrentViewer) -> dict:
         for row in own_inspirations(session, viewer.user_id)
     ]
     return {"routes": routes}
+
+
+@router.get("/{inspiration_id}/profile")
+def inspiration_profile(session: DatabaseSession, route: OwnInspiration) -> dict:
+    """The elevation profile of one route (no points without real elevations)."""
+    points = route_profile_points(session, route.id, route.route) if route.has_elevation else []
+    about = {"id": route.id, "name": route.name, "color": PROFILE_COLOR}
+    return one_route_profile(about, points, length_m(session, route.route))

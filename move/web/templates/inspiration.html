@@ -3,8 +3,15 @@
 {% block head %}
   <link rel="stylesheet" href="{{ static_url('vendor/leaflet/leaflet.css') }}">
   <script src="{{ static_url('vendor/leaflet/leaflet.js') }}" defer></script>
+  <script src="{{ static_url('vendor/chart.umd.min.js') }}" defer></script>
   <script src="{{ static_url('js/common.js') }}" defer></script>
+  <script src="{{ static_url('js/plan_map.js') }}" defer></script>
+  <script src="{{ static_url('js/map_switch.js') }}" defer></script>
+  <script src="{{ static_url('js/plan_geometry.js') }}" defer></script>
+  <script src="{{ static_url('js/plan_street_view.js') }}" defer></script>
+  <script src="{{ static_url('js/plan_profile.js') }}" defer></script>
   <script src="{{ static_url('js/inspiration_band.js') }}" defer></script>
+  <script src="{{ static_url('js/inspiration_profile.js') }}" defer></script>
   <script src="{{ static_url('js/inspiration_page.js') }}" defer></script>
 {% endblock %}
 {% block body_class %}full-screen{% endblock %}
@@ -20,6 +27,12 @@
   </header>
   <div class="plan-main">
     <div id="inspiration-map" class="overview-map" data-map-url="/api/plans/inspiration/map"></div>
+    {% if routes %}
+    <section class="plan-profile" aria-label="Hoogteprofiel">
+      <div class="plan-profile-chart" hidden><canvas id="plan-profile"></canvas></div>
+      <p id="plan-profile-note" class="muted">Kies een route om het hoogteprofiel te zien.</p>
+    </section>
+    {% endif %}
   </div>
   <aside class="map-sidebar inspiration-sidebar">
     {% for message in pop_flashes(request) %}

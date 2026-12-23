@@ -58,6 +58,22 @@ def test_only_web_links_are_accepted(url: str) -> None:
     assert list(parse_inspiration_form(form).errors) == ["source_url"]
 
 
+def test_the_page_has_street_view_and_the_profile_of_a_route(session: Session) -> None:
+    client = admin_client(session)
+    assert 'id="plan-profile"' not in client.get(PAGE).text  # nothing to choose yet
+    upload(client, NEAR_FILE, FAR_FILE)
+    page = client.get(PAGE).text
+    assert "js/plan_street_view.js" in page and 'id="plan-profile"' in page
+    ids = {row.name: row.id for row in own_inspirations(session, None)}
+    (day,) = client.get(f"/api{PAGE}/{ids['Naar het noorden']}/profile").json()["days"]
+    # 0.5 degrees of latitude is 55.6 km, climbing from 10 to 60 m.
+    assert (day["name"], day["start_m"]) == ("Naar het noorden", 0)
+    assert day["end_m"] == pytest.approx(55_600, rel=0.01)
+    assert day["points"] == [[0, 10.0, 50.0, 4.0], [day["end_m"], 60.0, 50.5, 4.0]]
+    (flat,) = client.get(f"/api{PAGE}/{ids['Ver weg']}/profile").json()["days"]
+    assert flat["points"] == []
+
+
 def test_a_name_is_required_and_a_note_has_a_limit() -> None:
     form = {"name": " ", "note": "x" * (MAX_INSPIRATION_NOTE_LENGTH + 1), "source_url": ""}
     assert set(parse_inspiration_form(form).errors) == {"name", "note"}
@@ -71,6 +87,7 @@ def test_a_collection_is_private_and_deleting_takes_it_away(session: Session) ->
     friend = client_as(session, "maatje")
     assert "Naar het noorden" not in friend.get(PAGE).text
     assert friend.get("/api/plans/inspiration/map").json() == {"routes": []}
+    assert friend.get(f"/api{route_url}/profile").status_code == 404
     assert post(friend, route_url, {"name": "Gekaapt"}).status_code == 404
     assert post(friend, route_url + "/delete", {}).status_code == 404
     post(client, route_url + "/delete", {})

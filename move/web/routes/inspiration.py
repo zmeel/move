@@ -3,41 +3,25 @@ a route a name, a note and a link, and delete it. Showing a route in a plan is i
 plan_inspiration.py.
 """
 
-from typing import Annotated
-
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
-from move.db.models import InspirationRoute
-from move.db.queries.inspiration import own_inspiration, own_inspirations
+from move.db.queries.inspiration import own_inspirations
 from move.planning.import_inspiration import InspirationImport, import_inspirations
 from move.web.auth import flash, verify_csrf
 from move.web.dependencies import DatabaseSession, FormFields
 from move.web.formatting import route_numbers_text
+from move.web.inspiration_access import OwnInspiration
 from move.web.inspiration_forms import parse_inspiration_form
 from move.web.plan_uploads import uploaded_files
 from move.web.templating import templates
 from move.web.viewer import CurrentViewer, current_viewer
 
 HTTP_SEE_OTHER = 303
-HTTP_NOT_FOUND = 404
 PAGE = "/plans/inspiration"
 
 router = APIRouter(prefix=PAGE, dependencies=[Depends(current_viewer)])
 form_router = APIRouter(prefix=PAGE, dependencies=[Depends(current_viewer), Depends(verify_csrf)])
-
-
-def inspiration_of(
-    session: DatabaseSession, viewer: CurrentViewer, inspiration_id: int
-) -> InspirationRoute:
-    """Dependency: a route of the viewer's own collection, else 404."""
-    route = own_inspiration(session, inspiration_id, viewer.user_id)
-    if route is None:
-        raise HTTPException(HTTP_NOT_FOUND, "Deze inspiratieroute bestaat niet.")
-    return route
-
-
-OwnInspiration = Annotated[InspirationRoute, Depends(inspiration_of)]
 
 
 def to_inspiration(anchor: str = "") -> RedirectResponse:

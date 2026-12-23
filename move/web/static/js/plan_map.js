@@ -57,6 +57,10 @@ function symbolIcon(symbol, extraClass = "") {
 
 function dayLabel(day) {
   // "Dag 2: door het bos" already says which day it is; another name gets its number: "2. Bos".
+  // An inspiration route has no number (inspiration_page.js).
+  if (!day.number) {
+    return day.name;
+  }
   const ownNumber = new RegExp(`^dag\\s*${day.number}\\b`, "i");
   return ownNumber.test(day.name) ? day.name : `${day.number}. ${day.name}`;
 }

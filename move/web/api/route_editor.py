@@ -12,18 +12,17 @@ from move.db.queries.plan_days import day_rows
 from move.db.queries.route_geometry import length_m
 from move.db.queries.route_views import leg_lines, route_profile_points, route_stretch_rows
 from move.planning.legs import is_movable
-from move.planning.profile import profile_days
 from move.planning.route_draft import WorkingRoute, concept_of, working_route
 from move.planning.route_subject import RouteSubject
 from move.planning.surfaces import SURFACE_LABELS
 from move.routing.profiles import PROFILE_NAMES
+from move.web.api.elevation_profile import one_route_profile
 from move.web.api.inspiration import plan_inspiration_features
 from move.web.api.plan_surfaces import stretch_feature
 from move.web.api.plans import (
     SIMPLIFY_TOLERANCE_DEG,
     lat_lon_pairs,
     other_day_features,
-    profile_series,
     route_coordinates,
     waypoint_features,
 )
@@ -103,11 +102,8 @@ def editor_profile(session: DatabaseSession, plan: VisiblePlan, subject: RouteOf
     view, distance_m = day_view(session, plan, day), length_m(session, working.route)
     has_elevation = subject.has_elevation
     points = route_profile_points(session, day.id, working.route) if has_elevation else []
-    part = profile_days([(day.id, distance_m)], {day.id: points})[0]
-    return {"days": [
-        {"id": day.id, "number": view.number, "name": day.name, "color": view.color,
-         "start_m": 0, "end_m": round(distance_m), "points": profile_series(part.points, 0.0)}
-    ]}  # fmt: skip
+    about = {"id": day.id, "number": view.number, "name": day.name, "color": view.color}
+    return one_route_profile(about, points, distance_m)
 
 
 @editor_router.get("/editor/surfaces")

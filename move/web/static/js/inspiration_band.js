@@ -10,9 +10,9 @@ const INSPIRATION_STYLE = {
   color: INSPIRATION_COLOR, weight: 14, opacity: 0.6, lineCap: "butt", lineJoin: "round", pane: INSPIRATION_PANE,
 };
 
-function inspirationBand(map, route) {
+function inspirationBand(map, route, options = {}) {
   if (!map.getPane(INSPIRATION_PANE)) {
     map.createPane(INSPIRATION_PANE).style.zIndex = INSPIRATION_PANE_Z_INDEX;
   }
-  return L.polyline(route.coordinates, INSPIRATION_STYLE).addTo(map);
+  return L.polyline(route.coordinates, { ...INSPIRATION_STYLE, ...options }).addTo(map);
 }

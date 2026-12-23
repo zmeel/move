@@ -1,7 +1,9 @@
 // The page Inspiratie (inspiration.html): every route of the collection on a map. Choosing one,
-// in the list or on the map, gives it a dark line in the middle and opens its actions. Uses
-// inspirationBand from inspiration_band.js, and fetchJson, addOpenStreetMapTiles and textElement
-// from common.js.
+// in the list or on the map, gives it a dark line in the middle, opens its actions and shows its
+// elevation profile (inspiration_profile.js). With Street View on, a tap opens Google Maps
+// there; on a route it snaps to the line (plan_street_view.js, which uses planView of
+// plan_map.js). Uses inspirationBand from inspiration_band.js, and fetchJson,
+// addOpenStreetMapTiles and textElement from common.js.
 "use strict";
 
 const COLLECTION_DEFAULT_CENTER = [52.2, 5.3]; // the Netherlands, while there are no routes
@@ -24,6 +26,7 @@ function chooseInspiration(id) {
   markChosenItem(id);
   const band = collection.bands.get(id);
   collection.chosen = L.polyline(band.getLatLngs(), CHOSEN_STYLE).addTo(collection.map);
+  showInspirationProfile(id);
   return band;
 }
 
@@ -36,13 +39,23 @@ function chooseFromMap(id) {
   document.getElementById(`inspiration-${id}`).scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 
+function onBandClick(route, event) {
+  if (streetView.on) {
+    openStreetView(route, event.latlng);
+  } else {
+    chooseFromMap(String(route.id));
+  }
+}
+
 function drawCollection(routes) {
   for (const route of routes) {
-    const id = String(route.id);
-    const band = inspirationBand(collection.map, route);
+    // Not bubbling: with Street View on, the map would open the same place again.
+    const band = inspirationBand(collection.map, route, { bubblingMouseEvents: false });
     band.bindTooltip(textElement(route.name), { sticky: true });
-    band.on("click", () => chooseFromMap(id));
-    collection.bands.set(id, band);
+    band.on("click", (event) => onBandClick(route, event));
+    band.on("mousemove", (event) => showRoutePlaceOnProfile(route.id, event.latlng));
+    band.on("mouseout", clearRoutePlace);
+    collection.bands.set(String(route.id), band);
   }
 }
 
@@ -68,7 +81,10 @@ async function initCollection() {
   const element = document.getElementById("inspiration-map");
   collection.map = L.map(element).setView(COLLECTION_DEFAULT_CENTER, COLLECTION_DEFAULT_ZOOM);
   addOpenStreetMapTiles(collection.map);
-  drawCollection((await fetchJson(element.dataset.mapUrl)).routes);
+  const { routes } = await fetchJson(element.dataset.mapUrl);
+  Object.assign(planView, { map: collection.map, days: routes });
+  drawCollection(routes);
+  initStreetView();
   connectCollectionList();
   showCollection();
 }

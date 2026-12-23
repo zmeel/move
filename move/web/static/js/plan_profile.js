@@ -172,11 +172,13 @@ function planProfileUrl(planId, dayId) {
 }
 
 async function initProfile() {
+  // The page Inspiratie has a profile without a plan map: inspiration_page.js fills it.
   const canvas = document.getElementById("plan-profile");
-  if (!canvas) {
+  const map = document.getElementById("plan-map");
+  if (!canvas || !map) {
     return;
   }
-  const { planId, dayId, profileUrl } = document.getElementById("plan-map").dataset;
+  const { planId, dayId, profileUrl } = map.dataset;
   drawProfile(canvas, (await fetchJson(profileUrl || planProfileUrl(planId, dayId))).days);
 }
 
