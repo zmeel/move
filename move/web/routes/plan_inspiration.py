@@ -1,11 +1,13 @@
 """Show an inspiration route in a plan, or take it out again. What a plan shows, everyone who
 sees the plan sees; the collection itself stays private to its owner.
 
-You show routes of your own; you take out your own, or any route of a plan you made.
+You show routes of your own; you take out your own, or any route of a plan you made. A page
+sends these forms in the background (Accept: application/json, plan_inspiration_live.js) and gets
+the section as it is now and the routes shown; otherwise the page loads again.
 """
 
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import Response
+from fastapi.responses import JSONResponse, Response
 
 from move.db.queries.inspiration import (
     hide_from_plan,
@@ -13,11 +15,14 @@ from move.db.queries.inspiration import (
     plan_inspiration,
     show_in_plan,
 )
+from move.web.api.inspiration import plan_inspiration_features
 from move.web.auth import verify_csrf
-from move.web.dependencies import FormFields
+from move.web.dependencies import FormFields, wants_json
 from move.web.plan_access import HTTP_FORBIDDEN, HTTP_NOT_FOUND, OnPlan, PlanRequest
+from move.web.plan_inspiration import inspiration_context
 from move.web.route_subjects import may_change_route
 from move.web.routes.plan_items import return_day, to_day, to_plan
+from move.web.templating import templates
 from move.web.viewer import current_viewer
 
 SECTION = "#inspiration"
@@ -29,9 +34,20 @@ router = APIRouter(
 )
 
 
+def section_answer(on: PlanRequest, day_id: int | None) -> JSONResponse:
+    """The section as HTML and the routes the plan shows, for the page to draw anew."""
+    context = inspiration_context(on.session, on.viewer, on.plan, day_id)
+    context |= {"request": on.request, "plan": on.plan}
+    section = templates.get_template("_plan_inspiration.html").render(context).strip()
+    routes = plan_inspiration_features(on.session, on.plan.id)
+    return JSONResponse({"section": section, "inspirations": routes})
+
+
 def back(on: PlanRequest, form: dict[str, str]) -> Response:
     """To the section on the page the form came from: the day (field day_id) or the plan."""
     day = return_day(on, form)
+    if wants_json(on.request):
+        return section_answer(on, None if day is None else day.id)
     return to_plan(on.plan.id, SECTION) if day is None else to_day(on.plan.id, day.id, SECTION)
 
 

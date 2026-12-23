@@ -2157,7 +2157,7 @@ button.link.muted-link {
     border-top-right-radius: 0;
   }
 
-  .leaflet-right .map-switch-view:has(+ .map-switch-view),
+  .leaflet-right .map-switch-view:has(+ .map-switch-view:not([hidden])),
   .leaflet-right .map-switch-mode:has(+ .map-switch-mode) {
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
@@ -2546,7 +2546,12 @@ path.plan-hit-line:focus {
   border: none;
 }
 
-.route-layers label {
+.route-layers label[hidden],
+.map-switch[hidden] {
+  display: none;
+}
+
+.route-layers label:not([hidden]) {
   display: flex;
   gap: 0.4rem;
   align-items: center;

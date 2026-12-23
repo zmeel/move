@@ -13,6 +13,7 @@ from tests.inspiration_helpers import FAR_FILE, NEAR_FILE
 from tests.test_web_inspiration import upload
 from tests.test_web_plans import post, start_plan
 from tests.user_helpers import admin_client, client_as, new_user
+from tests.web_helpers import csrf_from
 
 pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("configured")]
 
@@ -104,3 +105,18 @@ def test_a_plan_without_days_can_show_any_route(session: Session, shared: Shared
     post(shared.maker, f"/plans/{plan_id}/inspiration/show", {"inspiration_id": str(route_id)})
     data = shared.maker.get(f"/api/plans/{plan_id}/draw/map").json()
     assert [route["id"] for route in data["inspirations"]] == [route_id]
+
+
+def test_a_page_gets_only_the_section_and_the_routes(session: Session, shared: SharedPlan) -> None:
+    day_id = day_rows(session, int(shared.url.rsplit("/", 1)[1]))[0].id
+    form = {"inspiration_id": shared.near_id, "day_id": day_id}
+    form["csrf_token"] = csrf_from(shared.friend, "/plans")
+    in_background = {"Accept": "application/json"}
+    url = f"{shared.url}/inspiration"
+    shown = shared.friend.post(f"{url}/show", data=form, headers=in_background).json()
+    assert [route["id"] for route in shown["inspirations"]] == [shared.near_id]
+    assert "Uitzetten" in shown["section"] and f'name="day_id" value="{day_id}"' in shown["section"]
+    assert "<html" not in shown["section"]
+    hide_url = f"{url}/{shared.near_id}/hide"
+    hidden = shared.friend.post(hide_url, data=form, headers=in_background).json()
+    assert hidden["inspirations"] == [] and "In de buurt (1)" in hidden["section"]

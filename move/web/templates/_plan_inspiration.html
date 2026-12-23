@@ -1,6 +1,8 @@
 {# Inspiration routes in a plan or on the page of a day (plan_inspiration.py): those shown, those
    of the viewer near the plan or the day, and the rest of the collection to choose from. The map
-   draws those shown as a wide band under every route (plan_inspiration.js). #}
+   draws those shown as a wide band under every route (plan_inspiration.js). Its forms are sent in
+   the background and the section is drawn anew (plan_inspiration_live.js); without JavaScript the
+   page loads again. #}
 {% macro day_field() %}{% if inspiration_day_id %}<input type="hidden" name="day_id" value="{{ inspiration_day_id }}">{% endif %}{% endmacro %}
 {% macro about(line) %}
 <p class="muted">{{ line.numbers }}{% if line.owner_text %} · {{ line.owner_text }}{% endif %}</p>
@@ -9,6 +11,7 @@
 {% endmacro %}
 <section id="inspiration" class="plan-section">
   <h2>Inspiratie</h2>
+  <p class="field-error inspiration-error" role="alert" hidden></p>
   {% if inspiration_shown %}
   <ul class="alternative-list">
     {% for line in inspiration_shown %}
@@ -16,9 +19,9 @@
       <div class="inspiration-row">
         <button type="button" class="link inspiration-name" data-inspiration-id="{{ line.route.id }}" title="Op de kaart bekijken"><span class="inspiration-swatch"></span>{{ line.route.name }}</button>
         {% if line.may_hide %}
-        <form method="post" action="/plans/{{ plan.id }}/inspiration/{{ line.route.id }}/hide" class="keeps-map-view">
+        <form method="post" action="/plans/{{ plan.id }}/inspiration/{{ line.route.id }}/hide" data-inspiration-id="{{ line.route.id }}">
           {% include "_csrf.html" %}{{ day_field() }}
-          <button type="submit" class="secondary" aria-label="{{ line.route.name }} uitzetten">Uitzetten</button>
+          <button type="submit" class="secondary" data-inspiration-button="{{ line.route.id }}" aria-label="{{ line.route.name }} uitzetten">Uitzetten</button>
         </form>
         {% endif %}
       </div>
@@ -34,10 +37,10 @@
     <li>
       <div class="inspiration-row">
         <strong>{{ line.route.name }}</strong>
-        <form method="post" action="/plans/{{ plan.id }}/inspiration/show" class="keeps-map-view">
+        <form method="post" action="/plans/{{ plan.id }}/inspiration/show">
           {% include "_csrf.html" %}{{ day_field() }}
           <input type="hidden" name="inspiration_id" value="{{ line.route.id }}">
-          <button type="submit" class="secondary" aria-label="{{ line.route.name }} tonen op de kaart">Tonen</button>
+          <button type="submit" class="secondary" data-inspiration-button="{{ line.route.id }}" aria-label="{{ line.route.name }} tonen op de kaart">Tonen</button>
         </form>
       </div>
       {{ about(line) }}

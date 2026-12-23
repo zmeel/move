@@ -8,7 +8,7 @@ The editor's page sends its steps without leaving the page (Accept: application/
 gets JSON back, {"error": null} or the reason in Dutch, and fetches what changed itself.
 """
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 
 from move.planning.route_draft import (
@@ -21,14 +21,13 @@ from move.planning.route_draft import (
 from move.planning.route_saving import save_concept, saved_version, undo_last_save
 from move.planning.route_subject import RouteSubject
 from move.web.auth import flash, verify_csrf
-from move.web.dependencies import FormFields
+from move.web.dependencies import FormFields, wants_json
 from move.web.plan_access import OnPlan
 from move.web.route_subjects import DAY_PREFIX, EditableRoute, editor_url
 from move.web.routes.plan_items import HTTP_BAD_REQUEST, HTTP_SEE_OTHER, to_day
 from move.web.templating import local_time
 from move.web.viewer import current_viewer
 
-JSON_TYPE = "application/json"
 HTTP_OK = 200
 router = APIRouter(dependencies=[Depends(current_viewer), Depends(verify_csrf)])
 day_router = APIRouter(prefix=DAY_PREFIX, dependencies=router.dependencies)
@@ -37,11 +36,6 @@ day_router = APIRouter(prefix=DAY_PREFIX, dependencies=router.dependencies)
 def to_editor(subject: RouteSubject) -> RedirectResponse:
     """Back to the route editor of the day's route or the alternative."""
     return RedirectResponse(editor_url(subject), status_code=HTTP_SEE_OTHER)
-
-
-def wants_json(request: Request) -> bool:
-    """Whether the editor's page sent this, to stay where it is."""
-    return JSON_TYPE in request.headers.get("accept", "")
 
 
 def editor_answer(on: OnPlan, subject: RouteSubject, error: str | None = None) -> Response:

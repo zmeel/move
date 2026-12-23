@@ -12,6 +12,7 @@ from move.db.session import get_session
 from move.web.viewer import CurrentViewer, VisibleAccounts
 
 HTTP_NOT_FOUND = 404
+JSON_TYPE = "application/json"
 
 DatabaseSession = Annotated[Session, Depends(get_session)]
 
@@ -23,6 +24,11 @@ async def form_fields(request: Request) -> dict[str, str]:
 
 
 FormFields = Annotated[dict[str, str], Depends(form_fields)]
+
+
+def wants_json(request: Request) -> bool:
+    """Whether a script of the page sent this form, to stay on the page as it is."""
+    return JSON_TYPE in request.headers.get("accept", "")
 
 
 def existing_account(account_id: int, session: DatabaseSession, viewer: CurrentViewer) -> Account:

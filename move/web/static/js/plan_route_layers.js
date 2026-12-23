@@ -54,15 +54,31 @@ async function drawArchive() {
   routeLayers.archive = data.archived.map((route) => archiveLine(route, band).group.addTo(planView.map));
 }
 
+function inspirationRowName(count) {
+  return `Inspiratie (${count})`;
+}
+
+function updateInspirationRow(count, added) {
+  // A route shown or hidden on the page (plan_inspiration.js); one just added is always shown.
+  const box = routeLayers.boxes.get("inspiration");
+  const row = box.closest("label");
+  row.hidden = count === 0;
+  row.lastElementChild.textContent = inspirationRowName(count);
+  if (added) {
+    box.checked = true;
+    showLayer("inspiration", true);
+    rememberLayers();
+  }
+}
+
 function backdropChoices(data) {
   // What lies below the routes of the day: the other days, the inspiration and the archive.
   const choices = [];
   if (data.other_days?.length) {
     choices.push(["otherDays", "Andere dagen", true]);
   }
-  if (data.inspirations?.length) {
-    choices.push(["inspiration", `Inspiratie (${data.inspirations.length})`, true]);
-  }
+  // Always there, but hidden without any: the page of a day can add one (updateInspirationRow).
+  choices.push(["inspiration", inspirationRowName(data.inspirations?.length ?? 0), true]);
   return [...choices, ["archive", `Archief (${data.archive_count ?? 0})`, false]];
 }
 
@@ -164,6 +180,7 @@ function initRouteLayers() {
   control.onAdd = routeLayersPanel;
   control.addTo(planView.map);
   routeLayers.boxes.forEach((box, key) => showLayer(key, box.checked));
+  updateInspirationRow(data.inspirations?.length ?? 0, false);
 }
 
 document.addEventListener("plan-map-loaded", initRouteLayers);
