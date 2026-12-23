@@ -43,8 +43,24 @@
       {% include "_csrf.html" %}
       <label>Routes uit GPX-bestanden
         <input type="file" name="gpx" accept=".gpx,application/gpx+xml" multiple required></label>
+      <label>Losse tochten in de bestanden
+        <select name="joining" class="inspiration-joining">
+          <option value="file">Eén route per bestand</option>
+          <option value="all">Alles samen één route</option>
+          <option value="separate">Elke tocht apart</option>
+        </select></label>
+      <label class="inspiration-joined-name">Naam van de route
+        <input name="joined_name" maxlength="200" placeholder="Leeg: de naam van het eerste bestand"></label>
       <button type="submit">Toevoegen</button>
     </form>
+    {% for upload in joinable %}
+    <form method="post" action="/plans/inspiration/{{ upload.inspiration_id }}/join" class="inspiration-join"
+          data-confirm="{{ upload.route_count }} routes uit {{ upload.source_file }} samenvoegen tot één route? De namen en notities van de losse routes verdwijnen. Dit kan niet ongedaan worden.">
+      {% include "_csrf.html" %}
+      <p>{{ upload.route_count }} routes komen uit <strong>{{ upload.source_file }}</strong>.</p>
+      <button type="submit" class="secondary">Samenvoegen tot één route</button>
+    </form>
+    {% endfor %}
     {% if routes %}
     <ol class="archive-list">
       {% for route, numbers in routes %}

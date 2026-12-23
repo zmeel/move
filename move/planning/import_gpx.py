@@ -5,7 +5,6 @@ uploaded together end up in the right order. A file Move cannot read is skipped 
 message; the other files are still added.
 """
 
-import re
 from dataclasses import dataclass, field
 from pathlib import PurePath
 
@@ -17,10 +16,10 @@ from move.db.queries.plan_waypoints import add_waypoint, has_waypoint_near
 from move.planning.categories import category_from_symbol
 from move.planning.gpx import GpxError, GpxTrack, GpxWaypoint, ParsedGpx, parse_gpx
 from move.planning.route_points import filled_elevations
+from move.planning.stage_order import natural_key
 
 MAX_GPX_BYTES = 20 * 1024 * 1024
 MAX_FILE_NAME_LENGTH = 255
-DIGITS = re.compile(r"(\d+)")
 
 
 @dataclass
@@ -30,12 +29,6 @@ class ImportResult:
     days: int = 0
     waypoints: int = 0
     errors: list[str] = field(default_factory=list)
-
-
-def natural_key(file_name: str) -> list[object]:
-    """Sort key that compares numbers by value: 'dag 2' < 'dag 10'."""
-    parts = DIGITS.split(file_name.lower())
-    return [int(part) if part.isdecimal() else part for part in parts]
 
 
 def new_day(track: GpxTrack, file_name: str) -> NewDay:

@@ -2741,6 +2741,27 @@ path.plan-hit-line:focus {
   flex: 1;
 }
 
+/* The name is only for one route from everything. */
+.plan-form:not(:has(.inspiration-joining option[value="all"]:checked)) .inspiration-joined-name {
+  display: none;
+}
+
+.plan-profile-chart.loading {
+  opacity: 0.3;
+}
+
+.inspiration-join {
+  margin-block: 1rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.inspiration-join p {
+  margin: 0 0 0.5rem;
+  overflow-wrap: anywhere;
+}
+
 .inspiration-note {
   white-space: pre-line;
   overflow-wrap: anywhere;
@@ -2752,6 +2773,7 @@ path.plan-hit-line:focus {
 
 @media (pointer: coarse) {
   .inspiration-row button,
+  .inspiration-join button,
   .inspiration-choose button,
   .inspiration-choose select,
   .inspiration-edit summary {

@@ -2,8 +2,8 @@
 // in the list or on the map, gives it a dark line in the middle, opens its actions and shows its
 // elevation profile (inspiration_profile.js). With Street View on, a tap opens Google Maps
 // there; on a route it snaps to the line (plan_street_view.js, which uses planView of
-// plan_map.js). Uses inspirationBand from inspiration_band.js, and fetchJson,
-// addOpenStreetMapTiles and textElement from common.js.
+// plan_map.js). Uses inspirationBand from inspiration_band.js, closestSegment
+// from plan_geometry.js, and fetchJson, addOpenStreetMapTiles and textElement from common.js.
 "use strict";
 
 const COLLECTION_DEFAULT_CENTER = [52.2, 5.3]; // the Netherlands, while there are no routes
@@ -39,9 +39,15 @@ function chooseFromMap(id) {
   document.getElementById(`inspiration-${id}`).scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 
+function closestPart(route, latlng) {
+  // The stage nearest to the tap: Street View snaps to one line (plan_street_view.js).
+  const distances = route.parts.map((part) => closestSegment(part, latlng).distance);
+  return route.parts[distances.indexOf(Math.min(...distances))];
+}
+
 function onBandClick(route, event) {
   if (streetView.on) {
-    openStreetView(route, event.latlng);
+    openStreetView(closestPart(route, event.latlng), event.latlng);
   } else {
     chooseFromMap(String(route.id));
   }
@@ -49,6 +55,7 @@ function onBandClick(route, event) {
 
 function drawCollection(routes) {
   for (const route of routes) {
+    route.parts = route.coordinates.map((coordinates) => ({ coordinates }));
     // Not bubbling: with Street View on, the map would open the same place again.
     const band = inspirationBand(collection.map, route, { bubblingMouseEvents: false });
     band.bindTooltip(textElement(route.name), { sticky: true });

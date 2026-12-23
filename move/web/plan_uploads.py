@@ -11,11 +11,11 @@ MAX_GPX_FILES = 50
 HTTP_BAD_REQUEST = 400
 
 
-async def uploaded_files(form: FormData) -> list[tuple[str, bytes]]:
+async def uploaded_files(form: FormData, max_files: int = MAX_GPX_FILES) -> list[tuple[str, bytes]]:
     """(file name, content) of every chosen file; one byte over the limit is enough to refuse."""
     chosen = form.getlist(FILE_FIELD)
-    if len(chosen) > MAX_GPX_FILES:
-        raise HTTPException(HTTP_BAD_REQUEST, f"Hoogstens {MAX_GPX_FILES} GPX-bestanden tegelijk.")
+    if len(chosen) > max_files:
+        raise HTTPException(HTTP_BAD_REQUEST, f"Hoogstens {max_files} GPX-bestanden tegelijk.")
     uploads = []
     for upload in chosen:
         if isinstance(upload, UploadFile) and upload.filename:

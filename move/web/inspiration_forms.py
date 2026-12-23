@@ -1,9 +1,12 @@
-"""Checking the form of an inspiration route: its name, a note and a link to where it is from."""
+"""Checking the forms of the page Inspiratie: what to join in an upload, and the name, the note
+and the link of a route.
+"""
 
 from collections.abc import Mapping
 from urllib.parse import urlsplit
 
 from move.db.models.inspiration import MAX_INSPIRATION_NAME_LENGTH, MAX_SOURCE_URL_LENGTH
+from move.planning.import_inspiration import Joining, JoinMode
 from move.web.forms import FormResult
 from move.web.plan_forms import parse_name
 
@@ -20,6 +23,13 @@ def is_web_link(url: str) -> bool:
     except ValueError:
         return False
     return parts.scheme in LINK_SCHEMES and bool(parts.hostname)
+
+
+def parse_joining(form: Mapping[str, object]) -> Joining:
+    """The choice of the upload form; an unknown one is a route per file, as the form starts."""
+    chosen = str(form.get("joining", ""))
+    mode = JoinMode(chosen) if chosen in set(JoinMode) else JoinMode.PER_FILE
+    return Joining(mode, str(form.get("joined_name", "")).strip())
 
 
 def parse_inspiration_form(form: Mapping[str, str]) -> FormResult:

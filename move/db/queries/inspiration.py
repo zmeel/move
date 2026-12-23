@@ -6,12 +6,23 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from geoalchemy2.elements import WKTElement
-from sqlalchemy import delete, func, select
+from sqlalchemy import ColumnElement, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, defer
 
 from move.db.models import InspirationRoute, PlanInspiration, User
-from move.db.queries.plan_days import WGS84, NewDay, horizontal_length_m, line_wkt
+from move.db.queries.plan_days import WGS84, NewDay, coordinates_wkt, horizontal_length_m
+
+COORDINATE_DECIMALS = 5  # about 1 m
+
+
+@dataclass(frozen=True)
+class NewInspiration:
+    """A route to add: its name, the file it is from, and its parts in order."""
+
+    name: str
+    source_file: str
+    parts: list[NewDay]
 
 
 @dataclass(frozen=True)
@@ -26,23 +37,40 @@ class InspirationRow:
     distance_m: float
     ascent_m: float | None
     created_at: datetime
+    part_count: int  # the stages joined into it
     plan_count: int  # the plans that show it
 
 
-def add_inspiration(session: Session, new_route: NewDay, owner_id: int | None) -> InspirationRoute:
-    """Add a route to the collection of owner_id."""
-    elevation = new_route.elevation
+def parts_wkt(parts: list[NewDay]) -> str:
+    """The parts as a 3D WKT multi-line."""
+    lines = ", ".join(coordinates_wkt(part.points, part.elevations_m) for part in parts)
+    return f"MULTILINESTRING Z ({lines})"
+
+
+def add_inspiration(
+    session: Session, new_route: NewInspiration, owner_id: int | None
+) -> InspirationRoute:
+    """Add a route to the collection of owner_id. A gap between parts is no climbing."""
+    ascents_m = [part.elevation.ascent_m for part in new_route.parts if part.elevation]
     route = InspirationRoute(
         owner_user_id=owner_id,
         name=new_route.name,
         source_file=new_route.source_file,
-        route=WKTElement(line_wkt(new_route.points, new_route.elevations_m), srid=WGS84),
-        has_elevation=new_route.elevations_m is not None,
-        ascent_m=elevation.ascent_m if elevation else None,
+        route=WKTElement(parts_wkt(new_route.parts), srid=WGS84),
+        has_elevation=any(part.elevations_m for part in new_route.parts),
+        ascent_m=sum(ascents_m) if ascents_m else None,
     )
     session.add(route)
     session.flush()
     return route
+
+
+def simplified_lines(tolerance_deg: float) -> ColumnElement:
+    """GeoJSON of the route simplified, a line per part, without elevations."""
+    flat = func.ST_Force2D(InspirationRoute.route)
+    simplified = func.ST_SimplifyPreserveTopology(flat, tolerance_deg)
+    # ST_Multi: simplifying gives a route of one part back as a plain line.
+    return func.ST_AsGeoJSON(func.ST_Multi(simplified), COORDINATE_DECIMALS)
 
 
 def own_inspirations(session: Session, owner_id: int | None) -> list[InspirationRow]:
@@ -53,6 +81,7 @@ def own_inspirations(session: Session, owner_id: int | None) -> list[Inspiration
         select(
             route.id, route.name, route.note, route.source_url, route.source_file,
             horizontal_length_m(route.route), route.ascent_m, route.created_at,
+            func.ST_NumGeometries(route.route),
             plan_count.correlate(route).scalar_subquery(),
         )
         .where(route.owner_user_id.is_not_distinct_from(owner_id))
@@ -65,7 +94,8 @@ def own_inspiration(
     session: Session, inspiration_id: int, owner_id: int | None
 ) -> InspirationRoute | None:
     """The route, if it is in the collection of owner_id."""
-    query = select(InspirationRoute).where(
+    query = select(InspirationRoute).options(defer(InspirationRoute.route))  # it can be large
+    query = query.where(
         InspirationRoute.id == inspiration_id,
         InspirationRoute.owner_user_id.is_not_distinct_from(owner_id),
     )
@@ -76,8 +106,7 @@ def own_inspiration_lines(
     session: Session, owner_id: int | None, tolerance_deg: float
 ) -> list[tuple[int, str]]:
     """(id, GeoJSON of the simplified route) per route in the collection of owner_id."""
-    simplified = func.ST_SimplifyPreserveTopology(InspirationRoute.route, tolerance_deg)
-    query = select(InspirationRoute.id, func.ST_AsGeoJSON(simplified))
+    query = select(InspirationRoute.id, simplified_lines(tolerance_deg))
     query = query.where(InspirationRoute.owner_user_id.is_not_distinct_from(owner_id))
     return [tuple(row) for row in session.execute(query)]
 
@@ -98,11 +127,9 @@ def plan_inspiration_lines(
     session: Session, plan_id: int, tolerance_deg: float
 ) -> list[tuple[int, str, str | None, str]]:
     """(id, name, owner or None for the admin, GeoJSON) per route the plan shows, by name."""
-    simplified = func.ST_SimplifyPreserveTopology(InspirationRoute.route, tolerance_deg)
+    lines = simplified_lines(tolerance_deg)
     query = (
-        select(
-            InspirationRoute.id, InspirationRoute.name, User.username, func.ST_AsGeoJSON(simplified)
-        )
+        select(InspirationRoute.id, InspirationRoute.name, User.username, lines)
         .join(PlanInspiration, PlanInspiration.inspiration_id == InspirationRoute.id)
         .outerjoin(User, User.id == InspirationRoute.owner_user_id)
         .where(PlanInspiration.plan_id == plan_id)

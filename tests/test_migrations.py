@@ -76,3 +76,25 @@ def test_downgrading_below_the_seeded_sports_is_refused_while_workouts_exist(
     data_engine.dispose()
     with pytest.raises(RuntimeError, match="1 workouts refer to"):
         command.downgrade(alembic_config(url), "0002")
+
+
+def test_inspiration_routes_get_parts_and_become_one_line_again() -> None:
+    """0031 keeps every point; undoing it closes the gap of a joined route."""
+    url = fresh_migrated_database("_inspiration_parts")
+    command.downgrade(alembic_config(url), "0030")
+    engine = create_engine(url)
+    add = "INSERT INTO inspiration_routes (name, source_file, route) VALUES ('a', 'a.gpx', {})"
+    line = "LINESTRING Z (4 50 1,4 51 2)"
+    with engine.begin() as connection:
+        connection.execute(text(add.format(f"ST_GeomFromText('{line}', 4326)")))
+    command.upgrade(alembic_config(url), "0031")
+    with engine.begin() as connection:
+        shown = connection.execute(text("SELECT ST_AsText(route) FROM inspiration_routes"))
+        assert shown.scalar_one() == "MULTILINESTRING Z ((4 50 1,4 51 2))"
+        parts = "MULTILINESTRING Z ((4 50 1,4 51 2),(4 52 3,4 53 4))"
+        connection.execute(text(f"UPDATE inspiration_routes SET route = 'SRID=4326;{parts}'"))
+    command.downgrade(alembic_config(url), "0030")
+    with engine.connect() as connection:
+        shown = connection.execute(text("SELECT ST_AsText(route) FROM inspiration_routes"))
+        assert shown.scalar_one() == "LINESTRING Z (4 50 1,4 51 2,4 52 3,4 53 4)"
+    engine.dispose()

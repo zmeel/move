@@ -5,8 +5,13 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from move.db.queries.inspiration import own_inspirations
-from move.web.inspiration_forms import MAX_INSPIRATION_NOTE_LENGTH, parse_inspiration_form
-from tests.inspiration_helpers import FAR_FILE, NEAR_FILE
+from move.planning.import_inspiration import JoinMode
+from move.web.inspiration_forms import (
+    MAX_INSPIRATION_NOTE_LENGTH,
+    parse_inspiration_form,
+    parse_joining,
+)
+from tests.inspiration_helpers import FAR_FILE, LONG_FILE, NEAR_FILE, STAGE_LINES
 from tests.test_web_plans import post
 from tests.user_helpers import admin_client, client_as, new_user
 
@@ -14,10 +19,10 @@ pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("configured")]
 PAGE = "/plans/inspiration"
 
 
-def upload(client: TestClient, *files: tuple[str, bytes]) -> None:
-    """Upload GPX files to the collection of whoever is logged in."""
+def upload(client: TestClient, *files: tuple[str, bytes], **fields: str) -> None:
+    """Upload GPX files to the collection of whoever is logged in, with the fields of the form."""
     parts = [("gpx", (name, content, "application/gpx+xml")) for name, content in files]
-    assert post(client, PAGE, {}, parts).headers["location"] == PAGE
+    assert post(client, PAGE, fields, parts).headers["location"] == PAGE
 
 
 def test_uploaded_routes_are_listed_and_drawn(session: Session) -> None:
@@ -29,7 +34,42 @@ def test_uploaded_routes_are_listed_and_drawn(session: Session) -> None:
     assert "Naar het noorden" in page and "↑ 50 m" in page
     routes = client.get("/api/plans/inspiration/map").json()["routes"]
     assert {route["name"] for route in routes} == {"Naar het noorden", "Ver weg"}
-    assert [50.0, 4.0] in [route["coordinates"][0] for route in routes]
+    assert [50.0, 4.0] in [route["coordinates"][0][0] for route in routes]
+
+
+def test_the_stages_of_a_file_are_one_route_with_gaps(session: Session) -> None:
+    client = admin_client(session)
+    upload(client, LONG_FILE)
+    page = client.get(PAGE).text
+    assert "1 inspiratieroute toegevoegd, uit 3 losse tochten." in page
+    assert "33,4 km · ↑ 80 m · 3 etappes" in page and "samenvoegen tot één route?" not in page
+    (route,) = client.get("/api/plans/inspiration/map").json()["routes"]
+    assert (route["name"], route["coordinates"]) == ("langpad", STAGE_LINES)
+
+
+def test_all_files_together_get_the_name_of_the_form(session: Session) -> None:
+    upload(admin_client(session), LONG_FILE, FAR_FILE, joining="all", joined_name=" Lang pad ")
+    assert [row.name for row in own_inspirations(session, None)] == ["Lang pad"]
+
+
+def test_separate_stages_can_be_joined_later(session: Session) -> None:
+    client = admin_client(session)
+    upload(client, LONG_FILE, joining="separate")
+    assert "3 routes uit langpad.gpx samenvoegen tot één route?" in client.get(PAGE).text
+    route_id = own_inspirations(session, None)[0].id
+    new_user(session, "maatje")
+    friend = client_as(session, "maatje")
+    assert post(friend, f"{PAGE}/{route_id}/join", {}).status_code == 404
+    response = post(client, f"{PAGE}/{route_id}/join", {})
+    (row,) = own_inspirations(session, None)
+    assert response.headers["location"] == f"{PAGE}#inspiration-{row.id}"
+    assert "3 routes uit langpad.gpx zijn nu één route." in client.get(PAGE).text
+    assert (row.name, row.part_count) == ("langpad", 3)
+
+
+def test_an_unknown_choice_joins_per_file() -> None:
+    assert parse_joining({"joining": "anders"}).mode is JoinMode.PER_FILE
+    assert parse_joining({"joining": "separate"}).mode is JoinMode.SEPARATE
 
 
 def test_without_a_file_the_page_asks_for_one(session: Session) -> None:

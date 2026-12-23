@@ -30,14 +30,19 @@ class DayRow:
     surface_status: str  # pending, done or failed (plan_surfaces.py)
 
 
-def line_wkt(points: list[GpxPoint], elevations_m: list[float] | None) -> str:
-    """The points as a 3D WKT line, longitude first; elevation 0 when there is none."""
+def coordinates_wkt(points: list[GpxPoint], elevations_m: list[float] | None) -> str:
+    """The points between brackets as WKT has them, longitude first; elevation 0 without one."""
     heights_m = elevations_m or [0.0] * len(points)
     coordinates = ", ".join(
         f"{point.lon} {point.lat} {height_m}"
         for point, height_m in zip(points, heights_m, strict=True)
     )
-    return f"LINESTRING Z ({coordinates})"
+    return f"({coordinates})"
+
+
+def line_wkt(points: list[GpxPoint], elevations_m: list[float] | None) -> str:
+    """The points as a 3D WKT line."""
+    return f"LINESTRING Z {coordinates_wkt(points, elevations_m)}"
 
 
 def horizontal_length_m(route: ColumnElement) -> ColumnElement:

@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from move.config import get_settings
 from move.db.models import Plan
 from move.db.queries.inspiration_nearby import InspirationChoice, inspiration_choices
-from move.web.formatting import km_text, route_numbers_text
+from move.web.formatting import km_text, route_numbers_text, stages_text
 from move.web.route_subjects import may_change
 from move.web.viewer import Viewer
 
@@ -25,9 +25,10 @@ class InspirationLine:
 
 
 def numbers_text(route: InspirationChoice) -> str:
-    """'120,0 km · ↑ 900 m · 38,0 km in de buurt', without the last part when none is near."""
+    """'120,0 km · ↑ 900 m · 8 etappes · 38,0 km in de buurt', without what does not apply."""
     nearby = f" · {km_text(route.nearby_m)} in de buurt" if route.nearby_m > 0 else ""
-    return route_numbers_text(route.distance_m, route.ascent_m) + nearby
+    numbers = route_numbers_text(route.distance_m, route.ascent_m)
+    return numbers + stages_text(route.part_count) + nearby
 
 
 def inspiration_line(viewer: Viewer, plan: Plan, route: InspirationChoice) -> InspirationLine:

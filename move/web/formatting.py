@@ -51,6 +51,11 @@ def whole_text(value: float | None, unit: str = "") -> str:
     return f"{round(value)} {unit}".strip()
 
 
+def stages_text(count: int) -> str:
+    """' · 114 etappes' for a route joined from several, else empty."""
+    return f" · {count} etappes" if count > 1 else ""
+
+
 def route_numbers_text(distance_m: float, ascent_m: float | None) -> str:
     """'42,3 km · ↑ 512 m', without the climbing when it is not known."""
     climb = "" if ascent_m is None else f" · ↑ {whole_text(ascent_m, 'm')}"

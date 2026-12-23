@@ -3,7 +3,9 @@ which of them a plan shows.
 
 An inspiration route is never part of a trip: it does not count in distances, profiles or GPX
 downloads. `owner_user_id` is whose collection it is in (NULL: the admin from .env, as for
-plans). A row in plan_inspirations shows the route in that plan, to everyone who sees the plan.
+plans). It has one or more parts: the stages of a long route joined into one, with the gaps
+between them left open. A row in plan_inspirations shows the route in that plan, to everyone who
+sees the plan.
 """
 
 from datetime import datetime
@@ -32,7 +34,9 @@ class InspirationRoute(Base):
     note: Mapped[str] = mapped_column(Text, server_default="")
     source_url: Mapped[str] = mapped_column(String(MAX_SOURCE_URL_LENGTH), server_default="")
     source_file: Mapped[str] = mapped_column(String(255))
-    route: Mapped[object] = mapped_column(Geometry("LINESTRINGZ", srid=4326, spatial_index=False))
+    route: Mapped[object] = mapped_column(
+        Geometry("MULTILINESTRINGZ", srid=4326, spatial_index=False)
+    )
     has_elevation: Mapped[bool] = mapped_column(server_default=expression.false())
     ascent_m: Mapped[float | None]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())

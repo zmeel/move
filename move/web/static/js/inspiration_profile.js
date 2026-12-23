@@ -17,9 +17,12 @@ function showProfileNote(text) {
 }
 
 function makeRoomForProfile() {
-  // Before the map zooms to the route: the chart takes room from the map.
+  // Before the map zooms to the route: the chart takes room from the map. The profile of the
+  // route chosen before is faint until the new one is there: a long route takes a few seconds.
   document.getElementById("plan-profile-note").hidden = true;
-  document.querySelector(".plan-profile-chart").hidden = false;
+  const chart = document.querySelector(".plan-profile-chart");
+  chart.hidden = false;
+  chart.classList.add("loading");
   planView.map.invalidateSize({ pan: false });
 }
 
@@ -48,6 +51,7 @@ async function showInspirationProfile(id) {
   if (inspirationProfile.chosenId !== id) {
     return; // another was chosen meanwhile
   }
+  document.querySelector(".plan-profile-chart").classList.remove("loading");
   if (days) {
     drawInspirationProfile(days);
   } else {
