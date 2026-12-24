@@ -97,7 +97,9 @@ function initInspirations() {
   const routes = planView.data.inspirations || []; // a plan kept offline before this existed
   drawInspirations(routes);
   connectInspirationNames();
-  fitWithoutDays();
+  if (!planView.keptView) {
+    fitWithoutDays();
+  }
   if (typeof initRouteLayers === "undefined") {
     inspirationSwitch().addTo(planView.map);
     updateInspirationSwitch(routes.length, false);

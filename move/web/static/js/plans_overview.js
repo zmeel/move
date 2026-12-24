@@ -36,7 +36,7 @@ function drawPlan(plan) {
 function fitAllPlans() {
   const lines = [...overview.lines.values()].flat();
   if (lines.length > 0) {
-    overview.map.fitBounds(L.featureGroup(lines).getBounds(), { padding: OVERVIEW_FIT_PADDING_PX });
+    overview.map.fitBounds(L.featureGroup(lines).getBounds(), { padding: OVERVIEW_FIT_PADDING_PX, animate: false });
   }
 }
 
@@ -59,9 +59,9 @@ function initOverviewMap() {
     return;
   }
   overview.map = L.map(element).setView(OVERVIEW_DEFAULT_CENTER, OVERVIEW_DEFAULT_ZOOM);
-  addOpenStreetMapTiles(overview.map);
   connectPlanList();
-  loadOverview().catch((error) => console.error(error));
+  // The map only after the view is set: it would first show the whole country.
+  loadOverview().catch((error) => console.error(error)).finally(() => addOpenStreetMapTiles(overview.map));
 }
 
 document.addEventListener("DOMContentLoaded", initOverviewMap);

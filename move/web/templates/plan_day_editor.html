@@ -74,7 +74,7 @@
           {% include "_csrf.html" %}
           <button type="submit" class="danger-outline" {% if not concept.is_open %}disabled{% endif %}>Weggooien</button>
         </form>
-        <form method="post" action="{{ editor_url }}/save" class="keeps-map-view">
+        <form method="post" action="{{ editor_url }}/save">
           {% include "_csrf.html" %}
           <button type="submit" {% if not concept.drafts %}disabled{% endif %}>Opslaan</button>
         </form>

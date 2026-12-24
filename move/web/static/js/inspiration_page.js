@@ -87,13 +87,13 @@ function showCollection() {
 async function initCollection() {
   const element = document.getElementById("inspiration-map");
   collection.map = L.map(element).setView(COLLECTION_DEFAULT_CENTER, COLLECTION_DEFAULT_ZOOM);
-  addOpenStreetMapTiles(collection.map);
   const { routes } = await fetchJson(element.dataset.mapUrl);
   Object.assign(planView, { map: collection.map, days: routes });
   drawCollection(routes);
   initStreetView();
   connectCollectionList();
   showCollection();
+  addOpenStreetMapTiles(collection.map); // only now: the map would first show the whole country
 }
 
 document.addEventListener("DOMContentLoaded", initCollection);

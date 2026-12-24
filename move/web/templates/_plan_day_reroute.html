@@ -14,7 +14,7 @@
 <p class="muted day-route-owner">Route van {{ route_owner }}.{% if not may_change_day %} Wil je iets veranderen? Maak een kopie: die is van jou en de route van de dag blijft zoals hij is.{% endif %}
   {%- if concept_open %} Er staat een concept met wijzigingen open; de GPX heeft de opgeslagen route.{% endif %}</p>
 {% if can_undo_save and may_change_day %}
-<form method="post" action="{{ day_url }}/route/undo" class="inline-form day-reroute-undo keeps-map-view"
+<form method="post" action="{{ day_url }}/route/undo" class="inline-form day-reroute-undo"
       data-confirm="De route van vóór de laatste keer opslaan terugzetten?">
   {% include "_csrf.html" %}
   <button type="submit" class="link">↶ Vorige versie terugzetten</button>

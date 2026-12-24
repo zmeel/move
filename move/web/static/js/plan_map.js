@@ -3,7 +3,8 @@
 // drawn and fitted, with the plan's other days as grey lines behind it; a click on one opens its
 // page. A click on a route itself is handled in plan_actions.js, adding a waypoint in
 // plan_waypoint_add.js. Needs common.js (fetchJson, addOpenStreetMapTiles, textElement),
-// openDayPage from plan_actions.js and waypointAddView and placeWaypoint from
+// openDayPage from plan_actions.js, keptMapView and showsNewDay from plan_map_view.js (not on
+// every page) and waypointAddView and placeWaypoint from
 // plan_waypoint_add.js.
 "use strict";
 
@@ -40,7 +41,7 @@ const ADDED_STYLE = { dashArray: "1 7", lineCap: "round" };
 // routeLayers and previousLine: what the route editor draws anew after a step (plan_editor_live.js).
 const planView = {
   planId: null, dayId: null, map: null, days: [], waypoints: [], dayLines: new Map(), markers: new Map(),
-  routeLayers: [], previousLine: null,
+  routeLayers: [], previousLine: null, keptView: null,
 };
 
 function symbolIcon(symbol, extraClass = "") {
@@ -209,8 +210,29 @@ async function loadPlan(planId, dataset) {
   drawDays(data.days);
   drawRidden(data.ridden, dataset.addedIds);
   drawWaypoints(data.waypoints);
-  fitPlan();
-  document.dispatchEvent(new Event("plan-map-loaded"));
+  if (!planView.keptView || showsNewDay(planView.keptView)) {
+    fitPlan();
+  }
+  document.dispatchEvent(new Event("plan-map-loaded")); // some of these set the view too
+  document.dispatchEvent(new Event("plan-map-ready"));
+}
+
+function startPlanMap(element) {
+  // At the view kept from the page before (plan_map_view.js), with the map at once. Without
+  // one, the map waits until the routes say where to look: it would first show the whole
+  // country and then jump. Without zoom and fade animations for people who ask for less motion.
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const motion = { zoomAnimation: !still, fadeAnimation: !still, markerZoomAnimation: !still };
+  const view = typeof keptMapView === "undefined" ? null : keptMapView();
+  planView.keptView = view;
+  planView.map = L.map(element, motion);
+  if (view) {
+    planView.map.setView([view.lat, view.lng], view.zoom);
+    addOpenStreetMapTiles(planView.map);
+  } else {
+    planView.map.setView(PLAN_DEFAULT_CENTER, PLAN_DEFAULT_ZOOM);
+    document.addEventListener("plan-map-ready", () => addOpenStreetMapTiles(planView.map), { once: true });
+  }
 }
 
 function initPlanMap() {
@@ -220,11 +242,7 @@ function initPlanMap() {
   }
   planView.planId = element.dataset.planId;
   planView.dayId = element.dataset.dayId || null;
-  // Without zoom and fade animations for people who ask for less motion.
-  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const motion = { zoomAnimation: !still, fadeAnimation: !still, markerZoomAnimation: !still };
-  planView.map = L.map(element, motion).setView(PLAN_DEFAULT_CENTER, PLAN_DEFAULT_ZOOM);
-  addOpenStreetMapTiles(planView.map);
+  startPlanMap(element);
   connectListLinks();
   loadPlan(planView.planId, element.dataset).catch((error) => {
     console.error(error);

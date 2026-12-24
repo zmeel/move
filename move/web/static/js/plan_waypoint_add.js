@@ -6,8 +6,8 @@
 // Sent from the map, the page comes back at the map with the same view (plan_map_view.js),
 // with the mode off. Only one map mode is on at a time: an event "plan-map-mode" names
 // the mode switched on.
-// Uses planView, symbolIcon and PLAN_COORDINATE_DECIMALS from plan_map.js, rememberMapView from
-// plan_map_view.js, actionButton from plan_actions.js, textElement from common.js and mapSwitch
+// Uses planView, symbolIcon and PLAN_COORDINATE_DECIMALS from plan_map.js,
+// actionButton from plan_actions.js, textElement from common.js and mapSwitch
 // from map_switch.js.
 "use strict";
 
@@ -58,7 +58,6 @@ function sendFromPopup(event, fields) {
   const back = document.createElement("input");
   Object.assign(back, { type: "hidden", name: "back", value: "map" });
   form.appendChild(back);
-  rememberMapView();
   form.requestSubmit();
 }
 
