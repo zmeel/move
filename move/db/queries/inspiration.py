@@ -123,6 +123,16 @@ def plan_inspiration(
     return session.scalar(query)
 
 
+def plan_inspiration_name(session: Session, plan_id: int, inspiration_id: int) -> str | None:
+    """The name of the inspiration route, if the plan shows it (without its large line)."""
+    query = (
+        select(InspirationRoute.name)
+        .join(PlanInspiration, PlanInspiration.inspiration_id == InspirationRoute.id)
+        .where(PlanInspiration.plan_id == plan_id, InspirationRoute.id == inspiration_id)
+    )
+    return session.scalar(query)
+
+
 def plan_inspiration_lines(
     session: Session, plan_id: int, tolerance_deg: float
 ) -> list[tuple[int, str, str | None, str]]:

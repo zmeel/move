@@ -1,6 +1,7 @@
 """The tools of the route editor: each change becomes a new step of the concept (route_draft.py)
 with a label for the list of steps. Verleggen and Stuk eruit replace a stretch, Verlengen adds
-to an end, Inkorten cuts one off, Omdraaien turns the route around.
+to an end, Overnemen takes a stretch of an inspiration route, Inkorten cuts an end off,
+Omdraaien turns the route around.
 
 New lines are asked from BRouter again, as the preview was: nothing the page sends but the
 places is stored. A refusal comes back as a message on the editor.
@@ -18,6 +19,7 @@ from move.planning.route_draft import WorkingRoute, add_step, concept_of, workin
 from move.planning.route_extend import START, extended, plan_extension, summarize_extension
 from move.planning.route_subject import RouteSubject
 from move.planning.route_trim import removed_m, trim_place, trimmed
+from move.planning.take_over import plan_take_over, summarize_take_over
 from move.web.auth import verify_csrf
 from move.web.dependencies import FormFields
 from move.web.formatting import km_text
@@ -31,6 +33,7 @@ from move.web.plan_reroute_forms import (
 from move.web.route_editor_page import signed_km
 from move.web.route_subjects import EditableRoute
 from move.web.routes.route_editor import editor_answer
+from move.web.taken_inspiration import taken_source
 from move.web.viewer import current_viewer
 
 router = APIRouter(prefix="/editor", dependencies=[Depends(current_viewer), Depends(verify_csrf)])
@@ -83,6 +86,18 @@ def extend_edit(
     return extended(session, working, subject.has_elevation, extension), label
 
 
+def take_over_edit(
+    session: Session, subject: RouteSubject, working: WorkingRoute, form: FormFields
+) -> Change:
+    """Overnemen: a stretch of an inspiration route of the plan, connected to the route."""
+    source, wanted = taken_source(session, subject.day.plan_id, form)
+    with brouter_fetch() as fetch:
+        take = plan_take_over(session, working.route, source.parts, wanted, fetch)
+    summary = summarize_take_over(session, working, subject.has_elevation, take)
+    label = f"Overgenomen: {km_text(summary.taken_m)} uit {source.name}"
+    return rerouted(session, working, subject.has_elevation, take.reroute), label
+
+
 def trim_edit(
     session: Session, subject: RouteSubject, working: WorkingRoute, form: FormFields
 ) -> Change:
@@ -113,6 +128,12 @@ def reroute(on: OnPlan, subject: EditableRoute, form: FormFields) -> Response:
 def extend(on: OnPlan, subject: EditableRoute, form: FormFields) -> Response:
     """Make the route longer at its start or end."""
     return edit_route(on, subject, form, extend_edit)
+
+
+@router.post("/takeover")
+def take_over(on: OnPlan, subject: EditableRoute, form: FormFields) -> Response:
+    """Take a stretch of an inspiration route into the route."""
+    return edit_route(on, subject, form, take_over_edit)
 
 
 @router.post("/trim")

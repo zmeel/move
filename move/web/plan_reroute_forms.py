@@ -14,6 +14,7 @@ from move.config import get_settings
 from move.planning.reroute import LatLon, RerouteRequest
 from move.planning.route_extend import SIDES, ExtensionRequest
 from move.planning.route_pieces import FetchRoute, LegStyle
+from move.planning.take_over import WHERE, TakeRequest
 from move.routing.brouter import BrouterRoute, brouter_client, fetch_route
 from move.routing.profiles import allowed_profile
 from move.web.plan_forms import MAX_LATITUDE, MAX_LONGITUDE, parse_coordinate
@@ -63,6 +64,16 @@ def parse_extension(fields: Mapping[str, str]) -> ExtensionRequest | None:
     """The side to make longer, the place to go to and how; None if any is invalid."""
     side_place, style = parse_side_place(fields), parse_style(fields)
     return None if side_place is None or style is None else ExtensionRequest(*side_place, style)
+
+
+def parse_take_over(fields: Mapping[str, str]) -> TakeRequest | None:
+    """The two taps on the inspiration route, where the stretch goes ("where"; empty: Move
+    suggests) and whether it is turned around; None if anything is missing or invalid."""
+    first, second = parse_place(fields.get("start", "")), parse_place(fields.get("end", ""))
+    style, where = parse_style(fields), fields.get("where", "") or None
+    if first is None or second is None or style is None or where not in (None, *WHERE):
+        return None
+    return TakeRequest(first, second, where, fields.get("turned", "") == CHECKED, style)
 
 
 @contextmanager

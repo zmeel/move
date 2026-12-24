@@ -8,8 +8,8 @@ from dataclasses import dataclass
 
 from sqlalchemy.orm import Session
 
-from move.config import DEFAULT_BROUTER_PROFILE
-from move.db.models.plan_legs import ROUTED, STRAIGHT
+from move.config import DEFAULT_BROUTER_PROFILE, get_settings
+from move.db.models.plan_legs import FIXED, ROUTED, STRAIGHT
 from move.db.queries import route_geometry as geometry
 from move.planning.day_edits import DayEditError
 from move.planning.legs import WHOLE_ROUTE, RouteLeg
@@ -99,10 +99,16 @@ def piece_legs(pieces: list[Piece]) -> list[RouteLeg]:
     ]
 
 
+def stays_unknown(piece: Piece) -> bool:
+    """Whether nobody will find the surface of this piece: a straight line, or a copied line
+    (Overnemen) while Move looks no surface up."""
+    return piece.kind == STRAIGHT or (piece.kind == FIXED and not get_settings().surface_lookup)
+
+
 def own_surface(piece: Piece) -> list[SurfaceStretch] | None:
-    """The surface along the piece (fractions of the piece): unknown if straight, None if
-    BRouter sent no roads."""
-    if piece.kind == STRAIGHT:
+    """The surface along the piece (fractions of the piece): unknown if it stays so, None if
+    it is to be looked up (BRouter sent no roads, or the piece is a copied line)."""
+    if stays_unknown(piece):
         return [SurfaceStretch(0.0, 1.0, UNKNOWN_CLASS, None)]
     return part_stretches(piece.route.coordinates, piece.route.way_parts) or None
 

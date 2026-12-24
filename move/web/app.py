@@ -18,6 +18,7 @@ from move.web.api import inspiration as inspiration_api
 from move.web.api import map as map_api
 from move.web.api import plan_archive as plan_archive_api
 from move.web.api import plan_candidates as plan_candidates_api
+from move.web.api import plan_draw as plan_draw_api
 from move.web.api import plan_overview as plan_overview_api
 from move.web.api import plan_surfaces as plan_surfaces_api
 from move.web.api import plans as plans_api
@@ -106,7 +107,7 @@ ROUTERS = (
     plan_overview_api.router,
     plans_api.router,
     plan_surfaces_api.router,
-    route_editor_api.router,
+    plan_draw_api.router,
     plan_candidates_api.router,
     analyses.router,
     analyses_api.router,

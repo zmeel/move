@@ -34,9 +34,7 @@ from move.web.plan_page import DayView, day_views
 from move.web.route_subjects import RouteOfDay
 from move.web.viewer import current_viewer
 
-router = APIRouter(prefix="/api/plans", tags=["plans"], dependencies=[Depends(current_viewer)])
 editor_router = APIRouter(tags=["plans"], dependencies=[Depends(current_viewer)])
-NO_DAY = 0  # no day of the plan has this id: all of them are the backdrop
 
 
 def day_view(session: DatabaseSession, plan: Plan, day: PlanDay) -> DayView:
@@ -117,13 +115,3 @@ def editor_surfaces(session: DatabaseSession, plan: VisiblePlan, subject: RouteO
     days = [{"id": day.id, "number": number, "status": status,
              "stretches": [stretch_feature(row, 0.0) for row in rows]}]  # fmt: skip
     return {"labels": SURFACE_LABELS, "lookup": get_settings().surface_lookup, "days": days}
-
-
-@router.get("/{plan_id}/draw/map")
-def draw_map(session: DatabaseSession, plan: VisiblePlan) -> dict:
-    """The plan's days (grey) and waypoints, to draw a new day among them."""
-    return {
-        "days": [], "other_days": other_day_features(session, plan.id, NO_DAY),
-        "previous_route": None, "waypoints": waypoint_features(session, plan.id), "ridden": [],
-        "inspirations": plan_inspiration_features(session, plan.id),
-    }  # fmt: skip

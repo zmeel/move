@@ -1,7 +1,8 @@
 """JSON for the tools of the route editor (of a day or an alternative), before a change is
 made: the new line BRouter finds for a stretch (Verleggen, Stuk eruit) or at an end
-(Verlengen), and where a route would be cut (Inkorten). Nothing is stored: the page shows the
-line and the numbers to choose from. Only for who may change the route, as BRouter is asked.
+(Verlengen), a stretch of an inspiration route (Overnemen), and where a route would be cut
+(Inkorten). Nothing is stored: the page shows the line and the numbers to choose from. Only for
+who may change the route, as BRouter is asked.
 """
 
 from fastapi import APIRouter, Depends, Request
@@ -12,9 +13,11 @@ from move.planning.reroute import plan_reroute, summarize
 from move.planning.route_draft import concept_of, working_route
 from move.planning.route_extend import plan_extension, summarize_extension
 from move.planning.route_trim import trim_place
+from move.planning.take_over import plan_take_over, summarize_take_over
 from move.web.dependencies import DatabaseSession
 from move.web.plan_reroute_forms import brouter_fetch, parse_extension, parse_place, parse_reroute
 from move.web.route_subjects import EditableRoute
+from move.web.taken_inspiration import taken_source
 from move.web.viewer import current_viewer
 
 router = APIRouter(tags=["plans"], dependencies=[Depends(current_viewer)])  # mounted twice
@@ -68,6 +71,24 @@ def extension_preview(
     summary = summarize_extension(session, extension, subject.has_elevation)
     coordinates = lat_lon_line(extension.piece.route.coordinates)
     return JSONResponse({"coordinates": coordinates, **vars(summary)})
+
+
+@router.get("/editor/takeover")
+def take_over_preview(
+    request: Request, session: DatabaseSession, subject: EditableRoute
+) -> JSONResponse:
+    """The stretch of the inspiration route with what connects it (as [lat, lon]), where it
+    goes, and the whole route before and after."""
+    working = working_route(session, subject, concept_of(session, subject))
+    try:
+        source, wanted = taken_source(session, subject.day.plan_id, request.query_params)
+        with brouter_fetch() as fetch:
+            take = plan_take_over(session, working.route, source.parts, wanted, fetch)
+        summary = summarize_take_over(session, working, subject.has_elevation, take)
+    except DayEditError as error:
+        return refused(str(error))
+    coordinates = lat_lon_line(take.reroute.coordinates)
+    return JSONResponse({"name": source.name, "coordinates": coordinates, **vars(summary)})
 
 
 @router.get("/editor/trim")

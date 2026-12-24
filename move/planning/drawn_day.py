@@ -17,6 +17,7 @@ from move.planning.route_pieces import (
     FetchRoute,
     LegStyle,
     Piece,
+    joined_coordinates,
     piece_between,
     piece_legs,
     piece_surface,
@@ -36,12 +37,15 @@ def first_piece(session: Session, ends: tuple[LatLon, LatLon], style: LegStyle, 
     return piece
 
 
-def new_drawn_day(session: Session, plan_id: int, piece: Piece) -> PlanDay:
-    """The day with the line as its route; elevations are real when BRouter laid it."""
-    has_elevation = piece.kind == ROUTED
-    ewkt = flat_part(piece.route.coordinates, has_elevation).split(";", 1)[1]
-    day = PlanDay(plan_id=plan_id, position=next_position(session, plan_id), name=DRAWN_NAME)
-    day.source_file, day.has_elevation = DRAWN_SOURCE, has_elevation
+def add_last_day(
+    session: Session, plan_id: int, about: tuple[str, str], pieces: list[Piece], *,
+    has_elevation: bool,
+) -> PlanDay:  # fmt: skip
+    """A last day of the plan with the pieces as its route; about is its name and where it is
+    from."""
+    ewkt = flat_part(joined_coordinates(pieces), has_elevation).split(";", 1)[1]
+    day = PlanDay(plan_id=plan_id, position=next_position(session, plan_id))
+    (day.name, day.source_file), day.has_elevation = about, has_elevation
     day.route = WKTElement(ewkt, srid=WGS84)
     session.add(day)
     session.flush()
@@ -53,6 +57,7 @@ def draw_day(
 ) -> PlanDay:
     """Add a day from the start to the end as the last day of the plan."""
     piece = first_piece(session, ends, style, fetch)
-    day = new_drawn_day(session, plan_id, piece)
+    about = (DRAWN_NAME, DRAWN_SOURCE)  # elevations are real when BRouter laid it
+    day = add_last_day(session, plan_id, about, [piece], has_elevation=piece.kind == ROUTED)
     apply_route(session, day, WorkingRoute(day.route, piece_surface([piece]), piece_legs([piece])))
     return day
