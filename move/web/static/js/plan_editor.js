@@ -1,6 +1,6 @@
 // Route editor of a plan day: the tools above the map (Tekenen: here; Steunpunten:
 // plan_legs.js; Verleggen, Stuk eruit: plan_reroute.js; Verlengen: plan_extend.js; Inkorten:
-// plan_trim.js) work on the route of the concept. New legs get the profile chosen above the
+// plan_trim.js; Overnemen: plan_takeover.js) work on the route of the concept. New legs get the profile chosen above the
 // map, or are straight ("Rechte lijn" in the same choice). The tool's hint shows in the bar on
 // the map, with the hint of Street View (map_switch.js). Each change is a step sent without
 // leaving the page (plan_editor_live.js): the tool stays on and only the route and what goes
@@ -16,6 +16,7 @@ const EDITOR_HINTS = {
   reroute: "Tik op het begin en het eind van het stuk, en sleep ✏ (of tik) naar waar de route langs moet.",
   cut: "Tik op het begin en het eind van het stuk dat eruit moet.",
   extend: "Sleep A (begin) of B (eind) naar waar de route moet beginnen of eindigen.",
+  takeover: "Tik op de gele band op het begin en het eind van het stuk dat je wilt overnemen.",
   trim: "Tik op de route waar hij moet beginnen of eindigen.",
 };
 // Tools that lay no new legs: the choice for them is off meanwhile.
@@ -53,6 +54,7 @@ function clearTools() {
   cancelExtension();
   showExtendHandles(false);
   clearTrim();
+  clearTakeOver();
   showLegs(false);
   planView.map.closePopup();
 }
@@ -97,6 +99,9 @@ function redrawTool() {
   showStyleChoice();
   showExtendHandles(editorView.tool === "extend");
   showLegs(editorView.tool === "anchors");
+  if (editorView.tool === "takeover") {
+    showBands();
+  }
 }
 
 function onEditorTap(latlng) {
@@ -105,6 +110,8 @@ function onEditorTap(latlng) {
     onRerouteTap(latlng);
   } else if (editorView.tool === "trim") {
     onTrimTap(latlng);
+  } else if (editorView.tool === "takeover") {
+    onTakeOverTap(latlng);
   } else if (editorView.tool === "draw") {
     markPending(latlng);
     editorPost("extend", { side: "end", place: placeText(latlng), tool: "draw" });

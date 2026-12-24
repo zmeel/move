@@ -3,7 +3,7 @@
 // button (or reaching it with the keyboard) shows in red on the map what would go.
 // Uses planView and popupContent from plan_map.js, placeOnRoute, closestSegment and
 // ROUTE_PROJECT_ZOOM from plan_geometry.js, actionButton from plan_actions.js, routeMark,
-// showPopupAt, showMessageAt, fetchPreview and placeText from plan_reroute.js, decimalText and
+// showPopupAt, showMessageAt and placeText from plan_reroute.js, fetchPreview, decimalText and
 // previewPane from plan_preview.js, METRES_PER_KM from plan_profile.js, and editorPost and
 // editorPreviewUrl from plan_editor.js.
 "use strict";

@@ -8,6 +8,9 @@
   <script src="{{ static_url('js/map_switch.js') }}" defer></script>
   <script src="{{ static_url('js/inspiration_band.js') }}" defer></script>
   <script src="{{ static_url('js/plan_inspiration.js') }}" defer></script>
+  <script src="{{ static_url('js/plan_geometry.js') }}" defer></script>
+  <script src="{{ static_url('js/plan_preview.js') }}" defer></script>
+  <script src="{{ static_url('js/inspiration_snap.js') }}" defer></script>
   <script src="{{ static_url('js/plan_draw.js') }}" defer></script>
 {% endblock %}
 {% block body_class %}full-screen{% endblock %}
@@ -26,10 +29,17 @@
     <p><a href="/plans/{{ plan.id }}">← {{ plan.name }}</a></p>
     <h1>Nieuwe dag tekenen</h1>
     <p>Tik op de kaart op het begin (A) en het eind (B) van de dag. BRouter zoekt de weg ertussen; daarna teken je verder in de editor, met elke tik een stuk erbij.</p>
+    <p id="draw-inspiration-help" hidden>Of tik twee keer op de gele band van je inspiratie: dan neem je dat stuk over als nieuwe dag.</p>
     <form method="post" action="/plans/{{ plan.id }}/draw" id="draw-form" class="plan-form">
       {% include "_csrf.html" %}
       <input type="hidden" name="start" id="draw-start">
       <input type="hidden" name="end" id="draw-end">
+      <input type="hidden" name="inspiration_id" id="draw-inspiration">
+      <fieldset id="draw-choices" class="take-choices" hidden>
+        <legend>Beide punten liggen op je inspiratie</legend>
+        <label><input type="radio" name="how" value="take" id="draw-take" checked> <span id="draw-take-name">Stuk uit de inspiratie overnemen</span></label>
+        <label><input type="radio" name="how" value="road"> Weg zoeken met BRouter</label>
+      </fieldset>
       <label>Nieuwe stukken via
         <select name="profile">
           {% include "_leg_style_options.html" %}
@@ -40,7 +50,7 @@
         <button type="button" class="secondary" id="draw-reset">Opnieuw</button>
       </div>
     </form>
-    <p class="muted">De dag komt achteraan in de tocht en heet „Getekende dag”; de naam pas je aan op de pagina van de dag.</p>
+    <p class="muted">De dag komt achteraan in de tocht en heet „Getekende dag”, of naar de inspiratieroute; de naam pas je aan op de pagina van de dag.</p>
     <noscript><p>Tekenen heeft JavaScript nodig.</p></noscript>
   </aside>
 </div>

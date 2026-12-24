@@ -23,6 +23,8 @@
   <script src="{{ static_url('js/plan_preview.js') }}" defer></script>
   <script src="{{ static_url('js/plan_extend.js') }}" defer></script>
   <script src="{{ static_url('js/plan_trim.js') }}" defer></script>
+  <script src="{{ static_url('js/inspiration_snap.js') }}" defer></script>
+  <script src="{{ static_url('js/plan_takeover.js') }}" defer></script>
   <script src="{{ static_url('js/plan_street_view.js') }}" defer></script>
   <script src="{{ static_url('js/plan_legs.js') }}" defer></script>
   <script src="{{ static_url('js/plan_editor.js') }}" defer></script>
@@ -42,6 +44,8 @@
         <button type="button" class="editor-tool" data-tool="extend" aria-pressed="false">↔ Verlengen</button>
         <button type="button" class="editor-tool" data-tool="trim" aria-pressed="false">✂ Inkorten</button>
         <button type="button" class="editor-tool" data-tool="cut" aria-pressed="false">✕ Stuk eruit</button>
+        {# Only with inspiration on the map (plan_takeover.js). #}
+        <button type="button" class="editor-tool" data-tool="takeover" aria-pressed="false" hidden>💡 Overnemen</button>
         <form method="post" action="{{ editor_url }}/reverse" class="editor-live">
           {% include "_csrf.html" %}
           <button type="submit" class="editor-tool">⇄ Omdraaien</button>

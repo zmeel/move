@@ -21,6 +21,7 @@ function drawInspirations(routes) {
   for (const route of routes.filter((each) => !inspirationView.bands.has(String(each.id)))) {
     const band = inspirationBand(planView.map, route);
     band.bindTooltip(textElement(`Inspiratie: ${route.name} · van ${route.owner}`), { sticky: true });
+    band.getElement()?.removeAttribute("tabindex"); // no stop for the keyboard, no frame after a tap
     inspirationView.bands.set(String(route.id), band);
   }
 }

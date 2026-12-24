@@ -14,6 +14,17 @@ const UNKNOWN_SURFACE_COLOR = "#9aa5b1";
 // Over the surface (450) and the legs (460), so a preview on the route itself still shows.
 const PREVIEW_PANE = "preview";
 const PREVIEW_PANE_Z_INDEX = 470;
+const PREVIEW_FAILED = "De nieuwe route kon niet laden.";
+
+async function fetchPreview(url) {
+  // Like fetchJson, but a refusal brings its reason (in Dutch) from the server.
+  const response = await fetch(url, { credentials: "same-origin" });
+  const data = await response.json().catch(() => ({ error: PREVIEW_FAILED }));
+  if (!response.ok) {
+    throw new Error(data.error || PREVIEW_FAILED);
+  }
+  return data;
+}
 
 function previewPane() {
   if (!planView.map.getPane(PREVIEW_PANE)) {

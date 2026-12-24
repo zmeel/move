@@ -3,7 +3,7 @@
 // place to the start, or from the end to that place; the new part shows dashed, with how much
 // longer the route gets. "Toepassen" makes it a step of the concept, "Annuleren" puts the point
 // back. Uses planView and symbolIcon from plan_map.js, clearReroute, choicePopup,
-// showMessageAt, fetchPreview and placeText from plan_reroute.js, previewLine, decimalText,
+// showMessageAt and placeText from plan_reroute.js, fetchPreview, previewLine, decimalText,
 // surfaceBar, surfaceKey and showPreviewPopup from plan_preview.js, METRES_PER_KM from
 // plan_profile.js, and editorPost and editorPreviewUrl from plan_editor.js.
 "use strict";

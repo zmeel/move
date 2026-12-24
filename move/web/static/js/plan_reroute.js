@@ -5,12 +5,11 @@
 // surface before and after (plan_preview.js). "Toepassen" makes it a step of the concept
 // (plan_editor.js). Uses planView and symbolIcon from plan_map.js, placeOnRoute from
 // plan_geometry.js, actionButton from plan_actions.js, textElement from common.js, previewLine,
-// previewTable, previewSurface and showPreviewPopup from plan_preview.js, and editorView,
+// previewTable, previewSurface, fetchPreview and showPreviewPopup from plan_preview.js, and editorView,
 // editorPost and editorPreviewUrl from plan_editor.js.
 "use strict";
 
 const REROUTE_END_STYLE = { radius: 7, color: "#ffffff", weight: 2, fillColor: "#1f2933", fillOpacity: 1 };
-const REROUTE_FAILED = "De nieuwe route kon niet laden.";
 // The map pans a popup clear of the buttons on the left, the hint bar at the top and the
 // switches on the right.
 const POPUP_SIDE_MARGIN_PX = 56;
@@ -62,16 +61,6 @@ function choicePopup(title, parts, onSave, onCancel) {
 
 function saveReroute() {
   editorPost("reroute", rerouteFields());
-}
-
-async function fetchPreview(url) {
-  // Like fetchJson, but a refusal brings its reason (in Dutch) from the server.
-  const response = await fetch(url, { credentials: "same-origin" });
-  const data = await response.json().catch(() => ({ error: REROUTE_FAILED }));
-  if (!response.ok) {
-    throw new Error(data.error || REROUTE_FAILED);
-  }
-  return data;
 }
 
 function popupMaxWidth() {

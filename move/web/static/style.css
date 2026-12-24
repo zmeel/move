@@ -2175,9 +2175,10 @@ button.link.muted-link {
   z-index: 100000 !important;
 }
 
-/* The invisible wide line that makes a route easy to tap (plan_actions.js) never shows a
-   focus frame: the frame would be the box around the whole day. */
-path.plan-hit-line:focus {
+/* The invisible wide line that makes a route easy to tap (plan_actions.js) and the band of an
+   inspiration route never show a focus frame: it would be the box around the whole route. */
+path.plan-hit-line:focus,
+.leaflet-inspiration-pane path:focus {
   outline: none;
 }
 
@@ -2185,6 +2186,12 @@ path.plan-hit-line:focus {
    cover its buttons on a small map. The legend comes back when the popup closes. */
 .leaflet-container:has(.leaflet-popup) .surface-details {
   display: none;
+}
+
+@media (max-width: 50rem) {
+  .route-editor .leaflet-container:has(.leaflet-popup) .route-layers {
+    display: none;
+  }
 }
 
 /* Route editor: the numbers in front of ↶ and ↷ only show in the bar at the bottom of a phone,
@@ -2426,6 +2433,78 @@ path.plan-hit-line:focus {
 .preview-surface-key .surface-swatch {
   margin-right: 0.25rem;
   vertical-align: middle;
+}
+
+/* Where a stretch of an inspiration route goes (plan_takeover.js), and whether it becomes a new
+   day (plan_day_draw.html): a choice per line, high enough for a finger on a phone. */
+.take-choices {
+  display: grid;
+  justify-items: start;
+  gap: 0.25rem;
+  margin: 0.4rem 0;
+  padding: 0;
+  border: none;
+}
+
+.take-choices[hidden] {
+  display: none;
+}
+
+.take-choices legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.take-choices label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 400;
+}
+
+.take-choices input[type="radio"] {
+  flex: none;
+  width: auto;
+  margin: 0;
+}
+
+.take-choices label:has(input:disabled) {
+  color: var(--muted);
+}
+
+.leaflet-popup .take-choices button {
+  padding: 0.2rem 0.6rem;
+  font-size: 0.85rem;
+}
+
+.leaflet-popup .take-lengths {
+  display: block;
+  margin: 0.4rem 0;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 50rem) {
+  .take-choices label {
+    min-height: 2.25rem;
+  }
+
+  /* In the popup: the place and ⇄ beside each other. */
+  .leaflet-popup .take-choices {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .leaflet-popup .take-choices > * {
+    width: 100%;
+    min-height: 44px;
+    font-size: 0.85rem;
+  }
+}
+
+/* With a finger, a tap for a tool also opens the name of the line under it: over the work. */
+@media (hover: none) {
+  .reroute-mode .leaflet-tooltip {
+    display: none;
+  }
 }
 
 /* Inkorten (plan_trim.js): what is left in a second, smaller line of each button. */

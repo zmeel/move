@@ -73,3 +73,9 @@ def test_the_page_shows_the_stretch_before_it_becomes_a_day(session: Session, br
     aside = client.get(url, params=own | {"start": "50.05,4.1", "end": "50.25,4.0"})
     assert aside.status_code == 400 and "gele band" in aside.json()["error"]
     assert brouter.call_count == 0 and day_rows(session, plan_id) == []
+
+
+def test_the_draw_page_can_offer_the_stretch(session: Session) -> None:
+    plan_id, _ = empty_plan(session, LONG_FILE)
+    page = admin_client(session).get(f"/plans/{plan_id}/draw").text
+    assert 'name="inspiration_id"' in page and "Weg zoeken met BRouter" in page

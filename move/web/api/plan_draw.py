@@ -5,7 +5,9 @@ an inspiration route between two taps, which can become the day.
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 
+from move.db.queries.route_geometry import line_length_m
 from move.planning.day_edits import DayEditError
+from move.planning.route_heights import with_heights
 from move.planning.route_stretch import stretch_between
 from move.web.api.inspiration import plan_inspiration_features
 from move.web.api.plans import other_day_features, waypoint_features
@@ -41,4 +43,6 @@ def draw_stretch(request: Request, session: DatabaseSession, plan: VisiblePlan) 
     except DayEditError as error:
         return refused(str(error))
     lines = [lat_lon_line(line) for line in stretch.lines]
-    return JSONResponse({"coordinates": lines, "length_m": stretch.length_m})
+    # Measured as routes are, so the day made of it says the same.
+    length_m = sum(line_length_m(session, with_heights(line)) for line in stretch.lines)
+    return JSONResponse({"coordinates": lines, "length_m": length_m})
