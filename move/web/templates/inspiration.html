@@ -13,6 +13,7 @@
   <script src="{{ static_url('js/inspiration_band.js') }}" defer></script>
   <script src="{{ static_url('js/inspiration_profile.js') }}" defer></script>
   <script src="{{ static_url('js/inspiration_page.js') }}" defer></script>
+  <script src="{{ static_url('js/inspiration_turn.js') }}" defer></script>
 {% endblock %}
 {% block body_class %}full-screen{% endblock %}
 {% block flashes %}{% endblock %}{# shown in the sidebar #}
@@ -70,10 +71,14 @@
           <button type="button" class="link archive-name" aria-expanded="false">{{ route.name }}</button>
           {% if route.plan_count %}<span class="archive-reason">in {{ route.plan_count }} {{ 'tocht' if route.plan_count == 1 else 'tochten' }}</span>{% endif %}
         </p>
-        <p class="muted">{{ numbers }} · {{ route.created_at | local_time }}</p>
+        <p class="muted"><span class="inspiration-numbers">{{ numbers }}</span> · {{ route.created_at | local_time }}</p>
         {% if route.note %}<p class="inspiration-note">{{ route.note }}</p>{% endif %}
         <div class="archive-actions">
           {% if route.source_url %}<a href="{{ route.source_url }}" target="_blank" rel="noopener noreferrer">Bron ↗</a>{% endif %}
+          <form method="post" action="{{ route_url }}/turn" class="inline-form inspiration-turn">
+            {% include "_csrf.html" %}
+            <button type="submit" class="link" title="Het eind wordt het begin">⇄ Omdraaien</button>
+          </form>
           <details class="inspiration-edit">
             <summary aria-label="{{ route.name }} wijzigen">✏ Wijzigen</summary>
             <form method="post" action="{{ route_url }}" class="plan-form">
@@ -91,6 +96,7 @@
             <button type="submit" class="link danger-link">Verwijderen</button>
           </form>
         </div>
+        <p class="inspiration-status" role="status"></p>
       </li>
       {% endfor %}
     </ol>

@@ -27,6 +27,11 @@ function fetchJsonOnce(url) {
   return jsonRequests.get(url);
 }
 
+function forgetJson(url) {
+  // The data changed: the next fetchJsonOnce asks the server again.
+  jsonRequests.delete(url);
+}
+
 function addOpenStreetMapTiles(map) {
   // The tile usage policy requires a Referer; send the origin, whatever the page's policy.
   // crossOrigin: the tile server allows it, and the service worker then sees a normal answer

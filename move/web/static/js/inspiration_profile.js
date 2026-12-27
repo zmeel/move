@@ -34,9 +34,13 @@ function drawInspirationProfile(days) {
   }
 }
 
+function inspirationProfileUrl(id) {
+  return `/api/plans/inspiration/${id}/profile`;
+}
+
 async function inspirationProfileDays(id) {
   try {
-    return (await fetchJsonOnce(`/api/plans/inspiration/${id}/profile`)).days;
+    return (await fetchJsonOnce(inspirationProfileUrl(id))).days;
   } catch (error) {
     console.error(error);
     return null;

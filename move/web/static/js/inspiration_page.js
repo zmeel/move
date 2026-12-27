@@ -1,8 +1,8 @@
 // The page Inspiratie (inspiration.html): every route of the collection on a map. Choosing one,
-// in the list or on the map, gives it a dark line in the middle, opens its actions and shows its
-// elevation profile (inspiration_profile.js). With Street View on, a tap opens Google Maps
+// in the list or on the map, gives it a dark line in the middle with its start (A) and end (B),
+// opens its actions and shows its elevation profile (inspiration_profile.js). With Street View on, a tap opens Google Maps
 // there; on a route it snaps to the line (plan_street_view.js, which uses planView of
-// plan_map.js). Uses inspirationBand from inspiration_band.js, closestSegment
+// plan_map.js, as symbolIcon here). Uses inspirationBand from inspiration_band.js, closestSegment
 // from plan_geometry.js, and fetchJson, addOpenStreetMapTiles and textElement from common.js.
 "use strict";
 
@@ -21,11 +21,23 @@ function markChosenItem(id) {
   }
 }
 
-function chooseInspiration(id) {
+function endMarker(latlng, letter) {
+  return L.marker(latlng, { icon: symbolIcon(letter, "reroute-edge"), interactive: false });
+}
+
+function drawChosenLine(lines) {
+  // The start above the end: a round trip shows A.
   collection.chosen?.remove();
+  const [start, end] = [lines[0][0], lines.at(-1).at(-1)];
+  collection.chosen = L.layerGroup([
+    L.polyline(lines, CHOSEN_STYLE), endMarker(end, "B"), endMarker(start, "A"),
+  ]).addTo(collection.map);
+}
+
+function chooseInspiration(id) {
   markChosenItem(id);
   const band = collection.bands.get(id);
-  collection.chosen = L.polyline(band.getLatLngs(), CHOSEN_STYLE).addTo(collection.map);
+  drawChosenLine(band.getLatLngs());
   showInspirationProfile(id);
   return band;
 }
@@ -37,6 +49,10 @@ function chooseFromList(id) {
 function chooseFromMap(id) {
   chooseInspiration(id);
   document.getElementById(`inspiration-${id}`).scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
+function routeParts(lines) {
+  return lines.map((coordinates) => ({ coordinates }));
 }
 
 function closestPart(route, latlng) {
@@ -55,7 +71,7 @@ function onBandClick(route, event) {
 
 function drawCollection(routes) {
   for (const route of routes) {
-    route.parts = route.coordinates.map((coordinates) => ({ coordinates }));
+    route.parts = routeParts(route.coordinates);
     // Not bubbling: with Street View on, the map would open the same place again.
     const band = inspirationBand(collection.map, route, { bubblingMouseEvents: false });
     band.bindTooltip(textElement(route.name), { sticky: true });

@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from move.config import get_settings
 from move.db.queries.inspiration import (
+    InspirationRow,
     own_inspiration_lines,
     own_inspirations,
     plan_inspiration_lines,
@@ -15,6 +16,7 @@ from move.db.queries.inspiration_profile import inspiration_length_m, inspiratio
 from move.web.api.elevation_profile import one_route_profile
 from move.web.api.geojson_lines import lat_lon_lines
 from move.web.dependencies import DatabaseSession
+from move.web.formatting import route_numbers_text, stages_text
 from move.web.inspiration_access import OwnInspiration
 from move.web.viewer import CurrentViewer, current_viewer
 
@@ -26,6 +28,11 @@ router = APIRouter(
 )
 
 
+def inspiration_numbers(row: InspirationRow) -> str:
+    """'2340,0 km · ↑ 900 m · 114 etappes', without what does not apply."""
+    return route_numbers_text(row.distance_m, row.ascent_m) + stages_text(row.part_count)
+
+
 def plan_inspiration_features(session: Session, plan_id: int) -> list[dict]:
     """The inspiration routes the plan shows, with name and owner."""
     admin = get_settings().admin_username
@@ -35,6 +42,13 @@ def plan_inspiration_features(session: Session, plan_id: int) -> list[dict]:
             session, plan_id, INSPIRATION_TOLERANCE_DEG
         )
     ]
+
+
+def turned_answer(session: Session, owner_id: int | None, inspiration_id: int) -> dict:
+    """What the page draws anew after turning a route around: its lines and its numbers."""
+    (row,) = own_inspirations(session, owner_id, inspiration_id)
+    lines = own_inspiration_lines(session, owner_id, INSPIRATION_TOLERANCE_DEG, inspiration_id)
+    return {"coordinates": lat_lon_lines(lines[0][1]), "numbers": inspiration_numbers(row)}
 
 
 @router.get("/map")

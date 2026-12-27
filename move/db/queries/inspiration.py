@@ -73,8 +73,16 @@ def simplified_lines(tolerance_deg: float) -> ColumnElement:
     return func.ST_AsGeoJSON(func.ST_Multi(simplified), COORDINATE_DECIMALS)
 
 
-def own_inspirations(session: Session, owner_id: int | None) -> list[InspirationRow]:
-    """The collection of owner_id, newest first."""
+def in_collection(owner_id: int | None, only_id: int | None = None) -> ColumnElement:
+    """Whether a route is in the collection of owner_id; with only_id: and is that route."""
+    owned = InspirationRoute.owner_user_id.is_not_distinct_from(owner_id)
+    return owned if only_id is None else owned & (InspirationRoute.id == only_id)
+
+
+def own_inspirations(
+    session: Session, owner_id: int | None, only_id: int | None = None
+) -> list[InspirationRow]:
+    """The collection of owner_id, newest first, or only one route of it."""
     route = InspirationRoute
     plan_count = select(func.count()).where(PlanInspiration.inspiration_id == route.id)
     query = (
@@ -84,7 +92,7 @@ def own_inspirations(session: Session, owner_id: int | None) -> list[Inspiration
             func.ST_NumGeometries(route.route),
             plan_count.correlate(route).scalar_subquery(),
         )
-        .where(route.owner_user_id.is_not_distinct_from(owner_id))
+        .where(in_collection(owner_id, only_id))
         .order_by(route.created_at.desc(), route.id.desc())
     )  # fmt: skip
     return [InspirationRow(*row) for row in session.execute(query)]
@@ -95,19 +103,16 @@ def own_inspiration(
 ) -> InspirationRoute | None:
     """The route, if it is in the collection of owner_id."""
     query = select(InspirationRoute).options(defer(InspirationRoute.route))  # it can be large
-    query = query.where(
-        InspirationRoute.id == inspiration_id,
-        InspirationRoute.owner_user_id.is_not_distinct_from(owner_id),
-    )
-    return session.scalar(query)
+    return session.scalar(query.where(in_collection(owner_id, inspiration_id)))
 
 
 def own_inspiration_lines(
-    session: Session, owner_id: int | None, tolerance_deg: float
+    session: Session, owner_id: int | None, tolerance_deg: float, only_id: int | None = None
 ) -> list[tuple[int, str]]:
-    """(id, GeoJSON of the simplified route) per route in the collection of owner_id."""
+    """(id, GeoJSON of the simplified route) per route in the collection of owner_id, or of
+    only one route of it."""
     query = select(InspirationRoute.id, simplified_lines(tolerance_deg))
-    query = query.where(InspirationRoute.owner_user_id.is_not_distinct_from(owner_id))
+    query = query.where(in_collection(owner_id, only_id))
     return [tuple(row) for row in session.execute(query)]
 
 

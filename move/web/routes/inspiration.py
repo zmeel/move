@@ -1,19 +1,20 @@
 """The page Inspiratie: the viewer's own collection of example routes, to upload GPX files, give
-a route a name, a note and a link, join the routes of one file, and delete a route. Showing a
-route in a plan is in plan_inspiration.py.
+a route a name, a note and a link, turn a route around, join the routes of one file, and delete
+a route. Showing a route in a plan is in plan_inspiration.py.
 """
 
 from pathlib import PurePath
 
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
-from move.db.queries.inspiration import InspirationRow, own_inspirations
+from move.db.queries.inspiration import own_inspirations
 from move.db.queries.inspiration_join import join_upload, joinable_uploads
 from move.planning.import_inspiration import InspirationImport, import_inspirations
+from move.planning.turn_inspiration import turn_inspiration
+from move.web.api.inspiration import inspiration_numbers, turned_answer
 from move.web.auth import flash, verify_csrf
-from move.web.dependencies import DatabaseSession, FormFields
-from move.web.formatting import route_numbers_text, stages_text
+from move.web.dependencies import DatabaseSession, FormFields, wants_json
 from move.web.inspiration_access import OwnInspiration
 from move.web.inspiration_forms import parse_inspiration_form, parse_joining
 from move.web.plan_uploads import uploaded_files
@@ -43,18 +44,13 @@ def flash_import(request: Request, result: InspirationImport) -> None:
         flash(request, f"Niet ingelezen: {error}", "error")
 
 
-def numbers_text(row: InspirationRow) -> str:
-    """'2340,0 km · ↑ 900 m · 114 etappes', without what does not apply."""
-    return route_numbers_text(row.distance_m, row.ascent_m) + stages_text(row.part_count)
-
-
 @router.get("", response_class=HTMLResponse)
 def inspiration_page(
     request: Request, session: DatabaseSession, viewer: CurrentViewer
 ) -> HTMLResponse:
     """The collection on a map and in a list."""
     rows = own_inspirations(session, viewer.user_id)
-    routes = [(row, numbers_text(row)) for row in rows]
+    routes = [(row, inspiration_numbers(row)) for row in rows]
     context = {"routes": routes, "joinable": joinable_uploads(session, viewer.user_id)}
     return templates.TemplateResponse(request, "inspiration.html", context)
 
@@ -86,6 +82,18 @@ def change(
         setattr(route, field, value)
     session.commit()
     flash(request, f"{route.name} is opgeslagen.", "success")
+    return to_inspiration(f"#inspiration-{route.id}")
+
+
+@form_router.post("/{inspiration_id}/turn")
+def turn(request: Request, session: DatabaseSession, route: OwnInspiration) -> Response:
+    """Turn the route around, also in every plan that shows it. A script of the page
+    (inspiration_turn.js) gets what it draws anew; otherwise the page loads again."""
+    turn_inspiration(session, route)
+    session.commit()
+    if wants_json(request):
+        return JSONResponse(turned_answer(session, route.owner_user_id, route.id))
+    flash(request, f"{route.name} loopt nu andersom.", "success")
     return to_inspiration(f"#inspiration-{route.id}")
 
 

@@ -2850,6 +2850,15 @@ path.plan-hit-line:focus,
   flex-basis: 100%;
 }
 
+/* Empty until Omdraaien says something: then it takes no room. */
+.inspiration-status {
+  margin: 0;
+}
+
+.inspiration-status:not(:empty) {
+  margin-top: 0.5rem;
+}
+
 @media (pointer: coarse) {
   .inspiration-row button,
   .inspiration-join button,
@@ -2857,5 +2866,9 @@ path.plan-hit-line:focus,
   .inspiration-choose select,
   .inspiration-edit summary {
     min-height: 44px;
+  }
+
+  .inspiration-edit summary {
+    align-content: center;
   }
 }
