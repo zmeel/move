@@ -10,12 +10,16 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from move.db.queries.plan_ridden import MAX_SAMPLES, SAMPLE_SPACING_M, ZONE_SIMPLIFY_DEG
+from move.db.queries.route_samples import samples_along
 from move.planning.day_workouts import NEARBY_M
 from move.planning.ridden import RIDDEN_BUFFER_M, RouteOverlap
 
 NEARBY_SIMPLIFY_DEG = 0.001  # about 100 m
 
-NEARBY = text("""
+WORKOUT_SAMPLES = samples_along(
+    "nearby.route", "LEAST(1.0, GREATEST(:spacing_m / nearby.workout_m, 1.0 / :max_samples))"
+)
+NEARBY = text(f"""
 WITH days AS MATERIALIZED (
     SELECT id AS day_id, position, ST_Length(geography(ST_Force2D(route)), false) AS day_m,
            ST_Buffer(geography(ST_Simplify(ST_Force2D(route), :nearby_simplify_deg)),
@@ -25,12 +29,12 @@ WITH days AS MATERIALIZED (
     FROM plan_days
     WHERE id = ANY(CAST(:day_ids AS integer[]))
 ), nearby AS MATERIALIZED (
-    SELECT days.day_id, workout.id AS workout_id, ST_Force2D(workout.route) AS route,
-           ST_Length(geography(workout.route), false) AS workout_m,
-           ST_Intersects(days.zone, workout.route) AS touches_route
+    SELECT days.day_id, workout.id AS workout_id, workout.route_light AS route,
+           ST_Length(geography(workout.route_light), false) AS workout_m,
+           ST_Intersects(days.zone, workout.route_light) AS touches_route
     FROM days
     JOIN workouts AS workout
-      ON workout.route && days.nearby_zone AND ST_Intersects(days.nearby_zone, workout.route)
+      ON workout.route && days.nearby_zone AND ST_Intersects(days.nearby_zone, workout.route_light)
     WHERE CAST(:account_ids AS integer[]) IS NULL
        OR workout.account_id = ANY(CAST(:account_ids AS integer[]))
 )
@@ -38,9 +42,7 @@ SELECT days.day_id, days.day_m, nearby.workout_id, nearby.workout_m,
        CASE WHEN nearby.touches_route AND nearby.workout_m > 0 THEN nearby.workout_m * (
            SELECT ST_NumGeometries(ST_Intersection(samples, days.zone))::float
                   / ST_NumGeometries(samples)
-           FROM CAST(ST_LineInterpolatePoints(geography(nearby.route), LEAST(1.0,
-                    GREATEST(:spacing_m / nearby.workout_m, 1.0 / :max_samples)), false)
-                    AS geometry) AS samples
+           FROM {WORKOUT_SAMPLES} AS samples
        ) ELSE 0 END
 FROM nearby
 JOIN days ON days.day_id = nearby.day_id

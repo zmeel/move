@@ -12,7 +12,8 @@ from move.db.queries.plan_ridden import MAX_SAMPLES, SAMPLE_SPACING_M, ZONE_SIMP
 from move.planning.day_workouts import LinkOnParts, parts_for_link
 from move.planning.ridden import RIDDEN_BUFFER_M
 
-# Distances on the sphere (use_spheroid false), as elsewhere in the plan queries.
+# Distances on the sphere (use_spheroid false), as elsewhere in the plan queries; the samples on
+# the ellipsoid (true), for the reason in route_samples.py.
 LINKS_ON_PARTS = text("""
 WITH parts AS MATERIALIZED (
     SELECT id AS day_id, geography(ST_Force2D(route)) AS line,
@@ -24,7 +25,7 @@ WITH parts AS MATERIALIZED (
     SELECT link.workout_id, link.kind, geography(ST_Force2D(workout.route)) AS line,
            CAST(ST_LineInterpolatePoints(geography(ST_Force2D(workout.route)), LEAST(1.0,
                 GREATEST(:spacing_m / NULLIF(ST_Length(geography(workout.route), false), 0),
-                         1.0 / :max_samples)), false) AS geometry) AS samples
+                         1.0 / :max_samples)), true) AS geometry) AS samples
     FROM plan_day_workouts AS link
     JOIN workouts AS workout ON workout.id = link.workout_id
     WHERE link.plan_day_id = :first_id AND workout.route IS NOT NULL

@@ -15,15 +15,21 @@ from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from move.db.models import Account, SportType, Workout
+from move.db.queries.route_samples import samples_along
 from move.db.queries.workout_list import base_query
 from move.planning.day_workouts import DayWorkout
-from move.planning.ridden import MIN_DAY_SHARE, RIDDEN_BUFFER_M, RouteOverlap
+from move.planning.ridden import MIN_DAY_SHARE, MIN_WORKOUT_SHARE, RIDDEN_BUFFER_M, RouteOverlap
 
-# The workout is sampled every SAMPLE_SPACING_M along the geography (so in metres, whatever the
-# direction; at most MAX_SAMPLES points); the share of samples inside the zone is the share of
-# the workout on the route. Points in a polygon are
-# quick to test; an exact line-polygon overlay is slow on long tracks and, in GEOS 3.9, returns
-# nothing for a perfectly east-west line.
+# The workout is sampled every SAMPLE_SPACING_M (in metres, whatever the direction:
+# route_samples.py; at most MAX_SAMPLES points); the share of samples inside the zone is the
+# share of the workout on the route. Points in a polygon are quick to test; an exact line-polygon
+# overlay is slow on long tracks and, in GEOS 3.9, returns nothing for a perfectly east-west line.
+# Near home hundreds of workouts touch the zone, and few follow the route. So first a few samples
+# per workout, also in metres: one with fewer than LIKELY_SHARE of them on the route is left out.
+# FIRST_SAMPLES_MARGIN is wide: a share from 50 samples was at most 0.08 off (docs/performance.md).
+FIRST_SAMPLES = 50
+FIRST_SAMPLES_MARGIN = 0.2
+LIKELY_SHARE = MIN_WORKOUT_SHARE - FIRST_SAMPLES_MARGIN
 SAMPLE_SPACING_M = 25.0  # half the zone's width
 MAX_SAMPLES = 4000
 # The zone is built from the day's route simplified to about 5 m: a much smaller polygon, and
@@ -31,35 +37,46 @@ MAX_SAMPLES = 4000
 ZONE_SIMPLIFY_DEG = 0.00005
 # Lengths on the sphere (use_spheroid false): about 0.3% off, many times faster on long tracks.
 # Each step is MATERIALIZED, so PostgreSQL computes it once instead of once per reference.
-OVERLAPS = text("""
+WORKOUT_SAMPLES = samples_along(
+    "workout.route_light",
+    "LEAST(1.0, GREATEST(:spacing_m / likely.workout_m, 1.0 / :max_samples))",
+)
+OVERLAPS = text(f"""
 WITH days AS MATERIALIZED (
     SELECT id AS day_id, ST_Length(geography(ST_Force2D(route)), false) AS day_m,
            ST_Buffer(geography(ST_Simplify(ST_Force2D(route), :simplify_deg)), :buffer_m)::geometry
                AS zone
     FROM plan_days
     WHERE plan_id = :plan_id AND (CAST(:day_id AS integer) IS NULL OR id = :day_id)
-), candidates AS MATERIALIZED (
-    SELECT days.day_id, workout.id AS workout_id,
-           ST_Length(geography(workout.route), false) AS workout_m
+), near AS MATERIALIZED (
+    SELECT days.day_id, workout.id AS workout_id
     FROM days
-    JOIN workouts AS workout
-      ON workout.route && days.zone AND ST_Intersects(days.zone, workout.route)
+    JOIN workouts AS workout ON workout.route && days.zone
     WHERE CAST(:account_ids AS integer[]) IS NULL
        OR workout.account_id = ANY(CAST(:account_ids AS integer[]))
+), sampled AS MATERIALIZED (
+    SELECT id AS workout_id, ST_Length(geography(route_light), false) AS workout_m,
+           {samples_along("route_light", "1.0 / :first_samples")} AS first_samples
+    FROM workouts WHERE id IN (SELECT workout_id FROM near)
+), likely AS MATERIALIZED (
+    SELECT near.day_id, near.workout_id, sampled.workout_m
+    FROM days
+    JOIN near ON near.day_id = days.day_id
+    JOIN sampled ON sampled.workout_id = near.workout_id
+    WHERE sampled.workout_m > 0 AND sampled.workout_m >= :min_day_share * days.day_m
+      AND ST_NumGeometries(ST_Intersection(sampled.first_samples, days.zone))
+          >= :likely_share * :first_samples
 )
-SELECT candidates.day_id, days.day_m, candidates.workout_id, candidates.workout_m,
-       candidates.workout_m * (
+SELECT likely.day_id, days.day_m, likely.workout_id, likely.workout_m,
+       likely.workout_m * (
            SELECT ST_NumGeometries(ST_Intersection(samples, days.zone))::float
                   / ST_NumGeometries(samples)
-           FROM CAST(ST_LineInterpolatePoints(geography(ST_Force2D(workout.route)), LEAST(1.0,
-                    GREATEST(:spacing_m / candidates.workout_m, 1.0 / :max_samples)), false)
-                    AS geometry) AS samples
+           FROM {WORKOUT_SAMPLES} AS samples
        )
-FROM candidates
-JOIN days ON days.day_id = candidates.day_id
-JOIN workouts AS workout ON workout.id = candidates.workout_id
-WHERE candidates.workout_m > 0 AND candidates.workout_m >= :min_day_share * days.day_m
-ORDER BY workout.start_time, candidates.day_id
+FROM likely
+JOIN days ON days.day_id = likely.day_id
+JOIN workouts AS workout ON workout.id = likely.workout_id
+ORDER BY workout.start_time, likely.day_id
 """)
 
 
@@ -77,7 +94,7 @@ WITH days AS MATERIALIZED (
     WHERE day.id = ANY(CAST(:day_ids AS integer[]))
 ), matched AS MATERIALIZED (
     SELECT pair.day_id,
-           ST_Transform(ST_Simplify(ST_Force2D(workout.route), :simplify_deg), days.utm_srid)
+           ST_Transform(ST_Simplify(workout.route_light, :simplify_deg), days.utm_srid)
                AS line
     FROM unnest(CAST(:day_ids AS integer[]), CAST(:workout_ids AS integer[]))
          AS pair(day_id, workout_id)
@@ -87,7 +104,7 @@ WITH days AS MATERIALIZED (
     SELECT days.day_id, ST_Transform(sample.geom, days.utm_srid) AS point
     FROM days
     CROSS JOIN LATERAL ST_DumpPoints(CAST(ST_LineInterpolatePoints(geography(days.route),
-               LEAST(1.0, GREATEST(:spacing_m / days.day_m, 1.0 / :max_samples)), false)
+               LEAST(1.0, GREATEST(:spacing_m / days.day_m, 1.0 / :max_samples)), true)
                AS geometry)) AS sample
     WHERE days.day_m > 0
 )
@@ -128,6 +145,7 @@ def route_overlaps(
     parameters |= {"spacing_m": SAMPLE_SPACING_M, "max_samples": MAX_SAMPLES}
     # A workout shorter than MIN_DAY_SHARE of the day can never count: skip sampling it.
     parameters |= {"simplify_deg": ZONE_SIMPLIFY_DEG, "min_day_share": MIN_DAY_SHARE}
+    parameters |= {"likely_share": LIKELY_SHARE, "first_samples": FIRST_SAMPLES}
     return [RouteOverlap(*row) for row in session.execute(OVERLAPS, parameters)]
 
 

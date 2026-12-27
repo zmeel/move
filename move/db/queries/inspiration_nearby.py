@@ -2,7 +2,8 @@
 
 A zone of NEARBY_M around each day (a geography buffer, so in metres) of the day's route
 simplified to about 100 m, which is nothing next to 10 km. The part of an inspiration route in
-any zone is estimated from evenly spaced samples of each of its parts, as in plan_ridden.py.
+any zone is estimated from evenly spaced samples of each of its parts, on the ellipsoid: a route
+can cross many degrees of latitude (route_samples.py).
 """
 
 from dataclasses import dataclass
@@ -44,7 +45,7 @@ WITH zones AS MATERIALIZED (
                    SELECT 1 FROM zones WHERE ST_Intersects(zone, sample.geom)
                ) AS integer))
         FROM ST_DumpPoints(CAST(ST_LineInterpolatePoints(
-                 geography(line), LEAST(1.0, spacing_m / part_m), false) AS geometry)) AS sample
+                 geography(line), LEAST(1.0, spacing_m / part_m), true) AS geometry)) AS sample
     )) AS part_nearby_m
     FROM parts WHERE part_m > 0 GROUP BY id
 )

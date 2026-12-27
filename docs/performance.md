@@ -105,6 +105,30 @@ Dat blijft even snel, hoe groot de tabel ook wordt.
    memory segment … No space left on device*. `docker-compose.yml` geeft de database nu 256 MB
    (`shm_size`).
 
+## Planning dicht bij huis (2026-12-27)
+
+Een tocht met dagen dicht bij huis was traag: elke workout waarvan de rechthoek een dag raakt,
+werd op volledig GPS-detail met die dag vergeleken. Gemeten met ruizige, verzonnen routes die
+allemaal vanaf hetzelfde punt vertrekken (1200 workouts van gemiddeld 6600 punten op breedtegraad
+52, en 400 op breedtegraad 67); dit zit nog niet in `performance_test.py`.
+
+| Wat | Voor | Na |
+|---|---:|---:|
+| Gereden workouts van 14 dagen, 1200 workouts | 78 s | 1,8 s |
+| Gereden workouts van 14 dagen, 400 workouts | 27 s | 0,6 s |
+| Workouts om toe te voegen bij 6 dagen, 400 workouts | 11,9 s | 3,2 s |
+| Kaart: losse routes (zoom 11 / 13), 400 workouts | 103 / 267 ms | 62 / 203 ms |
+
+1. **`workouts.route_light`** is de route vereenvoudigd tot 2 m, als berekende kolom die PostgreSQL
+   zelf bijhoudt. De kolom toevoegen (migratie 0032) kostte 3,5 s voor 1200 lange routes.
+2. **Eerst 50 punten per workout.** Ligt daarvan minder dan 30 % op de route, dan valt de workout
+   af (gereden is vanaf 50 %). Het aandeel uit 50 punten week hoogstens 0,08 af van het nauwkeurige.
+3. **Punten op een platte kaart**, met de lengtegraad versmald naar de breedtegraad
+   (`route_samples.py`). Dat is sneller dan op de bol, en `ST_LineInterpolatePoints` op de bol geeft
+   in PostGIS 3.5 onzin op een stuk dat precies noord-zuid loopt.
+
+De gevonden ritten en de dekking per dag waren voor en na gelijk (177 en 57 ritten).
+
 ## Grenzen
 
 - **Overlapcontrole in het slechtste geval.** De controle kost bijna niets als routes elkaar

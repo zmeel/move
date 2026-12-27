@@ -53,9 +53,32 @@ def test_rides_along_the_route_count_and_a_crossing_does_not(session: Session) -
     assert rides["parallel"] not in overlaps  # 200 m away: outside the 50 m zone
     assert overlaps[rides["first_part"]].on_route_m == pytest.approx(6000, rel=0.01)
     assert overlaps[rides["first_part"]].day_m == pytest.approx(DAY_M, rel=0.01)
-    assert overlaps[rides["crossing"]].on_route_m == pytest.approx(100, rel=0.05)  # 2 x 50 m
+    assert rides["crossing"] not in overlaps  # the first samples show it cannot follow the route
     ridden = {workout_id for workout_id, item in overlaps.items() if is_ridden(item)}
     assert ridden == {rides["first_part"], rides["second_part"]}
+
+
+def northern_plan(session: Session) -> Plan:
+    """A plan with one day going 5.5 km north, at latitude 70."""
+    plan = create_plan(session, "Lapland", None)
+    points = [(70.0 + step * 0.01, 25.0, 0.0) for step in range(6)]
+    import_files(session, plan.id, [("dag.gpx", gpx_file(track_xml("Noord", points)))], "admin")
+    return plan
+
+
+def test_the_first_samples_are_in_metres_far_north_too(session: Session) -> None:
+    # 5.6 km north on the route, then 4.6 km east (0.12 degrees at latitude 70): 55% follows it.
+    # Counted in degrees that would be 0.05 of 0.17: 29%, too few to look at.
+    plan = northern_plan(session)
+    ride = "SRID=4326;LINESTRING(25.0 70.0, 25.0 70.05, 25.12 70.05)"
+    workout_id = add_route_workout(session, new_account(session), ride, 1)
+    assert [item.workout_id for item in ridden_on(session, plan.id)] == [workout_id]
+
+
+def test_a_workout_that_stands_still_is_no_ride(session: Session) -> None:
+    plan = ten_km_plan(session)
+    add_route_workout(session, new_account(session), line((100, 0), (100, 0), (100, 0)), 1)
+    assert route_overlaps(session, plan.id, None) == []
 
 
 def ridden_on(session: Session, plan_id: int) -> list:
