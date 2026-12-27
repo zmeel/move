@@ -56,7 +56,8 @@ def connection_arguments(target: DatabaseTarget) -> list[str]:
 
 def dump_command(target: DatabaseTarget, output_file: Path) -> list[str]:
     """pg_dump in the compressed custom format, which pg_restore can read selectively."""
-    return ["pg_dump", "--format=custom", f"--file={output_file}", *connection_arguments(target)]
+    options = ["--format=custom", "--compress=zstd:3"]  # much faster than gzip, and no larger
+    return ["pg_dump", *options, f"--file={output_file}", *connection_arguments(target)]
 
 
 def restore_command(target: DatabaseTarget, backup_file: Path) -> list[str]:
