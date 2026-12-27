@@ -3,13 +3,14 @@
 from datetime import datetime
 
 from geoalchemy2 import Geometry
-from sqlalchemy import ForeignKey, Index, SmallInteger, String, UniqueConstraint
+from sqlalchemy import Computed, ForeignKey, Index, SmallInteger, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import expression, func
 
 from move.db.base import Base, allowed_values
 
 WORKOUT_SOURCES = ("fit", "summary")
+ROUTE_LIGHT = "ST_Simplify(route, 0.0000179662, true)"  # about 2 m
 
 
 class Workout(Base):
@@ -57,6 +58,12 @@ class Workout(Base):
     cleaning_report: Mapped[dict | None]
     route: Mapped[object | None] = mapped_column(
         Geometry("LINESTRING", srid=4326, spatial_index=False)
+    )
+    # The route without detail smaller than 2 m, kept by PostgreSQL: the map and plan queries.
+    route_light: Mapped[object | None] = mapped_column(
+        Geometry("LINESTRING", srid=4326, spatial_index=False),
+        Computed(ROUTE_LIGHT, persisted=True),
+        deferred=True,
     )
     imported_at: Mapped[datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())

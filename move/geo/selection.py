@@ -11,6 +11,7 @@ from move.geo.grid import WEB_MERCATOR_SRID
 
 WGS84_SRID = 4326
 METRES_PER_DEGREE_LATITUDE = 111_320.0
+LIGHT_DETAIL_M = 4.0  # from twice the 2 m of route_light on, its simplification does not show
 
 
 def envelope(box: BoundingBox) -> ColumnElement:
@@ -42,6 +43,7 @@ def clipped_route(box: BoundingBox, detail_m: float) -> ColumnElement:
 
     Simplifying before projecting keeps ST_Transform away from thousands of GPS points per route.
     """
-    clipped = func.ST_ClipByBox2D(Workout.route, envelope(box))
+    route = Workout.route_light if detail_m >= LIGHT_DETAIL_M else Workout.route
+    clipped = func.ST_ClipByBox2D(route, envelope(box))
     simplified = func.ST_Simplify(clipped, degrees_for(detail_m), True)
     return func.ST_Transform(simplified, WEB_MERCATOR_SRID)
