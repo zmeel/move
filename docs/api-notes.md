@@ -201,7 +201,7 @@ FIT-bestanden samenvatten (sport volgens het horloge, apparaat, velden per secon
 docker run --rm -v "$PWD":/work -w /work python:3.12-slim sh -c "pip install -q fitdecode && python scripts/inspect_fit.py"
 ```
 
-De uitvoer staat in `exploration_output/`, die buiten git blijft. `report.md` en `report.json` bevatten alleen veldnamen, types, aantallen en datums. Echte GPX-bestanden maak je anoniem met:
+De uitvoer staat in `exploration_output/`, die buiten git blijft. `report.md` en `report.json` bevatten alleen veldnamen, types, aantallen en datums, maar `workout_list.json` en de gedownloade bestanden zijn echte workouts. Move gebruikt de map niet: gooi haar weg als je klaar bent. Echte GPX-bestanden maak je anoniem met:
 
 ```bash
 python3 scripts/anonymize_gpx.py <in.gpx> tests/fixtures/gpx/<naam>.gpx

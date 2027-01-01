@@ -21,6 +21,7 @@ Je hebt Docker met Compose v2 nodig. Op een Synology is dat Container Manager (D
 ```bash
 cd /volume1/docker/move
 cp .env.example .env        # vul POSTGRES_PASSWORD in (alleen letters en cijfers)
+sudo chmod 600 .env         # alleen jij leest de wachtwoorden en sleutels
 docker compose build
 ```
 
@@ -30,6 +31,17 @@ Maak de twee beveiligingswaarden (zie [Beveiliging](#beveiliging)) en start Move
 docker network create --subnet 172.16.90.0/24 notities-api   # eenmalig, ook zonder Notities
 docker compose up -d --build
 ```
+
+Scherm daarna de mappen met FIT-bestanden (GPS-routes) en back-ups af. Dit is eenmalig:
+
+```bash
+sudo chmod -R go-rwx data/rawdata data/backup
+sudo ls -lnd .env data/rawdata data/backup    # controle
+```
+
+Goed is `-rw-------` bij `.env`, en `drwx------` met eigenaar `1000` (Move) bij de mappen. Heb je
+in `.env` andere mappen gekozen (`MOVE_RAWDATA_PATH`, `MOVE_BACKUP_PATH`), gebruik dan die. Zie
+ook [Bestandsrechten op een Synology](#bestandsrechten-op-een-synology).
 
 Migraties draaien vanzelf. Move luistert alleen op de NAS zelf (`127.0.0.1:8000`), zodat
 niemand op je thuisnetwerk over onversleuteld http inlogt. Maak Move bereikbaar via de reverse
@@ -87,11 +99,31 @@ Move logt in met de **sessiesleutel** van sports-tracker.com:
 
 De eerste synchronisatie haalt alle FIT-bestanden op, met één verzoek per seconde (2800 workouts duren ongeveer een uur). Daarna synchroniseert Move elke 6 uur. Vul op de accountpagina ook een **profiel** in (HRmax, rusthartslag, gewicht). Zonder profiel berekent Move geen TRIMP of richtlijnminuten.
 
+## Bestandsrechten op een Synology
+
+Een gedeelde map zoals `docker` kan alle DSM-accounts leesrechten geven, en nieuwe bestanden nemen
+die over. `chmod` op een bestand of map vervangt die overgenomen rechten door gewone Linux-rechten.
+Zo controleer je dat:
+
+```bash
+sudo /usr/syno/bin/synoacltool -get .env    # goed: "It's Linux mode"
+```
+
+- De back-ups maakt Move zelf al alleen leesbaar voor de eigenaar. De database staat in een Docker-volume, buiten de gedeelde map.
+- De afgeschermde mappen open je daarna niet meer met een gewoon account in File Station.
+- Is de eigenaar van een map niet `1000`, start Move dan eerst opnieuw met `docker compose up -d`: dat zet de eigenaar van de map zelf goed.
+
 ## Back-up
 
 - **Database:** de worker maakt elke nacht om 03:30 een `pg_dump` in `MOVE_BACKUP_PATH`. Terugzetten doe je op *Instellingen*.
 - **Wat je zelf in Hyper Backup meeneemt:** de back-upmap, de map met FIT-bestanden (`MOVE_RAWDATA_PATH`) en `.env`.
 - **Gebruik nooit `docker compose down -v`**: dat verwijdert de database.
+
+Met de hand maak je een back-up in dezelfde map, alleen leesbaar voor Move. Move ruimt dit bestand niet op:
+
+```bash
+docker compose exec -T db pg_dump -U move -Fc move | docker compose exec -T worker sh -c 'f=/data/backup/move-handmatig.dump; touch $f && chmod 600 $f && cat > $f'
+```
 
 ## Commando's
 
@@ -100,7 +132,7 @@ De eerste synchronisatie haalt alle FIT-bestanden op, met één verzoek per seco
 | Status en logs | `docker compose ps` / `docker compose logs -f app worker` |
 | Nu synchroniseren | `docker compose exec worker python -m move.worker --sync-now` |
 | Ontbrekende analyses berekenen | `docker compose exec worker python -m move.worker --compute-metrics` |
-| Back-up met de hand | `docker compose exec -T db pg_dump -U move -Fc move > backup/move-handmatig.dump` |
+| Back-up met de hand | zie [Back-up](#back-up) |
 | Tests | `docker compose run --rm --build test` |
 | Stoppen | `docker compose down` |
 

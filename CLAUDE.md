@@ -71,7 +71,7 @@ scripts/lock_requirements.sh --keep                   # hashes en nieuwe pakkett
 python scripts/make_fit_fixtures.py                   # synthetische FIT-fixtures opnieuw maken (vereist fit-tool)
 node scripts/render_icons.js                          # PNG-iconen (ook app-iconen 192/512) opnieuw maken uit icons/logo.svg (vereist Playwright)
 docker compose exec app sh -c "cd scripts && python performance_test.py"   # prestatietest (docs/performance.md)
-docker compose exec -T db pg_dump -U move -Fc move > backup/move-handmatig.dump   # back-up met de hand (de worker maakt er elke nacht om 03:30 een)
+docker compose exec -T db pg_dump -U move -Fc move | docker compose exec -T worker sh -c 'f=/data/backup/move-handmatig.dump; touch $f && chmod 600 $f && cat > $f'   # back-up met de hand (de worker maakt er elke nacht om 03:30 een)
 docker compose logs worker | grep -i back-up            # nachtelijke back-ups en terugzetten volgen
 ```
 
